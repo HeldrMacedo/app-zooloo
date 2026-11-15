@@ -175,7 +175,9 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 - Revê as apostas e pode **remover** itens (edição deve ser feita removendo e adicionando novamente).
 - Escolhe a **data** (calendário) e as **extrações** na tela de Preview. Uma data por bilhete;
   o calendário só habilita dias com sorteio aberto, a partir de hoje (`SorteioRestService::datas`).
-  Abre em hoje se houver sorteio hoje; senão na primeira data disponível.
+  Abre em hoje se houver sorteio hoje; senão na primeira data disponível. "Hoje" é a menor data
+  entre o relógio do aparelho e a lista do servidor: aparelho adiantado não esconde o dia de hoje
+  (o servidor só devolve datas ainda vendáveis e é quem recusa data passada).
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado).
 - **Finaliza** (enviando para o backend, que recalcula oficialmente).
 
@@ -184,7 +186,9 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 ### 7. Finalização e pule
 
 Ao finalizar, o app envia o carrinho via `apiCall` (Bearer + refresh + retry já cuidados
-pelo `apiClient`). Em erro, `ApiError` é exibido e o vendedor pode tentar de novo.
+pelo `apiClient`). Em erro, `ApiError` é exibido e o Preview relê datas e extrações (o sorteio
+pode ter passado da hora limite enquanto o vendedor revisava): mantém a data escolhida se ainda
+houver sorteio aberto nela, senão vai para a primeira disponível. O vendedor confere e tenta de novo.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 

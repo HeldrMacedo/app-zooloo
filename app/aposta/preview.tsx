@@ -8,7 +8,12 @@ import { ApostaService } from '@/services/apostaService';
 import AuthService from '@/services/auth';
 import { Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
-import { escolherDataInicial, filtrarDatasFuturas, formatarDataBR } from '@/utils/datasSorteio';
+import {
+  escolherDataInicial,
+  filtrarDatasFuturas,
+  formatarDataBR,
+  referenciaHoje,
+} from '@/utils/datasSorteio';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -30,9 +35,12 @@ export default function PreviewScreen() {
   const { terminal } = useAuth();
 
   // Uma data por bilhete: o vendedor escolhe no calendário (só dias com sorteio aberto, >= hoje).
-  const [hoje] = useState(getHojeLocalDate());
+  const [hojeAparelho] = useState(getHojeLocalDate());
+  const [hoje, setHoje] = useState(hojeAparelho);
   const [datasDisponiveis, setDatasDisponiveis] = useState<string[]>([]);
   const [dataSorteio, setDataSorteio] = useState<string | null>(null);
+  // Muda a cada recarga das datas: força buscar as extrações de novo mesmo sem trocar a data.
+  const [versaoExtracoes, setVersaoExtracoes] = useState(0);
   const [seletorAberto, setSeletorAberto] = useState(false);
   const [extracoes, setExtracoes] = useState<Extracao[]>([]);
   const [extracoesSelecionadas, setExtracoesSelecionadas] = useState<number[]>([]);
@@ -41,18 +49,25 @@ export default function PreviewScreen() {
 
   const [reciboData, setReciboData] = useState<any>(null);
 
+  // Mantém a data escolhida se ela ainda tiver sorteio aberto; senão vai para a primeira disponível.
   const carregarDatas = useCallback(async () => {
     setLoading(true);
     try {
-      const datas = filtrarDatasFuturas(await ApostaService.listarDatasSorteio(), hoje);
+      const recebidas = await ApostaService.listarDatasSorteio();
+      const referencia = referenciaHoje(recebidas, hojeAparelho);
+      const datas = filtrarDatasFuturas(recebidas, referencia);
+      setHoje(referencia);
       setDatasDisponiveis(datas);
-      setDataSorteio(escolherDataInicial(datas, hoje));
+      setDataSorteio((atual) =>
+        atual && datas.includes(atual) ? atual : escolherDataInicial(datas, referencia),
+      );
+      setVersaoExtracoes((v) => v + 1);
     } catch (e: any) {
       Alert.alert('Erro', e?.message || 'Falha ao buscar datas de sorteio');
     } finally {
       setLoading(false);
     }
-  }, [hoje]);
+  }, [hojeAparelho]);
 
   useEffect(() => {
     carregarDatas();
@@ -83,7 +98,7 @@ export default function PreviewScreen() {
     return () => {
       atual = false;
     };
-  }, [dataSorteio]);
+  }, [dataSorteio, versaoExtracoes]);
 
   const handleSelecionarData = (data: string) => {
     setSeletorAberto(false);
@@ -143,6 +158,8 @@ export default function PreviewScreen() {
       limparCarrinho();
     } catch (e: any) {
       Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
+      // O sorteio pode ter encerrado enquanto o vendedor revisava: relê datas e extrações.
+      await carregarDatas();
     } finally {
       setLoading(false);
     }

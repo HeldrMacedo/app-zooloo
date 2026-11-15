@@ -4,6 +4,7 @@ import {
   filtrarDatasFuturas,
   formatarDataBR,
   montarMarkedDates,
+  referenciaHoje,
 } from '@/utils/datasSorteio';
 
 describe('formatarDataBR', () => {
@@ -64,5 +65,20 @@ describe('montarMarkedDates', () => {
 
   it('não habilita data selecionada que não está disponível', () => {
     expect(montarMarkedDates(['2026-11-15'], '2026-11-20')['2026-11-20']).toBeUndefined();
+  });
+});
+
+describe('referenciaHoje', () => {
+  it('usa a data do aparelho quando o servidor não tem data anterior a ela', () => {
+    expect(referenciaHoje(['2026-11-15', '2026-11-17'], '2026-11-15')).toBe('2026-11-15');
+    expect(referenciaHoje(['2026-11-17'], '2026-11-14')).toBe('2026-11-14');
+  });
+
+  it('usa a menor data do servidor quando o relógio do aparelho está adiantado', () => {
+    expect(referenciaHoje(['2026-11-17', '2026-11-15'], '2026-11-16')).toBe('2026-11-15');
+  });
+
+  it('sem datas usa a data do aparelho', () => {
+    expect(referenciaHoje([], '2026-11-15')).toBe('2026-11-15');
   });
 });

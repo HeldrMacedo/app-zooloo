@@ -22,9 +22,11 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: (props: { name: string }) => React.createElement(Text, null, props.name) };
 });
 
+// data do relógio do aparelho; alguns testes simulam o relógio adiantado
+let mockHojeAparelho = '2026-11-15';
 jest.mock('@/utils/apostaHelpers', () => ({
   ...jest.requireActual('@/utils/apostaHelpers'),
-  getHojeLocalDate: () => '2026-11-15',
+  getHojeLocalDate: () => mockHojeAparelho,
 }));
 
 jest.mock('@/services/apostaService', () => ({
@@ -107,6 +109,7 @@ function renderPreview() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockHojeAparelho = HOJE;
   mockCarrinho.itens = [ITEM];
   mockCarrinho.getTotalEstimado.mockReturnValue(10);
   mockAuth.terminal = { terminal_id: 7 };
@@ -124,11 +127,25 @@ describe('PreviewScreen — data do sorteio', () => {
   });
 
   it('sem hoje disponível usa a primeira data futura', async () => {
-    svc.listarDatasSorteio.mockResolvedValue(['2026-11-20', '2026-11-14', '2026-11-18']);
+    svc.listarDatasSorteio.mockResolvedValue(['2026-11-20', '2026-11-18', '2026-11-20']);
     const { findByText } = renderPreview();
     await findByText('Extração PT 10:40');
     expect(svc.listarExtracoes).toHaveBeenCalledWith('2026-11-18');
     expect(svc.listarExtracoes).toHaveBeenCalledTimes(1);
+  });
+
+  it('relógio do aparelho adiantado não esconde o dia de hoje do servidor', async () => {
+    mockHojeAparelho = '2026-11-16';
+    svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE);
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    expect(JSON.parse(getByTestId('seletor-props').props.children)).toEqual({
+      datas: [HOJE, '2026-11-17'],
+      selecionada: HOJE,
+      hoje: HOJE,
+    });
   });
 
   it('sem datas mostra "Nenhuma extração aberta" e não busca extrações', async () => {
@@ -321,6 +338,41 @@ describe('PreviewScreen — confirmar', () => {
       'Erro ao Registrar',
       'Sorteio 11 não disponível para esta área ou já encerrado',
     );
+  });
+
+  it('erro ao registrar recarrega as extrações da mesma data', async () => {
+    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    const { findByText, getByTestId, queryByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    svc.listarExtracoes.mockResolvedValue([EXT_B]);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(await findByText('Extração CM')).toBeTruthy();
+    expect(queryByText('Extração PT 10:40')).toBeNull();
+    expect(svc.listarDatasSorteio).toHaveBeenCalledTimes(2);
+    expect(svc.listarExtracoes).toHaveBeenCalledTimes(2);
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith(HOJE);
+    expect(getByTestId('extracao-12-check')).toBeTruthy();
+    expect(getByTestId('botao-data-sorteio')).toHaveTextContent('15/11/2026', { exact: false });
+  });
+
+  it('erro ao registrar com a data sem sorteio aberto muda para a próxima data', async () => {
+    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    svc.listarDatasSorteio.mockResolvedValue(['2026-11-17']);
+    svc.listarExtracoes.mockResolvedValue([EXT_B]);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(await findByText('Extração CM')).toBeTruthy();
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
+    expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
   });
 
   it('erro sem mensagem ao registrar mostra texto padrão', async () => {

@@ -12,6 +12,13 @@ export const formatarDataBR = (iso: string): string => {
 export const filtrarDatasFuturas = (datas: string[], hoje: string): string[] =>
   Array.from(new Set(datas.filter((d) => d >= hoje))).sort();
 
+/**
+ * "Hoje" do calendário. O servidor só devolve datas ainda vendáveis, então uma data dele
+ * anterior à do aparelho significa relógio do aparelho adiantado: vale a do servidor.
+ */
+export const referenciaHoje = (datas: string[], hojeAparelho: string): string =>
+  datas.reduce((menor, d) => (d < menor ? d : menor), hojeAparelho);
+
 /** Hoje, se houver sorteio hoje; senão a primeira data futura; null se não houver nenhuma. */
 export const escolherDataInicial = (datas: string[], hoje: string): string | null => {
   const futuras = filtrarDatasFuturas(datas, hoje);
