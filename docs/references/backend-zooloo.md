@@ -15,9 +15,19 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout` | `services/auth.ts` |
 | `ModalidadeRestService` | `listar` | `services/apostaService.ts` |
 | `BilheteRestService` | `registrar` | `services/apostaService.ts` |
-| `SorteioRestService` | `abertos` | `services/apostaService.ts` |
+| `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
+
+### `SorteioRestService::datas` e `::abertos` (venda antecipada)
+
+- `datas` (sem body) devolve `string[]` `AAAA-MM-DD` com sorteio vendável na área do vendedor —
+  são os dias habilitados no calendário do Preview.
+- `abertos` com `{ data_sorteio }` devolve as extrações vendáveis daquele dia. Data anterior a
+  hoje (fuso São Paulo) → erro `Data do sorteio não pode ser anterior a hoje`; formato errado →
+  `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece.
+- O backend revalida na venda (`registrar`): data + hora limite. Detalhes:
+  `../zooloo/docs/references/api-contract.md`.
 
 ### `BilheteRestService::registrar`
 
