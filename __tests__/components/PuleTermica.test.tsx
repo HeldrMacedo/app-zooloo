@@ -1,6 +1,13 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
 import React from 'react';
+import { Alert, Linking, Share } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import PuleTermica from '@/components/PuleTermica';
+import { PrinterService } from '@/services/PrinterService';
+
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
 jest.mock('@/services/PrinterService', () => ({
   PrinterService: { ensureConnected: jest.fn(), printReceipt: jest.fn() },
@@ -44,5 +51,92 @@ describe('PuleTermica', () => {
     const { getByText } = render(<PuleTermica data={data} onFechar={onFechar} />);
     fireEvent.press(getByText('close'));
     expect(onFechar).toHaveBeenCalled();
+  });
+});
+
+describe('PuleTermica — compartilhar comprovante', () => {
+  const capture = captureRef as jest.Mock;
+  const disponivel = Sharing.isAvailableAsync as jest.Mock;
+  const compartilhar = Sharing.shareAsync as jest.Mock;
+  let shareTexto: jest.SpyInstance;
+  let abrirUrl: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capture.mockResolvedValue('file:///cache/comprovante.png');
+    disponivel.mockResolvedValue(true);
+    compartilhar.mockResolvedValue(undefined);
+    shareTexto = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as any);
+    abrirUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('WhatsApp compartilha a imagem PNG do comprovante, nunca texto', async () => {
+    const { getByText, getByTestId } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar no WhatsApp'));
+    });
+
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0][1]).toEqual({ format: 'png', quality: 1, result: 'tmpfile' });
+    expect(getByTestId('comprovante-ticket')).toBeTruthy();
+    expect(compartilhar).toHaveBeenCalledWith('file:///cache/comprovante.png', {
+      mimeType: 'image/png',
+      UTI: 'public.png',
+      dialogTitle: 'Comprovante Zooloo',
+    });
+    expect(shareTexto).not.toHaveBeenCalled();
+    expect(abrirUrl).not.toHaveBeenCalled();
+  });
+
+  it('sem compartilhamento no aparelho avisa e não envia texto', async () => {
+    disponivel.mockResolvedValue(false);
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar no WhatsApp'));
+    });
+    expect(compartilhar).not.toHaveBeenCalled();
+    expect(shareTexto).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Compartilhamento não disponível neste aparelho.');
+  });
+
+  it('falha ao gerar a imagem avisa e não envia texto', async () => {
+    capture.mockRejectedValue(new Error('view sem tamanho'));
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar no WhatsApp'));
+    });
+    expect(compartilhar).not.toHaveBeenCalled();
+    expect(shareTexto).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Não foi possível gerar a imagem do comprovante.');
+  });
+
+  it('impressora desconectada: "Compartilhar" envia a imagem, não texto', async () => {
+    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(false);
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
+    await act(async () => {
+      botoes.find((b: any) => b.text === 'Compartilhar').onPress();
+    });
+    await waitFor(() => expect(compartilhar).toHaveBeenCalled());
+    expect(shareTexto).not.toHaveBeenCalled();
+  });
+
+  it('falha ao imprimir: "Compartilhar" envia a imagem, não texto', async () => {
+    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(true);
+    (PrinterService.printReceipt as jest.Mock).mockResolvedValue(false);
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
+    await act(async () => {
+      botoes.find((b: any) => b.text === 'Compartilhar').onPress();
+    });
+    await waitFor(() => expect(compartilhar).toHaveBeenCalled());
+    expect(shareTexto).not.toHaveBeenCalled();
   });
 });

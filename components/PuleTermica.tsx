@@ -9,11 +9,11 @@ import {
   linhaSorteio,
 } from '@/utils/comprovante';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import * as Sharing from 'expo-sharing';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   ScrollView,
   Share,
@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 
 const PONTILHADO = '.'.repeat(38);
 
@@ -33,12 +34,34 @@ interface PuleTermicaProps {
 
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
-function gerarTextoComprovante(data: BilheteRegistroResponse): string {
-  return gerarLinhasComprovante(data).join('\n');
-}
-
 export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
   const [printing, setPrinting] = useState(false);
+  const ticketRef = useRef<View>(null);
+
+  // O comprovante sai do aparelho só como imagem do cupom: texto é fácil de editar e repassar
+  // como bilhete falso. Sem imagem, não compartilha nada.
+  const compartilharImagem = async () => {
+    let uri: string;
+    try {
+      uri = await captureRef(ticketRef, { format: 'png', quality: 1, result: 'tmpfile' });
+    } catch {
+      Alert.alert('Erro', 'Não foi possível gerar a imagem do comprovante.');
+      return;
+    }
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        Alert.alert('Erro', 'Compartilhamento não disponível neste aparelho.');
+        return;
+      }
+      await Sharing.shareAsync(uri, {
+        mimeType: 'image/png',
+        UTI: 'public.png',
+        dialogTitle: 'Comprovante Zooloo',
+      });
+    } catch {
+      Alert.alert('Erro', 'Não foi possível compartilhar o comprovante.');
+    }
+  };
 
   const handleImprimir = async () => {
     const lines = gerarLinhasComprovante(data);
@@ -68,10 +91,7 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
             {
               text: 'Compartilhar',
               onPress: () => {
-                Share.share({
-                  title: 'Imprimir Comprovante Zooloo',
-                  message: texto,
-                }).catch(() => undefined);
+                compartilharImagem();
               },
             },
             { text: 'OK', style: 'cancel' },
@@ -89,7 +109,7 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
             {
               text: 'Compartilhar',
               onPress: () => {
-                Share.share({ message: texto }).catch(() => undefined);
+                compartilharImagem();
               },
             },
             { text: 'OK', style: 'cancel' },
@@ -104,35 +124,8 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
     }
   };
 
-  const handleWhatsApp = async () => {
-    const texto = gerarTextoComprovante(data);
-    const url = `whatsapp://send?text=${encodeURIComponent(texto)}`;
-    const webUrl = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-
-    try {
-      const canOpen = await Linking.canOpenURL(url);
-      if (canOpen) {
-        await Linking.openURL(url);
-      } else {
-        const canOpenWeb = await Linking.canOpenURL(webUrl);
-        if (canOpenWeb) {
-          await Linking.openURL(webUrl);
-        } else {
-          await Share.share({
-            message: texto,
-          });
-        }
-      }
-    } catch {
-      try {
-        await Share.share({
-          message: texto,
-        });
-      } catch {
-        Alert.alert('Erro', 'Não foi possível abrir o WhatsApp.');
-      }
-    }
-  };
+  // O vendedor escolhe o WhatsApp na folha de compartilhamento do sistema.
+  const handleWhatsApp = () => compartilharImagem();
 
   const dataHora = data.data_hora || new Date().toLocaleString('pt-BR');
   const vendedor = (data.vendedor_nome || 'OPERADOR').toUpperCase();
@@ -155,7 +148,8 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.ticket}>
+        {/* collapsable={false}: no Android a View precisa existir nativamente para virar imagem. */}
+        <View ref={ticketRef} collapsable={false} testID="comprovante-ticket" style={styles.ticket}>
           <Text style={[styles.mono, styles.ticketTitle]}>ZOOLOO - COMPROVANTE</Text>
 
           <Text style={[styles.mono, styles.line]}>Aut: {autorizacao}</Text>

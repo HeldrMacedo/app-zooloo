@@ -196,6 +196,13 @@ estão mais abertas saem da seleção. O vendedor confere e tenta de novo.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 
+**Compartilhar (WhatsApp e afins) só como imagem.** O botão "Compartilhar no WhatsApp" e o
+"Compartilhar" dos avisos de impressora geram um PNG do cupom exibido na tela
+(`react-native-view-shot`) e abrem a folha de compartilhamento do sistema (`expo-sharing`); o
+vendedor escolhe o WhatsApp ali. O comprovante nunca sai como texto: texto é fácil de editar e
+repassar como bilhete falso. Se a imagem não puder ser gerada, o app avisa e não envia nada.
+A validade do bilhete continua sendo conferida pelo código de autorização no backend.
+
 ### 8. Impressão (Fase 3)
 
 Impressão do pule na **térmica** da maquineta POS. Planejada para a Fase 3
