@@ -86,4 +86,13 @@ export class ApostaService {
     // mas o apiClient já extrai envelope.data. Se a API em si retornar { data: [...] }, extraímos aqui.
     return Array.isArray(response) ? response : (response.data || []);
   }
+
+  /** Datas (AAAA-MM-DD) com sorteio vendável na área do vendedor — dias habilitados no calendário. */
+  static async listarDatasSorteio(): Promise<string[]> {
+    const response = await apiCall<string[] | { data?: string[] }>({
+      class: 'SorteioRestService',
+      method: 'datas',
+    });
+    return Array.isArray(response) ? response : (response.data ?? []);
+  }
 }

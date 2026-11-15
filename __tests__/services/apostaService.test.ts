@@ -143,6 +143,35 @@ describe('ApostaService', () => {
     });
   });
 
+  describe('listarDatasSorteio', () => {
+    it('chama SorteioRestService::datas e devolve o array', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce(['2026-11-15', '2026-11-16']);
+
+      const result = await ApostaService.listarDatasSorteio();
+
+      expect(apiCall).toHaveBeenCalledWith({ class: 'SorteioRestService', method: 'datas' });
+      expect(result).toEqual(['2026-11-15', '2026-11-16']);
+    });
+
+    it('extrai as datas quando a api devolve envelope { data }', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ data: ['2026-11-20'] });
+
+      await expect(ApostaService.listarDatasSorteio()).resolves.toEqual(['2026-11-20']);
+    });
+
+    it('devolve lista vazia quando o envelope vem sem data', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({});
+
+      await expect(ApostaService.listarDatasSorteio()).resolves.toEqual([]);
+    });
+
+    it('propaga erro da api', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Usuário não autenticado'));
+
+      await expect(ApostaService.listarDatasSorteio()).rejects.toThrow('Usuário não autenticado');
+    });
+  });
+
   describe('listarExtracoes', () => {
     it('deve chamar apiCall e retornar as extracoes', async () => {
       const mockDataSorteio = '2023-10-10';
