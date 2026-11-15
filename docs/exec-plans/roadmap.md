@@ -21,6 +21,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Venda antecipada: calendário de data do sorteio no Preview [[2026-11-15-sorteios-futuros-calendario]] ✅ 2026-11-15
 - [x] Fase 2 — Tela de aposta (Jogo do Bicho) #fase/2 ✅ 2026-05-27
 - [x] Fase 1 — Autenticação completa [[autenticacao]] ✅ 2025-05-23
 - [x] Refatorar apiClient para retry exponencial [[autenticacao#4.3]] ✅ 2025-05-23
