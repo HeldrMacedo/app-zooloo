@@ -16,7 +16,7 @@ import {
 } from '@/utils/datasSorteio';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -30,11 +30,15 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+/** Sorteio marcado pelo vendedor. Guarda a data: a seleção vale para várias datas no mesmo bilhete. */
+type SorteioSelecionado = { sorteio_id: number; data_sorteio: string; descricao: string };
+
 export default function PreviewScreen() {
   const { itens, removerItem, limparCarrinho, getTotalEstimado } = useCarrinho();
   const { terminal } = useAuth();
 
-  // Uma data por bilhete: o vendedor escolhe no calendário (só dias com sorteio aberto, >= hoje).
+  // O calendário (só dias com sorteio aberto, >= hoje) troca a lista de extrações exibida; as
+  // marcadas em outras datas continuam no bilhete.
   const [hojeAparelho] = useState(getHojeLocalDate());
   const [hoje, setHoje] = useState(hojeAparelho);
   const [datasDisponiveis, setDatasDisponiveis] = useState<string[]>([]);
@@ -43,7 +47,9 @@ export default function PreviewScreen() {
   const [versaoExtracoes, setVersaoExtracoes] = useState(0);
   const [seletorAberto, setSeletorAberto] = useState(false);
   const [extracoes, setExtracoes] = useState<Extracao[]>([]);
-  const [extracoesSelecionadas, setExtracoesSelecionadas] = useState<number[]>([]);
+  const [selecionados, setSelecionados] = useState<SorteioSelecionado[]>([]);
+  // A primeira extração só é marcada sozinha na primeira carga da tela; trocar de data não marca nada.
+  const marcouInicial = useRef(false);
   const [ratearExtracoes, setRatearExtracoes] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -58,6 +64,8 @@ export default function PreviewScreen() {
       const datas = filtrarDatasFuturas(recebidas, referencia);
       setHoje(referencia);
       setDatasDisponiveis(datas);
+      // Datas que sumiram não têm mais sorteio vendável: tira da seleção.
+      setSelecionados((sel) => sel.filter((s) => datas.includes(s.data_sorteio)));
       setDataSorteio((atual) =>
         atual && datas.includes(atual) ? atual : escolherDataInicial(datas, referencia),
       );
@@ -78,7 +86,6 @@ export default function PreviewScreen() {
   useEffect(() => {
     if (!dataSorteio) {
       setExtracoes([]);
-      setExtracoesSelecionadas([]);
       return;
     }
     let atual = true;
@@ -87,8 +94,20 @@ export default function PreviewScreen() {
       try {
         const data = await ApostaService.listarExtracoes(dataSorteio);
         if (!atual) return;
-        setExtracoes(data || []);
-        setExtracoesSelecionadas(data && data.length > 0 ? [data[0].sorteio_id] : []);
+        const lista = data || [];
+        setExtracoes(lista);
+        const abertos = lista.map((e) => e.sorteio_id);
+        // Lido aqui: o updater abaixo roda depois, quando a ref já foi marcada.
+        const primeiraCarga = !marcouInicial.current;
+        marcouInicial.current = true;
+        setSelecionados((sel) => {
+          // Sorteio desta data que não veio mais na lista encerrou (hora limite): sai da seleção.
+          const validos = sel.filter((s) => s.data_sorteio !== dataSorteio || abertos.includes(s.sorteio_id));
+          if (primeiraCarga && validos.length === 0 && lista.length > 0) {
+            return [paraSelecionado(lista[0], dataSorteio)];
+          }
+          return validos;
+        });
       } catch (e: any) {
         if (atual) Alert.alert('Erro', e?.message || 'Falha ao buscar extrações');
       } finally {
@@ -105,15 +124,24 @@ export default function PreviewScreen() {
     setDataSorteio(data);
   };
 
-  const handleToggleExtracao = (id: number) => {
-    let selecionadas = [...extracoesSelecionadas];
-    if (selecionadas.includes(id)) {
-      selecionadas = selecionadas.filter((e) => e !== id);
-    } else {
-      selecionadas.push(id);
-    }
-    setExtracoesSelecionadas(selecionadas);
+  const handleToggleExtracao = (ext: Extracao) => {
+    if (!dataSorteio) return;
+    setSelecionados((sel) =>
+      sel.some((s) => s.sorteio_id === ext.sorteio_id)
+        ? sel.filter((s) => s.sorteio_id !== ext.sorteio_id)
+        : [...sel, paraSelecionado(ext, dataSorteio)],
+    );
   };
+
+  const handleRemoverSelecionado = (sorteioId: number) => {
+    setSelecionados((sel) => sel.filter((s) => s.sorteio_id !== sorteioId));
+  };
+
+  // Ordem por data (estável dentro do dia): é a ordem do resumo e do payload.
+  const selecionadosOrdenados = [...selecionados].sort((a, b) =>
+    a.data_sorteio < b.data_sorteio ? -1 : a.data_sorteio > b.data_sorteio ? 1 : 0,
+  );
+  const extracoesSelecionadas = selecionadosOrdenados.map((s) => s.sorteio_id);
 
   const calcularTotalFinal = () => {
     const qtde = Math.max(1, extracoesSelecionadas.length);
@@ -256,7 +284,7 @@ export default function PreviewScreen() {
                   <TouchableOpacity
                     key={ext.sorteio_id}
                     testID={`extracao-${ext.sorteio_id}`}
-                    onPress={() => handleToggleExtracao(ext.sorteio_id)}
+                    onPress={() => handleToggleExtracao(ext)}
                     style={styles.extracaoRow}
                   >
                     <View style={styles.extracaoInfo}>
@@ -285,19 +313,41 @@ export default function PreviewScreen() {
                   </TouchableOpacity>
                 );
               })}
+            </View>
+          )}
 
-              {extracoesSelecionadas.length > 1 && (
-                <View style={styles.ratearRow}>
-                  <Text style={styles.ratearLabel}>
-                    Ratear Valor (Dividir entre as extrações?)
+          {selecionadosOrdenados.length > 0 && (
+            <View style={styles.selecionadosBox}>
+              <Text style={styles.selecionadosTitulo}>
+                Selecionadas ({selecionadosOrdenados.length})
+              </Text>
+              {selecionadosOrdenados.map((s) => (
+                <View key={s.sorteio_id} style={styles.selecionadoRow}>
+                  <Text testID={`selecionado-${s.sorteio_id}`} style={styles.selecionadoTexto}>
+                    {`${formatarDataBR(s.data_sorteio)} · ${s.descricao}`}
                   </Text>
-                  <Switch
-                    testID="ratear-switch"
-                    value={ratearExtracoes}
-                    onValueChange={setRatearExtracoes}
-                  />
+                  <TouchableOpacity
+                    testID={`remover-selecionado-${s.sorteio_id}`}
+                    onPress={() => handleRemoverSelecionado(s.sorteio_id)}
+                    accessibilityLabel="Remover extração"
+                  >
+                    <Ionicons name="close-circle-outline" size={20} color={colors.danger.DEFAULT} />
+                  </TouchableOpacity>
                 </View>
-              )}
+              ))}
+            </View>
+          )}
+
+          {extracoesSelecionadas.length > 1 && (
+            <View style={styles.ratearRow}>
+              <Text style={styles.ratearLabel}>
+                Ratear Valor (Dividir entre as extrações?)
+              </Text>
+              <Switch
+                testID="ratear-switch"
+                value={ratearExtracoes}
+                onValueChange={setRatearExtracoes}
+              />
             </View>
           )}
         </View>
@@ -520,6 +570,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderColor: colors.border.default,
   },
+  selecionadosBox: {
+    borderTopWidth: 1,
+    borderTopColor: colors.gray[100],
+    paddingTop: 12,
+    marginTop: 8,
+  },
+  selecionadosTitulo: {
+    fontWeight: '700',
+    color: colors.gray[700],
+    marginBottom: 4,
+  },
+  selecionadoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  selecionadoTexto: {
+    flex: 1,
+    color: colors.blue[800],
+    marginRight: 12,
+  },
   ratearRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -606,3 +678,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+function paraSelecionado(ext: Extracao, data: string): SorteioSelecionado {
+  return { sorteio_id: ext.sorteio_id, data_sorteio: data, descricao: ext.descricao || ext.descricao_mobile };
+}

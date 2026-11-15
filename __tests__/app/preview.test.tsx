@@ -170,7 +170,7 @@ describe('PreviewScreen — data do sorteio', () => {
     expect(() => getByTestId('seletor-mock')).toThrow();
   });
 
-  it('escolher outra data fecha o seletor, recarrega extrações dessa data e seleciona a primeira', async () => {
+  it('escolher outra data fecha o seletor e recarrega extrações dessa data sem marcar nenhuma', async () => {
     const { findByText, getByTestId, queryByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     svc.listarExtracoes.mockResolvedValueOnce([EXT_B]);
@@ -182,7 +182,66 @@ describe('PreviewScreen — data do sorteio', () => {
     expect(await findByText('Extração CM')).toBeTruthy();
     expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
+    expect(queryByTestId('extracao-12-check')).toBeNull();
+  });
+
+  it('extrações escolhidas em várias datas continuam marcadas ao trocar de data', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    expect(getByTestId('extracao-11-check')).toBeTruthy();
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    fireEvent.press(getByTestId('extracao-12'));
     expect(getByTestId('extracao-12-check')).toBeTruthy();
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-15'));
+    await findByText('Extração PT 10:40');
+    expect(getByTestId('extracao-11-check')).toBeTruthy();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 20,00');
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    expect(getByTestId('extracao-12-check')).toBeTruthy();
+  });
+
+  it('lista as extrações selecionadas de todas as datas e permite remover', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    fireEvent.press(getByTestId('extracao-12'));
+
+    expect(getByTestId('selecionado-11')).toHaveTextContent('15/11/2026 · PT 10:40');
+    expect(getByTestId('selecionado-12')).toHaveTextContent('17/11/2026 · CM');
+
+    fireEvent.press(getByTestId('remover-selecionado-11'));
+    expect(queryByTestId('selecionado-11')).toBeNull();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 10,00');
+  });
+
+  it('confirmar envia os sorteios de todas as datas escolhidas', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
+    svc.registrarBilhete.mockResolvedValue({ jb_id: 5 });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    fireEvent.press(getByTestId('extracao-12'));
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    const ids = svc.registrarBilhete.mock.calls[0][0].data.jogos.map((j: any) => j.sorteio_id);
+    expect(ids).toEqual([11, 12]);
   });
 
   it('resposta atrasada da data anterior não substitui as extrações da data escolhida', async () => {
@@ -342,7 +401,7 @@ describe('PreviewScreen — confirmar', () => {
 
   it('erro ao registrar recarrega as extrações da mesma data', async () => {
     svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
-    const { findByText, getByTestId, queryByText } = renderPreview();
+    const { findByText, getByTestId, queryByText, queryByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     svc.listarExtracoes.mockResolvedValue([EXT_B]);
 
@@ -355,7 +414,10 @@ describe('PreviewScreen — confirmar', () => {
     expect(svc.listarDatasSorteio).toHaveBeenCalledTimes(2);
     expect(svc.listarExtracoes).toHaveBeenCalledTimes(2);
     expect(svc.listarExtracoes).toHaveBeenLastCalledWith(HOJE);
-    expect(getByTestId('extracao-12-check')).toBeTruthy();
+    // o sorteio 11 encerrou: sai da seleção; nada é marcado sozinho no lugar
+    expect(queryByTestId('selecionado-11')).toBeNull();
+    expect(queryByTestId('extracao-12-check')).toBeNull();
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('15/11/2026', { exact: false });
   });
 
@@ -373,6 +435,28 @@ describe('PreviewScreen — confirmar', () => {
     expect(await findByText('Extração CM')).toBeTruthy();
     expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
+  });
+
+  it('erro ao registrar tira da seleção sorteios de datas que não estão mais disponíveis', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
+    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 12 não disponível para esta área ou já encerrado'));
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    fireEvent.press(getByTestId('extracao-12'));
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-15'));
+    await findByText('Extração PT 10:40');
+    svc.listarDatasSorteio.mockResolvedValue([HOJE]);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    await waitFor(() => expect(queryByTestId('selecionado-12')).toBeNull());
+    expect(getByTestId('selecionado-11')).toBeTruthy();
   });
 
   it('erro sem mensagem ao registrar mostra texto padrão', async () => {
