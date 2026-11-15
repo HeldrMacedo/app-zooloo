@@ -44,7 +44,7 @@ npm run check          # lint + typecheck + testes + docs:check — rode antes d
 npm run lint           # eslint (config expo)
 npm run typecheck      # tsc --noEmit
 npm test               # Jest completo
-npm run test:coverage  # cobertura (80% linhas/funções/statements, 70% branches)
+npm run test:coverage  # cobertura (global 80%/70% branches; 90% por arquivo na venda — ver ARCHITECTURE)
 npm run docs:check     # links da base de conhecimento + tamanho deste arquivo
 npx jest __tests__/services/apostaService.test.ts   # um arquivo
 npx jest -t "nome do teste"                          # um teste

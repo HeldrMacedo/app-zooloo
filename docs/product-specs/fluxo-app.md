@@ -173,11 +173,13 @@ carrinho.
 Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 
 - Revê as apostas e pode **remover** itens (edição deve ser feita removendo e adicionando novamente).
-- Escolhe as **extrações** e a **data** na tela de Preview.
+- Escolhe a **data** (calendário) e as **extrações** na tela de Preview. Uma data por bilhete;
+  o calendário só habilita dias com sorteio aberto, a partir de hoje (`SorteioRestService::datas`).
+  Abre em hoje se houver sorteio hoje; senão na primeira data disponível.
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado).
 - **Finaliza** (enviando para o backend, que recalcula oficialmente).
 
-✔️ **Confirmado:** A lista de extrações disponíveis é carregada do backend via `SorteioRestService::abertos` para a data selecionada. O app realiza a multiplicação de cada item do carrinho para cada extração no payload final.
+✔️ **Confirmado:** A lista de extrações disponíveis é carregada do backend via `SorteioRestService::abertos` para a data selecionada (venda antecipada: cada extração mantém 7 sorteios abertos no backend). O app realiza a multiplicação de cada item do carrinho para cada extração no payload final.
 
 ### 7. Finalização e pule
 
@@ -226,7 +228,8 @@ ou total fica no app — o total exibido vem do backend.
 
 ## Pendências do fluxo
 
-- ✔️ **Extração:** Selecionada na Preview, compartilhada pelas apostas do carrinho. Lista vem do backend via `SorteioRestService::abertos` para a data informada.
+- ✔️ **Extração:** Selecionada na Preview, compartilhada pelas apostas do carrinho. Lista vem do backend via `SorteioRestService::abertos` para a data escolhida no calendário.
+- ✔️ **Pule:** cada bloco de aposta mostra número do sorteio, extração e data do sorteio (`utils/comprovante.ts`).
 - ✔️ **JB Modalidades MVP:** Apenas **MILHAR** ativo, exigindo 4 dígitos.
 - ✔️ **JB Prêmios:** Intervalo contíguo via `colocacao_inicial` e `colocacao_final`. Switch "Por Cada" vs "Rateado" controla a multiplicação.
 - ❓ Quininha — mínimo de números (máx confirmado = 13 de 80) — *Fase Futura*

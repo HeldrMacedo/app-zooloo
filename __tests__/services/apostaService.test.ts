@@ -143,6 +143,95 @@ describe('ApostaService', () => {
     });
   });
 
+  describe('listarModalidades — mapeamento de formatos', () => {
+    it('usa filtro_banca 1 por padrão e aceita envelope { data }', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ data: [{ modalidade_id: 3, apresentacao: 'GRUPO' }] });
+
+      const [m] = await ApostaService.listarModalidades();
+
+      expect(apiCall).toHaveBeenCalledWith(expect.objectContaining({ data: { filtro_banca: 1 } }));
+      expect(m).toEqual(expect.objectContaining({ id: 3, nome: 'GRUPO', filtro_banca: 1 }));
+    });
+
+    it('envelope sem data devolve lista vazia', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({});
+      await expect(ApostaService.listarModalidades(2)).resolves.toEqual([]);
+    });
+
+    it('aceita campos já no formato do app (id, nome, sigla, digitos, ativa)', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { id: 9, nome: 'DUQUE', sigla: 'DG', digitos: 2, ativa: false },
+      ]);
+
+      const [m] = await ApostaService.listarModalidades(1);
+
+      expect(m).toEqual(
+        expect.objectContaining({
+          id: 9,
+          nome: 'DUQUE',
+          sigla: 'DG',
+          digitos: 2,
+          ativa: false,
+          modalidade_id: 9,
+          apresentacao: 'DUQUE',
+          abreviacao: 'DG',
+          tamanho_max: 2,
+          ativo: 'N',
+        }),
+      );
+    });
+
+    it('item vazio usa padrões e descricao como nome quando não há apresentacao', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([{}, { descricao: 'TERNO' }]);
+
+      const [vazio, porDescricao] = await ApostaService.listarModalidades(4);
+
+      expect(vazio).toEqual(
+        expect.objectContaining({ id: 0, nome: '', sigla: '', digitos: 0, ativa: true, ativo: 'S', filtro_banca: 4 }),
+      );
+      expect(vazio.jogo_id).toBeUndefined();
+      expect(porDescricao.nome).toBe('TERNO');
+    });
+
+    it.each([
+      [true, true],
+      [1, true],
+      ['1', true],
+      ['N', false],
+    ])('ativo=%p vira ativa=%p', async (ativo, esperado) => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ modalidade_id: 1, ativo }]);
+      const [m] = await ApostaService.listarModalidades(1);
+      expect(m.ativa).toBe(esperado);
+      expect(m.ativo).toBe(ativo);
+    });
+
+    it('converte campos numéricos opcionais', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { modalidade_id: '5', jogo_id: '2', filtro_banca: '3', qtd_colocacao_premio: '1', multiplicador: '4000', ordem: '2' },
+      ]);
+
+      const [m] = await ApostaService.listarModalidades(1);
+
+      expect(m).toEqual(
+        expect.objectContaining({
+          modalidade_id: 5,
+          jogo_id: 2,
+          filtro_banca: 3,
+          qtd_colocacao_premio: 1,
+          multiplicador: 4000,
+          ordem: 2,
+        }),
+      );
+    });
+  });
+
+  describe('listarExtracoes — envelope vazio', () => {
+    it('envelope sem data devolve lista vazia', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({});
+      await expect(ApostaService.listarExtracoes('2026-11-15')).resolves.toEqual([]);
+    });
+  });
+
   describe('listarDatasSorteio', () => {
     it('chama SorteioRestService::datas e devolve o array', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce(['2026-11-15', '2026-11-16']);

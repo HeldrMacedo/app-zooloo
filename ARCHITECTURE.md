@@ -81,5 +81,11 @@ ESC/POS manual (`0x1b 0x40`). Permissões BLUETOOTH_CONNECT/SCAN só no Android 
 ## Testes
 
 Jest (`jest-expo`) + React Native Testing Library, tudo mockado (sem backend real).
-O gate de cobertura (`jest.coverageThreshold` no `package.json`) vale só para `services/`,
-`context/`, `app/login.tsx` e `app/terminal.tsx`.
+O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camadas:
+
+- global (80% linhas/funções/statements, 70% branches) sobre `services/`, `context/`,
+  `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `components/aposta/`,
+  `utils/datasSorteio.ts` e `utils/comprovante.ts`;
+- **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
+  `components/aposta/SeletorDataSorteio.tsx`, `utils/datasSorteio.ts`, `utils/comprovante.ts`
+  e `services/apostaService.ts`. Arquivo novo de regra de venda entra nessa lista.

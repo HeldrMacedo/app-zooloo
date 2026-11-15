@@ -83,7 +83,11 @@
       "services/**/*.{ts,tsx}",
       "context/**/*.{ts,tsx}",
       "app/login.tsx",
-      "app/terminal.tsx"
+      "app/terminal.tsx",
+      "app/aposta/preview.tsx",
+      "components/aposta/**/*.tsx",
+      "utils/datasSorteio.ts",
+      "utils/comprovante.ts"
     ],
     "coverageThreshold": {
       "global": {
@@ -91,6 +95,36 @@
         "functions": 80,
         "lines": 80,
         "statements": 80
+      },
+      "./app/aposta/preview.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/aposta/SeletorDataSorteio.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./utils/datasSorteio.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./utils/comprovante.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./services/apostaService.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
       }
     },
     "modulePathIgnorePatterns": [

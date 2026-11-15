@@ -29,6 +29,8 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 
 ## Cobertura e verificação de app rodando
 
-- [ ] Gate de cobertura não inclui `app/aposta/*`, `utils/` e `components/`.
+- [ ] Gate de cobertura ainda não inclui as demais telas de `app/aposta/*` (milhar, modalidades,
+      prêmios), `utils/apostaHelpers.ts`, `components/PuleTermica.tsx` e `components/ui/`. O
+      Preview, o seletor de data e `utils/comprovante.ts` já estão com 90% por arquivo.
 - [ ] Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
 - [ ] Task 9 do printer-hardening (smoke no device) sem checklist reproduzível.

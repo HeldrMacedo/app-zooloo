@@ -7,7 +7,7 @@ exec-plan que mexe na área. Última revisão: 2026-10-05.
 |---|---|---|---|
 | Autenticação / sessão | A- | Fluxo completo, testes, doc dedicada | Alinhar TTL do token (tech-debt) |
 | Cliente REST (`apiClient`) | A | Refresh, retry e erros testados | Lint contra `fetch` cru |
-| Aposta Jogo do Bicho | B | Fluxo completo com carrinho; telas fora do gate de cobertura | Cobertura de `app/aposta/*` |
+| Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, seletor de data, comprovante e `apostaService` com gate de 90% | Cobrir as demais telas de `app/aposta/*` |
 | Lotinha / Quininha / Seninha | D | Ainda não implementados no app | Exec-plan próprio |
 | Impressão Bluetooth | B | Hardening feito; falta smoke no device | Task 9 do printer-hardening |
 | Impressão interna (CloudPOS) | D | Stub | Integrar SDK real |

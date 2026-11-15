@@ -22,6 +22,8 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
   falta a Task 9 (smoke test no device).
+- [2026-11-15-sorteios-futuros-calendario](active/2026-11-15-sorteios-futuros-calendario.md) —
+  venda antecipada com calendário (plano no backend).
 
 ## Concluídos
 
