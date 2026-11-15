@@ -58,32 +58,32 @@ export default function PreviewScreen() {
     carregarDatas();
   }, [carregarDatas]);
 
-  const carregarExtracoes = useCallback(async () => {
+  // Recarrega as extrações quando a data muda. Resposta de uma data anterior que chegue
+  // atrasada é descartada: senão a lista de outro dia apareceria sob a data escolhida.
+  useEffect(() => {
     if (!dataSorteio) {
       setExtracoes([]);
       setExtracoesSelecionadas([]);
       return;
     }
+    let atual = true;
     setLoading(true);
-    try {
-      const data = await ApostaService.listarExtracoes(dataSorteio);
-
-      setExtracoes(data || []);
-      if (data && data.length > 0) {
-        setExtracoesSelecionadas([data[0].sorteio_id]);
-      } else {
-        setExtracoesSelecionadas([]);
+    (async () => {
+      try {
+        const data = await ApostaService.listarExtracoes(dataSorteio);
+        if (!atual) return;
+        setExtracoes(data || []);
+        setExtracoesSelecionadas(data && data.length > 0 ? [data[0].sorteio_id] : []);
+      } catch (e: any) {
+        if (atual) Alert.alert('Erro', e?.message || 'Falha ao buscar extrações');
+      } finally {
+        if (atual) setLoading(false);
       }
-    } catch (e: any) {
-      Alert.alert('Erro', e?.message || 'Falha ao buscar extrações');
-    } finally {
-      setLoading(false);
-    }
+    })();
+    return () => {
+      atual = false;
+    };
   }, [dataSorteio]);
-
-  useEffect(() => {
-    carregarExtracoes();
-  }, [carregarExtracoes]);
 
   const handleSelecionarData = (data: string) => {
     setSeletorAberto(false);

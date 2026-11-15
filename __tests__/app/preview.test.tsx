@@ -168,6 +168,26 @@ describe('PreviewScreen — data do sorteio', () => {
     expect(getByTestId('extracao-12-check')).toBeTruthy();
   });
 
+  it('resposta atrasada da data anterior não substitui as extrações da data escolhida', async () => {
+    let resolverHoje: (v: unknown) => void = () => {};
+    svc.listarExtracoes
+      .mockImplementationOnce(() => new Promise((r) => { resolverHoje = r; }))
+      .mockResolvedValueOnce([EXT_B]);
+    const { findByText, getByTestId, queryByText } = renderPreview();
+    await waitFor(() => expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE));
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    expect(await findByText('Extração CM')).toBeTruthy();
+
+    await act(async () => {
+      resolverHoje([EXT_A]);
+    });
+
+    expect(queryByText('Extração PT 10:40')).toBeNull();
+    expect(getByTestId('extracao-12-check')).toBeTruthy();
+  });
+
   it('lista vazia para a data mostra "Nenhuma extração aberta para esta data."', async () => {
     svc.listarExtracoes.mockResolvedValue([]);
     const { findByText } = renderPreview();
