@@ -1,5 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
+import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
@@ -7,6 +8,7 @@ import { ApostaService } from '@/services/apostaService';
 import AuthService from '@/services/auth';
 import { Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
+import { escolherDataInicial, filtrarDatasFuturas, formatarDataBR } from '@/utils/datasSorteio';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,8 +29,11 @@ export default function PreviewScreen() {
   const { itens, removerItem, limparCarrinho, getTotalEstimado } = useCarrinho();
   const { terminal } = useAuth();
 
-  // A data e sempre "hoje"; nao ha seletor de data nesta tela.
-  const [dataSorteio] = useState(getHojeLocalDate());
+  // Uma data por bilhete: o vendedor escolhe no calendário (só dias com sorteio aberto, >= hoje).
+  const [hoje] = useState(getHojeLocalDate());
+  const [datasDisponiveis, setDatasDisponiveis] = useState<string[]>([]);
+  const [dataSorteio, setDataSorteio] = useState<string | null>(null);
+  const [seletorAberto, setSeletorAberto] = useState(false);
   const [extracoes, setExtracoes] = useState<Extracao[]>([]);
   const [extracoesSelecionadas, setExtracoesSelecionadas] = useState<number[]>([]);
   const [ratearExtracoes, setRatearExtracoes] = useState(false);
@@ -36,7 +41,29 @@ export default function PreviewScreen() {
 
   const [reciboData, setReciboData] = useState<any>(null);
 
+  const carregarDatas = useCallback(async () => {
+    setLoading(true);
+    try {
+      const datas = filtrarDatasFuturas(await ApostaService.listarDatasSorteio(), hoje);
+      setDatasDisponiveis(datas);
+      setDataSorteio(escolherDataInicial(datas, hoje));
+    } catch (e: any) {
+      Alert.alert('Erro', e?.message || 'Falha ao buscar datas de sorteio');
+    } finally {
+      setLoading(false);
+    }
+  }, [hoje]);
+
+  useEffect(() => {
+    carregarDatas();
+  }, [carregarDatas]);
+
   const carregarExtracoes = useCallback(async () => {
+    if (!dataSorteio) {
+      setExtracoes([]);
+      setExtracoesSelecionadas([]);
+      return;
+    }
     setLoading(true);
     try {
       const data = await ApostaService.listarExtracoes(dataSorteio);
@@ -48,7 +75,7 @@ export default function PreviewScreen() {
         setExtracoesSelecionadas([]);
       }
     } catch (e: any) {
-      Alert.alert('Erro', e.message || 'Falha ao buscar extrações');
+      Alert.alert('Erro', e?.message || 'Falha ao buscar extrações');
     } finally {
       setLoading(false);
     }
@@ -57,6 +84,11 @@ export default function PreviewScreen() {
   useEffect(() => {
     carregarExtracoes();
   }, [carregarExtracoes]);
+
+  const handleSelecionarData = (data: string) => {
+    setSeletorAberto(false);
+    setDataSorteio(data);
+  };
 
   const handleToggleExtracao = (id: number) => {
     let selecionadas = [...extracoesSelecionadas];
@@ -110,7 +142,7 @@ export default function PreviewScreen() {
       setReciboData(response);
       limparCarrinho();
     } catch (e: any) {
-      Alert.alert('Erro ao Registrar', e.message || 'Houve um erro.');
+      Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
     } finally {
       setLoading(false);
     }
@@ -180,15 +212,25 @@ export default function PreviewScreen() {
 
         <Text style={styles.sectionTitle}>Sorteios Disponíveis</Text>
         <View style={styles.sorteiosCard}>
-          <View style={styles.dataRow}>
+          <TouchableOpacity
+            testID="botao-data-sorteio"
+            style={styles.dataRow}
+            onPress={() => setSeletorAberto(true)}
+            disabled={datasDisponiveis.length === 0}
+          >
             <Text style={styles.dataLabel}>Data do Sorteio</Text>
-            <Text style={styles.dataValue}>{dataSorteio}</Text>
-          </View>
+            <View style={styles.dataValueRow}>
+              <Text style={styles.dataValue}>{dataSorteio ? formatarDataBR(dataSorteio) : '—'}</Text>
+              <Ionicons name="calendar-outline" size={20} color={colors.blue[600]} />
+            </View>
+          </TouchableOpacity>
 
           {loading ? (
             <ActivityIndicator color={colors.blue[500]} />
+          ) : !dataSorteio ? (
+            <Text style={styles.emptyExtracoes}>Nenhuma extração aberta.</Text>
           ) : extracoes.length === 0 ? (
-            <Text style={styles.emptyExtracoes}>Nenhuma extração aberta para hoje.</Text>
+            <Text style={styles.emptyExtracoes}>Nenhuma extração aberta para esta data.</Text>
           ) : (
             <View>
               {extracoes.map((ext) => {
@@ -196,6 +238,7 @@ export default function PreviewScreen() {
                 return (
                   <TouchableOpacity
                     key={ext.sorteio_id}
+                    testID={`extracao-${ext.sorteio_id}`}
                     onPress={() => handleToggleExtracao(ext.sorteio_id)}
                     style={styles.extracaoRow}
                   >
@@ -212,6 +255,7 @@ export default function PreviewScreen() {
                       <Text style={styles.extracaoHora}>Até {ext.hora_limite}</Text>
                     </View>
                     <View
+                      testID={isSelected ? `extracao-${ext.sorteio_id}-check` : undefined}
                       style={[
                         styles.checkbox,
                         isSelected ? styles.checkboxSelected : styles.checkboxUnselected,
@@ -230,7 +274,11 @@ export default function PreviewScreen() {
                   <Text style={styles.ratearLabel}>
                     Ratear Valor (Dividir entre as extrações?)
                   </Text>
-                  <Switch value={ratearExtracoes} onValueChange={setRatearExtracoes} />
+                  <Switch
+                    testID="ratear-switch"
+                    value={ratearExtracoes}
+                    onValueChange={setRatearExtracoes}
+                  />
                 </View>
               )}
             </View>
@@ -252,13 +300,14 @@ export default function PreviewScreen() {
           </View>
           <View style={styles.totalFinalRow}>
             <Text style={styles.totalFinalLabel}>Total do Bilhete</Text>
-            <Text style={styles.totalFinalValue}>
+            <Text style={styles.totalFinalValue} testID="total-bilhete">
               R$ {calcularTotalFinal().toFixed(2).replace('.', ',')}
             </Text>
           </View>
         </View>
 
         <TouchableOpacity
+          testID="confirmar-aposta"
           onPress={handleConfirmar}
           disabled={confirmDisabled}
           style={[
@@ -282,6 +331,15 @@ export default function PreviewScreen() {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+
+      <SeletorDataSorteio
+        visible={seletorAberto}
+        datasDisponiveis={datasDisponiveis}
+        dataSelecionada={dataSorteio}
+        hoje={hoje}
+        onSelecionar={handleSelecionarData}
+        onFechar={() => setSeletorAberto(false)}
+      />
     </Screen>
   );
 }
@@ -392,6 +450,11 @@ const styles = StyleSheet.create({
   },
   dataLabel: {
     color: colors.gray[600],
+  },
+  dataValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   dataValue: {
     fontWeight: '700',

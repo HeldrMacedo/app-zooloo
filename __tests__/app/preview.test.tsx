@@ -1,0 +1,315 @@
+// @ts-nocheck
+import { act, configure, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import React from 'react';
+import { Alert } from 'react-native';
+import PreviewScreen from '../../app/aposta/preview';
+import { ApostaService } from '@/services/apostaService';
+import AuthService from '@/services/auth';
+
+const HOJE = '2026-11-15';
+
+// a primeira renderização da tela (carga dos módulos) pode passar do 1 s padrão
+configure({ asyncUtilTimeout: 5000 });
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissAll: jest.fn() },
+}));
+
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  return { Ionicons: (props: { name: string }) => React.createElement(Text, null, props.name) };
+});
+
+jest.mock('@/utils/apostaHelpers', () => ({
+  ...jest.requireActual('@/utils/apostaHelpers'),
+  getHojeLocalDate: () => '2026-11-15',
+}));
+
+jest.mock('@/services/apostaService', () => ({
+  ApostaService: {
+    listarDatasSorteio: jest.fn(),
+    listarExtracoes: jest.fn(),
+    registrarBilhete: jest.fn(),
+  },
+}));
+
+jest.mock('@/services/auth', () => ({
+  __esModule: true,
+  default: { getStoredTerminal: jest.fn() },
+}));
+
+const mockCarrinho = {
+  itens: [] as any[],
+  removerItem: jest.fn(),
+  limparCarrinho: jest.fn(),
+  getTotalEstimado: jest.fn(() => 10),
+};
+jest.mock('@/context/CarrinhoContext', () => ({ useCarrinho: () => mockCarrinho }));
+
+const mockAuth = { terminal: { terminal_id: 7 } as any };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
+
+jest.mock('@/components/PuleTermica', () => {
+  const React = require('react');
+  const { Text, TouchableOpacity } = require('react-native');
+  return ({ data, onFechar }: any) =>
+    React.createElement(
+      TouchableOpacity,
+      { testID: 'pule', onPress: onFechar },
+      React.createElement(Text, null, `PULE ${data.jb_id}`),
+    );
+});
+
+jest.mock('@/components/aposta/SeletorDataSorteio', () => {
+  const React = require('react');
+  const { Text, TouchableOpacity, View } = require('react-native');
+  return (props: any) =>
+    props.visible
+      ? React.createElement(
+          View,
+          { testID: 'seletor-mock' },
+          React.createElement(Text, { testID: 'seletor-props' }, JSON.stringify({
+            datas: props.datasDisponiveis,
+            selecionada: props.dataSelecionada,
+            hoje: props.hoje,
+          })),
+          ...props.datasDisponiveis.map((d: string) =>
+            React.createElement(TouchableOpacity, { key: d, testID: `escolher-${d}`, onPress: () => props.onSelecionar(d) },
+              React.createElement(Text, null, d)),
+          ),
+          React.createElement(TouchableOpacity, { testID: 'seletor-fechar', onPress: props.onFechar },
+            React.createElement(Text, null, 'fechar')),
+        )
+      : null;
+});
+
+const ITEM = {
+  id_interno: 'a1',
+  modalidade: { id: 2, nome: 'MILHAR', sigla: 'M', digitos: 4 },
+  palpites: ['1234'],
+  colocacao_inicial: 1,
+  colocacao_final: 1,
+  valor_palpite: 10,
+  bitT_rateado: true,
+  total_item: 10,
+};
+
+const EXT_A = { sorteio_id: 11, extracao_id: 1, descricao: 'PT 10:40', descricao_mobile: 'PT', hora_limite: '10:25:00' };
+const EXT_B = { sorteio_id: 12, extracao_id: 2, descricao: '', descricao_mobile: 'CM', hora_limite: '22:45:00' };
+
+const svc = ApostaService as jest.Mocked<typeof ApostaService>;
+
+function renderPreview() {
+  return render(<PreviewScreen />);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockCarrinho.itens = [ITEM];
+  mockCarrinho.getTotalEstimado.mockReturnValue(10);
+  mockAuth.terminal = { terminal_id: 7 };
+  svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
+  svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+});
+
+describe('PreviewScreen — data do sorteio', () => {
+  it('ao abrir busca datas e carrega extrações de hoje quando hoje está disponível', async () => {
+    const { findByText, getByTestId } = renderPreview();
+    expect(await findByText('Extração PT 10:40')).toBeTruthy();
+    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE);
+    expect(getByTestId('botao-data-sorteio')).toHaveTextContent('15/11/2026', { exact: false });
+  });
+
+  it('sem hoje disponível usa a primeira data futura', async () => {
+    svc.listarDatasSorteio.mockResolvedValue(['2026-11-20', '2026-11-14', '2026-11-18']);
+    const { findByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    expect(svc.listarExtracoes).toHaveBeenCalledWith('2026-11-18');
+    expect(svc.listarExtracoes).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem datas mostra "Nenhuma extração aberta" e não busca extrações', async () => {
+    svc.listarDatasSorteio.mockResolvedValue([]);
+    const { findByText, getByTestId } = renderPreview();
+    expect(await findByText('Nenhuma extração aberta.')).toBeTruthy();
+    expect(svc.listarExtracoes).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    expect(() => getByTestId('seletor-mock')).toThrow();
+  });
+
+  it('botão de data abre o seletor com as datas, a selecionada e hoje', async () => {
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    expect(JSON.parse(getByTestId('seletor-props').props.children)).toEqual({
+      datas: [HOJE, '2026-11-17'],
+      selecionada: HOJE,
+      hoje: HOJE,
+    });
+    fireEvent.press(getByTestId('seletor-fechar'));
+    expect(() => getByTestId('seletor-mock')).toThrow();
+  });
+
+  it('escolher outra data fecha o seletor, recarrega extrações dessa data e seleciona a primeira', async () => {
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    svc.listarExtracoes.mockResolvedValueOnce([EXT_B]);
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+
+    expect(queryByTestId('seletor-mock')).toBeNull();
+    expect(await findByText('Extração CM')).toBeTruthy();
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
+    expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
+    expect(getByTestId('extracao-12-check')).toBeTruthy();
+  });
+
+  it('lista vazia para a data mostra "Nenhuma extração aberta para esta data."', async () => {
+    svc.listarExtracoes.mockResolvedValue([]);
+    const { findByText } = renderPreview();
+    expect(await findByText('Nenhuma extração aberta para esta data.')).toBeTruthy();
+  });
+
+  it('erro ao buscar datas mostra Alert com a mensagem do backend', async () => {
+    svc.listarDatasSorteio.mockRejectedValue(new Error('Usuário não autenticado'));
+    renderPreview();
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Usuário não autenticado'));
+  });
+
+  it('erro sem mensagem ao buscar datas mostra "Falha ao buscar datas de sorteio"', async () => {
+    svc.listarDatasSorteio.mockRejectedValue({});
+    renderPreview();
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Falha ao buscar datas de sorteio'));
+  });
+
+  it('erro ao buscar extrações mostra Alert', async () => {
+    svc.listarExtracoes.mockRejectedValue({});
+    renderPreview();
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Falha ao buscar extrações'));
+  });
+});
+
+describe('PreviewScreen — extrações e totais', () => {
+  it('alternar extrações muda o multiplicador e o total', async () => {
+    const { findByText, getByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    expect(getByText('x 1 extração(ões)')).toBeTruthy();
+
+    fireEvent.press(getByTestId('extracao-12'));
+    expect(getByText('x 2 extração(ões)')).toBeTruthy();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 20,00');
+
+    fireEvent.press(getByTestId('extracao-11'));
+    expect(getByText('x 1 extração(ões)')).toBeTruthy();
+  });
+
+  it('ratear divide o valor entre as extrações', async () => {
+    const { findByText, getByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('extracao-12'));
+    fireEvent(getByTestId('ratear-switch'), 'valueChange', true);
+    expect(getByText('x 1 extração(ões)')).toBeTruthy();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 10,00');
+  });
+
+  it('remover item chama removerItem', async () => {
+    const { findByText, getByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByText('trash-outline'));
+    expect(mockCarrinho.removerItem).toHaveBeenCalledWith('a1');
+  });
+
+  it('carrinho vazio mostra aviso e desabilita confirmar', async () => {
+    mockCarrinho.itens = [];
+    const { findByText, getByTestId } = renderPreview();
+    expect(await findByText('Nenhuma aposta no carrinho.')).toBeTruthy();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('confirmar-aposta'));
+    expect(svc.registrarBilhete).not.toHaveBeenCalled();
+  });
+});
+
+describe('PreviewScreen — confirmar', () => {
+  it('registra o bilhete com o terminal e as extrações selecionadas e mostra a pule', async () => {
+    svc.registrarBilhete.mockResolvedValue({ jb_id: 99 });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.registrarBilhete).toHaveBeenCalledWith({
+      data: {
+        terminal_id: 7,
+        jogos: [
+          {
+            sorteio_id: 11,
+            modalidade_id: 2,
+            palpites: ['1234'],
+            colocacao_inicial: 1,
+            colocacao_final: 1,
+            valor_palpite: 10,
+            rateado: true,
+          },
+        ],
+      },
+    });
+    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(await findByText('PULE 99')).toBeTruthy();
+
+    fireEvent.press(getByTestId('pule'));
+    expect(router.dismissAll).toHaveBeenCalled();
+  });
+
+  it('usa o terminal salvo quando o contexto não tem terminal', async () => {
+    mockAuth.terminal = null;
+    (AuthService.getStoredTerminal as jest.Mock).mockResolvedValue({ terminal_id: 8 });
+    svc.registrarBilhete.mockResolvedValue({ jb_id: 1 });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(svc.registrarBilhete.mock.calls[0][0].data.terminal_id).toBe(8);
+  });
+
+  it('sem terminal avisa e não registra', async () => {
+    mockAuth.terminal = null;
+    (AuthService.getStoredTerminal as jest.Mock).mockResolvedValue(null);
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Terminal não vinculado', expect.any(String));
+    expect(svc.registrarBilhete).not.toHaveBeenCalled();
+  });
+
+  it('erro ao registrar mostra a mensagem do backend', async () => {
+    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Erro ao Registrar',
+      'Sorteio 11 não disponível para esta área ou já encerrado',
+    );
+  });
+
+  it('erro sem mensagem ao registrar mostra texto padrão', async () => {
+    svc.registrarBilhete.mockRejectedValue({});
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Houve um erro.');
+  });
+});
