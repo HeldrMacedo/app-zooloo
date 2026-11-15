@@ -1,0 +1,107 @@
+import type { BilheteRegistroResponse, SorteioDetalhe } from '@/types/aposta';
+import { formatarDataBR } from '@/utils/datasSorteio';
+
+/**
+ * Largura util do cupom termico em colunas de fonte monoespacada.
+ * O payload ESC/POS depende desse numero: alterar muda o que sai na impressora.
+ */
+export const COLUNAS_CUPOM = 47;
+export const DIVISOR = '-'.repeat(COLUNAS_CUPOM);
+export const DIVISOR_APOSTAS = '-'.repeat(21) + 'APOSTAS' + '-'.repeat(19);
+
+/** Cabeçalho de cada aposta: "000002 CM 17:00 17/11/2026" (número, extração, data do sorteio). */
+export function linhaSorteio(s: SorteioDetalhe): string {
+  const numero = String(s.sorteio_numero || 0).padStart(6, '0');
+  const extracao = (s.extracao_descricao || '').toUpperCase();
+  const data = s.data_sorteio ? ` ${formatarDataBR(s.data_sorteio)}` : '';
+  return `${numero} ${extracao}${data}`;
+}
+
+export function getSiglaModalidade(nome: string): string {
+  const n = (nome || '').toUpperCase();
+  if (n.includes('MILHAR')) return 'M';
+  if (n.includes('CENTENA')) return 'C';
+  if (n.includes('DEZENA')) return 'D';
+  if (n.includes('GRUPO')) return 'G';
+  if (n.includes('PASSE')) return 'PS';
+  if (n.includes('DUQUE')) return 'DD';
+  if (n.includes('TERNO')) return 'TD';
+  if (n.includes('SENINHA')) return 'SEN';
+  if (n.includes('QUININHA')) return 'QUI';
+  if (n.includes('LOTINHA')) return 'LOT';
+  return 'J';
+}
+
+export function gerarLinhasComprovante(data: BilheteRegistroResponse): string[] {
+  const dataHora = data.data_hora || new Date().toLocaleString('pt-BR');
+  const vendedor = (data.vendedor_nome || 'OPERADOR').toUpperCase();
+  const ponto = (data.area_descricao || 'PRJ').toUpperCase();
+  const autorizacao = data.string_autorizacao || '00000000';
+  const bilheteNo = String(data.bilhete_numero || data.jb_id || 0).padStart(6, '0');
+  const terminal = data.terminal_id || 'POS-MOBILE';
+
+  const extracaoDesc =
+    data.sorteios && data.sorteios.length > 0
+      ? data.sorteios[0].extracao_descricao.toUpperCase()
+      : 'JOGO DO BICHO';
+
+  const sorteioNo =
+    data.sorteios && data.sorteios[0]?.sorteio_numero
+      ? String(data.sorteios[0].sorteio_numero).padStart(6, '0')
+      : '000001';
+
+  const lines: string[] = [];
+
+  lines.push('ZOOLOO - COMPROVANTE');
+  lines.push(`Aut: ${autorizacao}`);
+  lines.push(`Data: ${dataHora.split(' ')[0] || dataHora}`);
+  lines.push('Pule - Sorteio');
+  lines.push(`${sorteioNo} ${extracaoDesc}`);
+  lines.push(`Ponto: ${ponto}`);
+  lines.push(`Data: ${dataHora}`);
+  lines.push(`Terminal: ${terminal}`);
+  lines.push(`Operador: ${vendedor}`);
+  lines.push(DIVISOR_APOSTAS);
+
+  if (data.sorteios && data.sorteios.length > 0) {
+    data.sorteios.forEach((s) => {
+      lines.push(linhaSorteio(s));
+      lines.push((s.modalidade_apresentacao || 'APOSTA').toUpperCase());
+      const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
+      const dots = '.'.repeat(Math.max(2, 45 - palpitesStr.length));
+      lines.push(`${palpitesStr}${dots}`);
+
+      const sigla = getSiglaModalidade(s.modalidade_apresentacao);
+      const coloc =
+        s.colocao_inicial === s.colocao_final
+          ? `${sigla} ${s.colocao_inicial}`
+          : `${sigla} ${s.colocao_inicial} ao ${s.colocao_final}`;
+
+      const valor = `R$ ${s.total_sorteio.toFixed(2).replace('.', ',')}`;
+      lines.push(coloc);
+      lines.push(valor);
+    });
+  } else {
+    lines.push('APOSTA REGISTRADA');
+    lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
+  }
+
+  lines.push(DIVISOR);
+  lines.push('Total:');
+  lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
+  lines.push(DIVISOR);
+  lines.push('ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO');
+  lines.push('DIREITO A MILHAR BRINDE, QUE SERÁ PREMIADA NO');
+  lines.push('VALOR DE 300,00.');
+  lines.push('-- BILHETE VÁLIDO PARA RECLAMAÇÃO --');
+  lines.push(DIVISOR);
+  lines.push('Reclamações: 6 dia(s)');
+  lines.push(DIVISOR);
+  lines.push(`${autorizacao}`);
+  lines.push(`Bilhete: ${bilheteNo}`);
+  lines.push(DIVISOR);
+  lines.push('Pagamento:');
+  lines.push('Dinheiro');
+
+  return lines;
+}
