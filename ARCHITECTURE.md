@@ -20,7 +20,7 @@ app/                     Expo Router (rotas por arquivo)
   login.tsx              login
   terminal.tsx           vínculo do terminal / sessão
   (tabs)/                abas principais (dashboard, configurações)
-  aposta/                fluxo de aposta: modalidades -> milhar -> premios -> preview
+  aposta/                fluxo de aposta: modalidades -> palpites -> premios -> preview
 context/
   AuthContext.tsx        fonte única do estado de sessão (useAuth)
   CarrinhoContext.tsx    carrinho em memória (useCarrinho); limite de 150 itens
@@ -84,8 +84,10 @@ Jest (`jest-expo`) + React Native Testing Library, tudo mockado (sem backend rea
 O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camadas:
 
 - global (80% linhas/funções/statements, 70% branches) sobre `services/`, `context/`,
-  `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `components/aposta/`,
-  `utils/datasSorteio.ts` e `utils/comprovante.ts`;
+  `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `app/aposta/palpites.tsx`,
+  `app/aposta/premios.tsx`, `components/aposta/`, `utils/datasSorteio.ts`, `utils/comprovante.ts`
+  e `utils/palpiteRegras.ts`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
-  `components/aposta/SeletorDataSorteio.tsx`, `utils/datasSorteio.ts`, `utils/comprovante.ts`
-  e `services/apostaService.ts`. Arquivo novo de regra de venda entra nessa lista.
+  `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`, `components/aposta/SeletorDataSorteio.tsx`,
+  `utils/datasSorteio.ts`, `utils/comprovante.ts`, `utils/palpiteRegras.ts` e
+  `services/apostaService.ts`. Arquivo novo de regra de venda entra nessa lista.

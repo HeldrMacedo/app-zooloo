@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import PremiosScreen from '../../app/aposta/premios';
@@ -94,5 +95,152 @@ describe('PremiosScreen', () => {
 
     expect(router.dismissAll).toHaveBeenCalledTimes(1);
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('duque de grupo usa a janela fixa da modalidade e nao multiplica pelas colocacoes', () => {
+    setParams({
+      modalidadeId: '8',
+      modalidadeNome: 'Duque de Grupo',
+      modalidadeSigla: 'DG1/5',
+      digitos: '5',
+      qtdColocacao: '2',
+      palpites: JSON.stringify(['05x12', '01x02']),
+    });
+
+    const { getByTestId, getByText, queryByText, getByPlaceholderText } = render(<PremiosScreen />);
+
+    expect(getByTestId('janela-fixa')).toBeTruthy();
+    expect(queryByText(/Selecione os Prêmios/)).toBeNull();
+    expect(queryByText('Rateado')).toBeNull();
+
+    fireEvent.changeText(getByPlaceholderText('0,00'), '2,00');
+    // 2 palpites × R$ 2,00; a janela 1º ao 5º não multiplica (ApostaValorCalculator).
+    expect(getByText('R$ 4,00')).toBeTruthy();
+
+    fireEvent.press(getByText('Adicionar ao Carrinho'));
+    expect(adicionarItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        palpites: ['05x12', '01x02'],
+        colocacao_inicial: 1,
+        colocacao_final: 5,
+        bitT_rateado: false,
+        total_item: 4,
+        modalidade: expect.objectContaining({ sigla: 'DG1/5', qtd_colocacao_premio: 2 }),
+      }),
+    );
+  });
+
+  it('janela fixa vem da sigla (DG1/2 = 1º ao 2º)', () => {
+    setParams({
+      modalidadeId: '16',
+      modalidadeNome: 'Duque de Grupo 1/2',
+      modalidadeSigla: 'DG1/2',
+      digitos: '5',
+      qtdColocacao: '2',
+      palpites: JSON.stringify(['05x12']),
+    });
+
+    const { getByTestId } = render(<PremiosScreen />);
+
+    expect(getByTestId('janela-fixa').props.children.join('')).toContain('1º ao 2º');
+  });
+
+  describe('intervalo de prêmios e valores', () => {
+    const milhar = {
+      modalidadeId: '2',
+      modalidadeNome: 'MILHAR',
+      modalidadeSigla: 'M',
+      digitos: '4',
+      palpites: JSON.stringify(['1234']),
+    };
+
+    it('seleção de prêmios fica contígua e o reset volta ao 1º', () => {
+      setParams(milhar);
+      const { getByText, getByLabelText } = render(<PremiosScreen />);
+
+      fireEvent.press(getByText('4'));
+      expect(getByText('Do 1º ao 4º prêmio.')).toBeTruthy();
+
+      // Desmarcar a ponta encolhe o intervalo; desmarcar tudo volta ao 1º.
+      fireEvent.press(getByText('1'));
+      expect(getByText('Do 2º ao 4º prêmio.')).toBeTruthy();
+
+      fireEvent.press(getByLabelText('Resetar prêmios selecionados'));
+      expect(getByText('Do 1º ao 1º prêmio.')).toBeTruthy();
+
+      fireEvent.press(getByText('1'));
+      expect(getByText('Do 1º ao 1º prêmio.')).toBeTruthy();
+    });
+
+    it('Por Cada multiplica pelas colocações e Rateado não', () => {
+      setParams(milhar);
+      const { getByText, getByPlaceholderText, UNSAFE_getByType } = render(<PremiosScreen />);
+      const { Switch } = require('react-native');
+
+      fireEvent.press(getByText('5'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '2');
+      expect(getByText('R$ 10,00')).toBeTruthy();
+
+      fireEvent(UNSAFE_getByType(Switch), 'valueChange', true);
+      expect(getByText('R$ 2,00')).toBeTruthy();
+    });
+
+    it('adiciona e remove intervalos e envia um item por intervalo', () => {
+      setParams(milhar);
+      const { getByText, getByPlaceholderText, getAllByTestId, queryByText } = render(
+        <PremiosScreen />,
+      );
+
+      fireEvent.changeText(getByPlaceholderText('0,00'), '1,50');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      expect(getByText('Intervalos Adicionados:')).toBeTruthy();
+
+      fireEvent.press(getByText('3'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '1');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      expect(getAllByTestId('icon-trash-outline')).toHaveLength(2);
+
+      fireEvent.press(getAllByTestId('icon-trash-outline')[1]);
+      expect(getAllByTestId('icon-trash-outline')).toHaveLength(1);
+
+      fireEvent.press(getByText('3'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '2');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+      expect(adicionarItem).toHaveBeenCalledTimes(2);
+      expect(adicionarItem).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 1.5 }),
+      );
+      expect(queryByText('Intervalo obrigatório')).toBeNull();
+    });
+
+    it('mostra alerta quando o carrinho recusa o item', () => {
+      setParams(milhar);
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      adicionarItem.mockImplementationOnce(() => {
+        throw new Error('Limite máximo de 150 apostas atingido.');
+      });
+      const { getByText, getByPlaceholderText } = render(<PremiosScreen />);
+
+      fireEvent.changeText(getByPlaceholderText('0,00'), '1');
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+
+      expect(alert).toHaveBeenCalledWith(
+        'Não foi possível adicionar',
+        'Limite máximo de 150 apostas atingido.',
+      );
+      expect(router.dismissAll).not.toHaveBeenCalled();
+      alert.mockRestore();
+    });
+
+    it('voltar no estado sem palpites chama router.back', () => {
+      setParams({ ...milhar, palpites: '[]' });
+      const { getByTestId } = render(<PremiosScreen />);
+
+      fireEvent.press(getByTestId('premios-voltar-button'));
+      expect(router.back).toHaveBeenCalled();
+    });
   });
 });

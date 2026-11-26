@@ -27,6 +27,32 @@ A tabela abaixo mapeia as modalidades ativas no sistema, correlacionando-as com 
 
 ---
 
+### Entrada de palpites no app
+
+Implementado em `utils/palpiteRegras.ts`. A regra sai de `int_jogo` (`abreviacao`,
+`tamanho_max`, `qtd_colocacao_premio`) e foi conferida em 2026-11-26 contra amostras reais
+de `mov_jb_sorteio.palpites` no banco legado `jb` e contra a trigger
+`func_trg_mv_jb_sorteio_atualiza_palpites`. É só UX: o servidor continua autoritativo.
+
+| Tipo | Siglas | Formato de cada palpite | Amostra real (`jb`) |
+| :--- | :--- | :--- | :--- |
+| Tamanho fixo | `M`, `C`, `D`, `MC`, `MCD`, `CD`, `MB`, `MBP` | exatamente `tamanho_max` dígitos | `3593`, `345`, `57` |
+| Grupo | `G` | 2 dígitos, `01` a `25` | `24`, `09` |
+| Invertida | `MI` (mín. 4), `CI` (mín. 3), `MCI` (mín. 4) | de mín. a `tamanho_max` (10) dígitos | `8604` |
+| Duque / terno | `DG*`, `TG*`, `PS*`, `GCOMB` (grupos 01–25); `DD*`, `TD*`, `DDCOMB` (dezenas 00–99) | partes de 2 dígitos separadas por `x`; nº de partes = (`tamanho_max` + 1) / 3 | `22x07`, `76x81`, `06x22x10` |
+| Sem fluxo no app | `MINST`, `BIL` | — | — |
+
+- Várias apostas no mesmo item vão no array `palpites` (o backend junta com vírgula:
+  `22x07,09x07`). Partes repetidas no mesmo palpite (`05x05`) e palpites repetidos no mesmo
+  item são recusados.
+- **Colocações de duque/terno são fixas da modalidade:** o sufixo `1/N` da sigla define a
+  janela (`DG1/5` = 1º ao 5º, `DG1/2` = 1º ao 2º, `TG1/10` = 1º ao 10º); sem sufixo, 1º ao 5º
+  (todas as amostras de `DD`, `TD`, `DG1/5` e `TG1/5` no `jb` usam 1–5). O vendedor não
+  escolhe colocação e o valor não é multiplicado por elas (`ApostaValorCalculator` usa
+  `colocacoes = 1` quando `qtd_colocacao_premio > 1`).
+- **A confirmar com o negócio:** janela de `PS`, `GCOMB`, `DDCOMB` e das variantes "3 linhas /
+  3 na linha / 3 lados" (sem amostra no `jb`; hoje caem no padrão 1º ao 5º).
+
 ## 2. Fluxo de Processamento
 
 O ciclo de vida completo de um palpite/aposta no sistema segue as seguintes etapas:

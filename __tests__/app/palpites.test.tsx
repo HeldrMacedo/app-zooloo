@@ -1,0 +1,206 @@
+// @ts-nocheck
+import { fireEvent, render } from '@testing-library/react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import React from 'react';
+import PalpitesScreen from '../../app/aposta/palpites';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({})),
+}));
+
+const setParams = (params: Record<string, unknown>) =>
+  (useLocalSearchParams as jest.Mock).mockReturnValue(params);
+
+describe('PalpitesScreen', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('repassa digitos para a tela de premios', () => {
+    // Regressao: digitos nao era repassado e premios gravava 4 fixo no carrinho.
+    setParams({
+      modalidadeId: '6',
+      modalidadeNome: 'GRUPO',
+      modalidadeSigla: 'G',
+      digitos: '2',
+    });
+
+    const { getByPlaceholderText, getByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByPlaceholderText('00'), '12');
+    fireEvent.press(getByText('Próximo'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/aposta/premios',
+      params: expect.objectContaining({
+        modalidadeId: '6',
+        modalidadeNome: 'GRUPO',
+        modalidadeSigla: 'G',
+        digitos: '2',
+        palpites: JSON.stringify(['12']),
+      }),
+    });
+  });
+
+  it('valida o palpite conforme os digitos da modalidade, nao 4 fixo', () => {
+    setParams({
+      modalidadeId: '6',
+      modalidadeNome: 'GRUPO',
+      modalidadeSigla: 'G',
+      digitos: '2',
+    });
+
+    const { getByPlaceholderText, getByText, queryByText } = render(<PalpitesScreen />);
+
+    // 2 digitos ja e um palpite completo para GRUPO
+    fireEvent.changeText(getByPlaceholderText('00'), '12');
+    expect(queryByText('O grupo deve ser de 01 a 25.')).toBeNull();
+    fireEvent.press(getByText('Próximo'));
+    expect(router.push).toHaveBeenCalled();
+  });
+
+  it('normaliza params repetidos na URL sem virar NaN', () => {
+    setParams({
+      modalidadeId: ['6', '9'],
+      modalidadeNome: ['GRUPO'],
+      modalidadeSigla: ['G'],
+      digitos: ['2', '4'],
+    });
+
+    const { getByPlaceholderText } = render(<PalpitesScreen />);
+
+    // digitos=2 vindo do primeiro item do array define o placeholder
+    expect(getByPlaceholderText('00')).toBeTruthy();
+  });
+
+  it('grupo fora de 01 a 25 mostra erro e nao adiciona', () => {
+    setParams({ modalidadeId: '7', modalidadeNome: 'Grupo', modalidadeSigla: 'G', digitos: '2' });
+
+    const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '30');
+    expect(getByText('O grupo deve ser de 01 a 25.')).toBeTruthy();
+    expect(queryByText('Palpites Atuais:')).toBeNull();
+  });
+
+  it('nao aceita o mesmo palpite duas vezes', () => {
+    setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4' });
+
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    expect(getByText('Palpite já adicionado.')).toBeTruthy();
+  });
+
+  it('duque de grupo formata com x e repassa qtdColocacao', () => {
+    setParams({
+      modalidadeId: '8',
+      modalidadeNome: 'Duque de Grupo',
+      modalidadeSigla: 'DG1/5',
+      digitos: '5',
+      qtdColocacao: '2',
+    });
+
+    const { getByTestId, getByText, getByPlaceholderText } = render(<PalpitesScreen />);
+
+    expect(getByPlaceholderText('00x00')).toBeTruthy();
+    fireEvent.changeText(getByTestId('palpite-input'), '051');
+    expect(getByTestId('palpite-input').props.value).toBe('05x1');
+
+    fireEvent.changeText(getByTestId('palpite-input'), '0512');
+    fireEvent.press(getByText('Próximo'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/aposta/premios',
+      params: expect.objectContaining({
+        modalidadeSigla: 'DG1/5',
+        qtdColocacao: '2',
+        palpites: JSON.stringify(['05x12']),
+      }),
+    });
+  });
+
+  it('terno com grupo repetido mostra erro', () => {
+    setParams({
+      modalidadeId: '9',
+      modalidadeNome: 'Terno de Grupo',
+      modalidadeSigla: 'TG1/5',
+      digitos: '8',
+      qtdColocacao: '3',
+    });
+
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '051205');
+    expect(getByText('O palpite não pode ter grupos repetidos.')).toBeTruthy();
+  });
+
+  it('invertida so adiciona pelo botao e aceita tamanho variavel', () => {
+    setParams({
+      modalidadeId: '11',
+      modalidadeNome: 'Milhar Invertida',
+      modalidadeSigla: 'MI',
+      digitos: '10',
+    });
+
+    const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '12345');
+    expect(queryByText('Palpites Atuais:')).toBeNull();
+
+    fireEvent.press(getByTestId('adicionar-palpite'));
+    expect(getByText('12345')).toBeTruthy();
+
+    fireEvent.changeText(getByTestId('palpite-input'), '123');
+    fireEvent.press(getByTestId('adicionar-palpite'));
+    expect(getByText('O palpite deve ter de 4 a 10 dígitos.')).toBeTruthy();
+  });
+
+  it('proximo inclui o palpite digitado e ainda nao adicionado da invertida', () => {
+    setParams({
+      modalidadeId: '11',
+      modalidadeNome: 'Milhar Invertida',
+      modalidadeSigla: 'MI',
+      digitos: '10',
+    });
+
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    fireEvent.press(getByText('Próximo'));
+
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ palpites: JSON.stringify(['1234']) }),
+      }),
+    );
+  });
+
+  it('proximo sem palpite mostra erro', () => {
+    setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4' });
+
+    const { getByText } = render(<PalpitesScreen />);
+
+    fireEvent.press(getByText('Próximo'));
+    expect(getByText('Adicione pelo menos um palpite válido.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('modalidade sem fluxo no app mostra aviso', () => {
+    setParams({ modalidadeId: '22', modalidadeNome: 'Milhar Instantânea', modalidadeSigla: 'MINST', digitos: '4' });
+
+    const { getByText } = render(<PalpitesScreen />);
+
+    expect(getByText('Esta modalidade ainda não está disponível no app.')).toBeTruthy();
+  });
+
+  it('remove palpite ao tocar no chip', () => {
+    setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4' });
+
+    const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    fireEvent.press(getByText('1234'));
+    expect(queryByText('1234')).toBeNull();
+  });
+});

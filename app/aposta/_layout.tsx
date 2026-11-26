@@ -19,7 +19,7 @@ export default function ApostaLayout() {
         options={{ title: 'JB', headerBackTitle: 'Voltar' }}
       />
       <Stack.Screen
-        name="milhar"
+        name="palpites"
         options={{ title: 'Digite o Palpite', headerBackTitle: 'Voltar' }}
       />
       <Stack.Screen

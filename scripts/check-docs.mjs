@@ -13,8 +13,9 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AGENTS_MAX_LINES = 150;
 const SKIP_DIRS = new Set([
   'node_modules', '.git', 'android', 'ios', 'graphify-out', 'coverage', '.expo',

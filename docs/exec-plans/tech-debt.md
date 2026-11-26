@@ -29,8 +29,10 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 
 ## Cobertura e verificação de app rodando
 
-- [ ] Gate de cobertura ainda não inclui as demais telas de `app/aposta/*` (milhar, modalidades,
-      prêmios), `utils/apostaHelpers.ts`, `components/PuleTermica.tsx` e `components/ui/`. O
-      Preview, o seletor de data e `utils/comprovante.ts` já estão com 90% por arquivo.
+- [ ] Gate de cobertura ainda não inclui `app/aposta/modalidades.tsx`, `utils/apostaHelpers.ts`,
+      `components/PuleTermica.tsx` e `components/ui/`. Preview, palpites, prêmios, seletor de
+      data, `utils/comprovante.ts` e `utils/palpiteRegras.ts` já estão com 90% por arquivo.
+- [ ] Testes de tela falham por timeout (5 s) na primeira rodada com cache frio do Jest
+      (ex.: logo após `npm ci`); passam na seguinte. Aquecer o cache no CI ou subir o timeout.
 - [ ] Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
 - [ ] Task 9 do printer-hardening (smoke no device) sem checklist reproduzível.

@@ -88,7 +88,7 @@ export interface BilheteRegistroResponse {
 }
 
 /**
- * Contrato dos params do fluxo de aposta (modalidades → milhar → premios).
+ * Contrato dos params do fluxo de aposta (modalidades → palpites → premios).
  *
  * Todos os valores são `string` porque o Expo Router serializa params na URL.
  * Use os helpers de `@/utils/routeParams` para converter com segurança.
@@ -101,14 +101,17 @@ export interface BilheteRegistroResponse {
  * Os valores sao `string | string[]`: o router devolve array quando a mesma
  * chave aparece repetida na URL. Use os helpers de `@/utils/routeParams`.
  */
-export type MilharRouteParams = {
+export type PalpitesRouteParams = {
   modalidadeId: string | string[];
   modalidadeNome: string | string[];
   modalidadeSigla: string | string[];
+  /** `int_jogo.tamanho_max`: tamanho do palpite (invertidas: máximo; duque/terno: com os "x"). */
   digitos: string | string[];
+  /** `int_jogo.qtd_colocacao_premio` (duque = 2, terno = 3). */
+  qtdColocacao?: string | string[];
 };
 
-export type PremiosRouteParams = MilharRouteParams & {
+export type PremiosRouteParams = PalpitesRouteParams & {
   /** Array de palpites serializado como JSON. */
   palpites: string | string[];
 };

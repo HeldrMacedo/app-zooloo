@@ -1,34 +1,7 @@
-import { validarMilhar, calcularTotalAposta, parsePalpitesPosicionais, getHojeLocalDate, montarJogosPayload } from '../../utils/apostaHelpers';
+import { calcularTotalAposta, parsePalpitesPosicionais, getHojeLocalDate, montarJogosPayload } from '../../utils/apostaHelpers';
 import type { ApostaItem } from '../../types/aposta';
 
 describe('apostaHelpers', () => {
-  describe('validarMilhar', () => {
-    it('deve retornar true para strings de 4 digitos numericos', () => {
-      expect(validarMilhar('0000')).toBe(true);
-      expect(validarMilhar('1234')).toBe(true);
-      expect(validarMilhar('9999')).toBe(true);
-    });
-
-    it('deve retornar false para strings que não tem 4 digitos', () => {
-      expect(validarMilhar('123')).toBe(false);
-      expect(validarMilhar('12345')).toBe(false);
-      expect(validarMilhar('')).toBe(false);
-    });
-
-    it('deve retornar false para strings não numericas', () => {
-      expect(validarMilhar('12a4')).toBe(false);
-      expect(validarMilhar('abcd')).toBe(false);
-    });
-
-    it('deve validar conforme a quantidade de digitos da modalidade', () => {
-      expect(validarMilhar('123', 3)).toBe(true);   // Centena
-      expect(validarMilhar('12', 2)).toBe(true);    // Dezena / Grupo
-      expect(validarMilhar('1234', 3)).toBe(false);
-      expect(validarMilhar('1', 2)).toBe(false);
-      expect(validarMilhar('1234', 4)).toBe(true);  // Milhar
-    });
-  });
-
   describe('calcularTotalAposta', () => {
     it('deve calcular corretamente para valor Por Cada (bitT = false)', () => {
       // 1 premio (ex: 1 ao 1)

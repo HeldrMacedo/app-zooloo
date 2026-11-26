@@ -1,0 +1,156 @@
+/**
+ * Regras de entrada de palpite por modalidade do Jogo do Bicho (só UX; o servidor é autoritativo).
+ *
+ * A regra sai de `int_jogo` (abreviação, tamanho_max, qtd_colocacao_premio), conferida contra
+ * amostras reais do banco legado `jb` e a trigger `func_trg_mv_jb_sorteio_atualiza_palpites`.
+ * Detalhes e exemplos em docs/product-specs/regras-jogo.md.
+ */
+
+export type TipoPalpite = 'fixo' | 'grupo' | 'invertida' | 'combinacao' | 'nao_suportada';
+export type FaixaParte = 'grupo' | 'dezena';
+
+export interface JanelaColocacao {
+  inicial: number;
+  final: number;
+}
+
+export interface RegraPalpite {
+  tipo: TipoPalpite;
+  /** Dígitos de um palpite (para combinação: de cada parte). */
+  minDigitos: number;
+  maxDigitos: number;
+  /** Combinação: quantos grupos/dezenas formam o palpite (duque = 2, terno = 3). */
+  partes: number;
+  faixa: FaixaParte | null;
+  /** Combinação: colocações fixas do jogo (ex.: DG1/5 = 1º ao 5º); o vendedor não escolhe. */
+  janela: JanelaColocacao | null;
+}
+
+export interface ModalidadeRegraInput {
+  sigla: string;
+  digitos: number;
+  qtd_colocacao_premio?: number;
+}
+
+const SEPARADOR = 'x';
+const JANELA_PADRAO: JanelaColocacao = { inicial: 1, final: 5 };
+
+/** Mínimo de dígitos das invertidas: a trigger permuta 4 (milhar) ou 3 (centena) posições. */
+const MIN_INVERTIDA: Record<string, number> = { MI: 4, CI: 3, MCI: 4 };
+
+/** Siglas de tamanho fixo que a trigger fatia em `tamanho_max` caracteres. */
+const FIXAS = new Set(['M', 'C', 'D', 'MC', 'MCD', 'CD', 'MB', 'MBP']);
+
+/** Sem fluxo no app: milhar instantânea sorteia na hora; bilhetinho está inativo. */
+const NAO_SUPORTADAS = new Set(['MINST', 'BIL']);
+
+const naoSuportada: RegraPalpite = {
+  tipo: 'nao_suportada',
+  minDigitos: 0,
+  maxDigitos: 0,
+  partes: 1,
+  faixa: null,
+  janela: null,
+};
+
+const janelaDaSigla = (sigla: string): JanelaColocacao => {
+  const match = /1\/(\d+)$/.exec(sigla);
+  const final = match ? Number(match[1]) : NaN;
+  return final >= 1 && final <= 10 ? { inicial: 1, final } : JANELA_PADRAO;
+};
+
+export const regraDaModalidade = (modalidade: ModalidadeRegraInput): RegraPalpite => {
+  const sigla = modalidade.sigla.trim().toUpperCase();
+  const tamanho = modalidade.digitos;
+
+  if (NAO_SUPORTADAS.has(sigla) || !Number.isInteger(tamanho) || tamanho <= 0) {
+    return naoSuportada;
+  }
+
+  if (sigla in MIN_INVERTIDA) {
+    return { ...naoSuportada, tipo: 'invertida', minDigitos: MIN_INVERTIDA[sigla], maxDigitos: tamanho };
+  }
+
+  if (sigla === 'G') {
+    return { ...naoSuportada, tipo: 'grupo', minDigitos: 2, maxDigitos: 2, faixa: 'grupo' };
+  }
+
+  // Duque/terno: partes de 2 dígitos separadas por "x" (ex.: 05x12 = 5 caracteres, 05x12x24 = 8).
+  if ((tamanho + 1) % 3 === 0 && tamanho >= 5) {
+    const faixa: FaixaParte = /^(DG|TG|PS|GCOMB)/.test(sigla) ? 'grupo' : 'dezena';
+    return {
+      tipo: 'combinacao',
+      minDigitos: 2,
+      maxDigitos: 2,
+      partes: (tamanho + 1) / 3,
+      faixa,
+      janela: janelaDaSigla(sigla),
+    };
+  }
+
+  if (FIXAS.has(sigla)) {
+    return { ...naoSuportada, tipo: 'fixo', minDigitos: tamanho, maxDigitos: tamanho };
+  }
+
+  return naoSuportada;
+};
+
+/** Quantos dígitos fecham um palpite completo (sem contar o separador). */
+export const totalDigitosPalpite = (regra: RegraPalpite): number =>
+  regra.tipo === 'combinacao' ? regra.partes * regra.maxDigitos : regra.maxDigitos;
+
+/** Limpa o texto digitado e, em combinações, insere o "x" entre as partes. */
+export const formatarEntradaPalpite = (texto: string, regra: RegraPalpite): string => {
+  const digitos = texto.replace(/\D/g, '').slice(0, totalDigitosPalpite(regra));
+  if (regra.tipo !== 'combinacao') return digitos;
+
+  const partes: string[] = [];
+  for (let i = 0; i < digitos.length; i += regra.maxDigitos) {
+    partes.push(digitos.slice(i, i + regra.maxDigitos));
+  }
+  return partes.join(SEPARADOR);
+};
+
+const parteNaFaixa = (parte: string, faixa: FaixaParte | null): boolean => {
+  if (faixa !== 'grupo') return true;
+  const n = Number(parte);
+  return n >= 1 && n <= 25;
+};
+
+/** Retorna a mensagem de erro do palpite, ou null se ele é válido para a modalidade. */
+export const validarPalpite = (palpite: string, regra: RegraPalpite): string | null => {
+  switch (regra.tipo) {
+    case 'nao_suportada':
+      return 'Modalidade não disponível no app.';
+
+    case 'fixo':
+      return new RegExp(`^\\d{${regra.maxDigitos}}$`).test(palpite)
+        ? null
+        : `O palpite deve ter ${regra.maxDigitos} dígitos.`;
+
+    case 'grupo':
+      return /^\d{2}$/.test(palpite) && parteNaFaixa(palpite, 'grupo')
+        ? null
+        : 'O grupo deve ser de 01 a 25.';
+
+    case 'invertida':
+      return new RegExp(`^\\d{${regra.minDigitos},${regra.maxDigitos}}$`).test(palpite)
+        ? null
+        : `O palpite deve ter de ${regra.minDigitos} a ${regra.maxDigitos} dígitos.`;
+
+    case 'combinacao': {
+      const partes = palpite.split(SEPARADOR);
+      const nome = regra.faixa === 'grupo' ? 'grupos' : 'dezenas';
+      if (partes.length !== regra.partes || partes.some((p) => !/^\d{2}$/.test(p))) {
+        return `Informe ${regra.partes} números de 2 dígitos (${nome}).`;
+      }
+      if (partes.some((p) => !parteNaFaixa(p, regra.faixa))) {
+        return 'Cada grupo deve ser de 01 a 25.';
+      }
+      if (new Set(partes).size !== partes.length) {
+        return `O palpite não pode ter ${nome} repetidos.`;
+      }
+      return null;
+    }
+  }
+};

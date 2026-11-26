@@ -3,6 +3,7 @@ import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
 import { Modalidade } from '@/types/aposta';
+import { regraDaModalidade } from '@/utils/palpiteRegras';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
@@ -15,6 +16,26 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+
+// Ativa no backend e com fluxo de entrada no app (milhar instantânea, por exemplo, ainda não tem).
+const disponivel = (mod: Modalidade) =>
+  Boolean(mod.ativa) && regraDaModalidade(mod).tipo !== 'nao_suportada';
+
+const descricaoEntrada = (mod: Modalidade): string => {
+  const regra = regraDaModalidade(mod);
+  switch (regra.tipo) {
+    case 'nao_suportada':
+      return 'Indisponível no app';
+    case 'grupo':
+      return 'Grupo de 01 a 25';
+    case 'invertida':
+      return `${regra.minDigitos} a ${regra.maxDigitos} dígitos`;
+    case 'combinacao':
+      return `${regra.partes} ${regra.faixa === 'grupo' ? 'grupos' : 'dezenas'}`;
+    default:
+      return `${regra.maxDigitos} dígitos`;
+  }
+};
 
 export default function ModalidadesScreen() {
   const navigation = useNavigation();
@@ -70,14 +91,15 @@ export default function ModalidadesScreen() {
   }, [navigation, itensQuantidade]);
 
   const handleSelect = (mod: Modalidade) => {
-    if (mod.ativa) {
+    if (disponivel(mod)) {
       router.push({
-        pathname: '/aposta/milhar',
+        pathname: '/aposta/palpites',
         params: {
           modalidadeId: String(mod.id),
           modalidadeNome: mod.nome,
           modalidadeSigla: mod.sigla,
           digitos: String(mod.digitos),
+          qtdColocacao: String(mod.qtd_colocacao_premio ?? 1),
         },
       });
     }
@@ -122,29 +144,30 @@ export default function ModalidadesScreen() {
               <Text style={styles.emptyText}>Nenhuma modalidade cadastrada encontrada.</Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => handleSelect(item)}
-              disabled={!item.ativa}
-              style={[styles.card, item.ativa ? styles.cardActive : styles.cardInactive]}
-              activeOpacity={0.85}
-              testID={`modalidade-card-${item.id}`}
-            >
-              <View style={styles.cardInfo}>
-                <Text style={[styles.cardName, !item.ativa && styles.cardNameInactive]}>
-                  {item.nome}
-                </Text>
-                <Text style={styles.cardDigits}>
-                  {item.digitos > 0 ? `${item.digitos} dígitos` : 'Modalidade ativa'}
-                </Text>
-              </View>
-              <View style={[styles.siglaWrap, item.ativa ? styles.siglaActive : styles.siglaInactive]}>
-                <Text style={[styles.siglaText, !item.ativa && styles.siglaTextInactive]}>
-                  {item.sigla}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          )}
+          renderItem={({ item }) => {
+            const ok = disponivel(item);
+            return (
+              <TouchableOpacity
+                onPress={() => handleSelect(item)}
+                disabled={!ok}
+                style={[styles.card, ok ? styles.cardActive : styles.cardInactive]}
+                activeOpacity={0.85}
+                testID={`modalidade-card-${item.id}`}
+              >
+                <View style={styles.cardInfo}>
+                  <Text style={[styles.cardName, !ok && styles.cardNameInactive]}>
+                    {item.nome}
+                  </Text>
+                  <Text style={styles.cardDigits}>{descricaoEntrada(item)}</Text>
+                </View>
+                <View style={[styles.siglaWrap, ok ? styles.siglaActive : styles.siglaInactive]}>
+                  <Text style={[styles.siglaText, !ok && styles.siglaTextInactive]}>
+                    {item.sigla}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       )}
     </Screen>

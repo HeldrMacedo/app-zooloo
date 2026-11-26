@@ -1,10 +1,16 @@
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
-import type { MilharRouteParams } from '@/types/aposta';
-import { validarMilhar } from '@/utils/apostaHelpers';
+import type { PalpitesRouteParams } from '@/types/aposta';
+import {
+  formatarEntradaPalpite,
+  regraDaModalidade,
+  totalDigitosPalpite,
+  validarPalpite,
+  type RegraPalpite,
+} from '@/utils/palpiteRegras';
 import { numberParam, stringParam } from '@/utils/routeParams';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -16,44 +22,82 @@ import {
   View,
 } from 'react-native';
 
-export default function MilharScreen() {
-  const params = useLocalSearchParams<MilharRouteParams>();
+const instrucao = (regra: RegraPalpite): string => {
+  switch (regra.tipo) {
+    case 'grupo':
+      return 'Digite o grupo (01 a 25). O palpite é adicionado automaticamente.';
+    case 'invertida':
+      return `Digite de ${regra.minDigitos} a ${regra.maxDigitos} números e toque em Adicionar.`;
+    case 'combinacao':
+      return `Digite ${regra.partes} ${regra.faixa === 'grupo' ? 'grupos (01 a 25)' : 'dezenas'} seguidos. O palpite é adicionado automaticamente.`;
+    default:
+      return `Digite ${regra.maxDigitos} números para formar seu palpite. O palpite é adicionado automaticamente.`;
+  }
+};
+
+export default function PalpitesScreen() {
+  const params = useLocalSearchParams<PalpitesRouteParams>();
   const modalidadeId = numberParam(params.modalidadeId, 2);
   const modalidadeNome = stringParam(params.modalidadeNome, 'MILHAR');
   const modalidadeSigla = stringParam(params.modalidadeSigla, 'M');
   const digitosReq = numberParam(params.digitos, 4);
+  const qtdColocacao = numberParam(params.qtdColocacao, 1);
+
+  const regra = useMemo(
+    () =>
+      regraDaModalidade({
+        sigla: modalidadeSigla,
+        digitos: digitosReq,
+        qtd_colocacao_premio: qtdColocacao,
+      }),
+    [modalidadeSigla, digitosReq, qtdColocacao],
+  );
+  // Invertida tem tamanho variável: só o vendedor sabe quando o palpite terminou.
+  const adicionaAutomatico = regra.tipo !== 'invertida';
+  const tamanhoEntrada =
+    regra.tipo === 'combinacao' ? regra.partes * 3 - 1 : Math.max(regra.maxDigitos, 1);
 
   const [palpite, setPalpite] = useState('');
   const [palpitesAdicionados, setPalpitesAdicionados] = useState<string[]>([]);
   const [error, setError] = useState('');
 
-  const tryAddPalpite = useCallback(
-    (valor: string) => {
-      if (!validarMilhar(valor, digitosReq)) {
-        setError(`O palpite deve ter exatamente ${digitosReq} dígitos numéricos.`);
-        return;
-      }
+  const tryAddPalpite = (valor: string): boolean => {
+    const erro = validarPalpite(valor, regra);
+    if (erro) {
+      setError(erro);
+      return false;
+    }
+    if (palpitesAdicionados.includes(valor)) {
+      setError('Palpite já adicionado.');
+      return false;
+    }
 
-      setPalpitesAdicionados((prev) => {
-        setError('');
-        return [...prev, valor];
-      });
-      setPalpite('');
-    },
-    [digitosReq],
-  );
+    setError('');
+    setPalpitesAdicionados((prev) => [...prev, valor]);
+    setPalpite('');
+    return true;
+  };
 
   const handleRemovePalpite = (p: string) => {
     setPalpitesAdicionados((prev) => prev.filter((item) => item !== p));
   };
 
   const handleAvancar = () => {
-    if (palpitesAdicionados.length === 0) {
-      if (validarMilhar(palpite, digitosReq)) {
-        avancarParaPremios([palpite]);
-      } else {
-        setError('Adicione pelo menos um palpite válido.');
+    // Palpite digitado e ainda não adicionado (invertida, ou o último antes de avançar) entra junto.
+    if (palpite) {
+      const erro = validarPalpite(palpite, regra);
+      if (erro) {
+        setError(erro);
+        return;
       }
+      if (!palpitesAdicionados.includes(palpite)) {
+        avancarParaPremios([...palpitesAdicionados, palpite]);
+        return;
+      }
+    }
+
+    if (palpitesAdicionados.length === 0) {
+      setError('Adicione pelo menos um palpite válido.');
       return;
     }
 
@@ -69,24 +113,39 @@ export default function MilharScreen() {
         modalidadeSigla,
         // Sem repassar `digitos` a tela de premios gravava 4 fixo no carrinho.
         digitos: String(digitosReq),
+        qtdColocacao: String(qtdColocacao),
         palpites: JSON.stringify(palpitesConfirmados),
       },
     });
   };
 
   const handleChangePalpite = (text: string) => {
-    const cleaned = text.replace(/[^0-9]/g, '').slice(0, digitosReq);
+    const formatado = formatarEntradaPalpite(text, regra);
     setError('');
+    setPalpite(formatado);
 
-    if (cleaned.length === digitosReq) {
-      tryAddPalpite(cleaned);
-    } else {
-      setPalpite(cleaned);
+    const completo = formatado.replace(/\D/g, '').length === totalDigitosPalpite(regra);
+    if (adicionaAutomatico && completo) {
+      tryAddPalpite(formatado);
     }
   };
 
-  const placeholder = '0'.repeat(Math.max(digitosReq, 1));
-  const canAdvance = palpitesAdicionados.length > 0;
+  if (regra.tipo === 'nao_suportada') {
+    return (
+      <Screen safe="withHeader">
+        <View style={styles.scrollContent}>
+          <Text style={styles.title}>{modalidadeNome}</Text>
+          <Text style={styles.error}>Esta modalidade ainda não está disponível no app.</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  const placeholder =
+    regra.tipo === 'combinacao'
+      ? Array.from({ length: regra.partes }, () => '00').join('x')
+      : '0'.repeat(regra.tipo === 'invertida' ? regra.minDigitos : tamanhoEntrada);
+  const canAdvance = palpitesAdicionados.length > 0 || palpite.length > 0;
 
   return (
     <Screen safe="withHeader">
@@ -102,23 +161,31 @@ export default function MilharScreen() {
           <Text style={styles.title}>
             {modalidadeNome} ({modalidadeSigla})
           </Text>
-          <Text style={styles.subtitle}>
-            Digite {digitosReq} números para formar seu palpite. O palpite é adicionado
-            automaticamente.
-          </Text>
+          <Text style={styles.subtitle}>{instrucao(regra)}</Text>
 
           <View style={styles.inputSection}>
             <View style={styles.inputWrap}>
               <TextInput
                 style={styles.input}
                 keyboardType="number-pad"
-                maxLength={digitosReq}
+                maxLength={tamanhoEntrada}
                 value={palpite}
                 onChangeText={handleChangePalpite}
                 placeholder={placeholder}
                 placeholderTextColor={colors.text.placeholder}
                 autoFocus
+                testID="palpite-input"
               />
+              {!adicionaAutomatico && (
+                <TouchableOpacity
+                  onPress={() => tryAddPalpite(palpite)}
+                  style={styles.addButton}
+                  testID="adicionar-palpite"
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.addButtonText}>Adicionar</Text>
+                </TouchableOpacity>
+              )}
             </View>
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </View>
@@ -229,6 +296,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginRight: 8,
     letterSpacing: 4,
+  },
+  addButton: {
+    marginLeft: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: colors.blue[600],
+  },
+  addButtonText: {
+    color: colors.white,
+    fontWeight: '700',
   },
   chipRemove: {
     color: colors.red[400],

@@ -37,6 +37,17 @@ const mockModalidades = [
   { id: 2, nome: 'MILHAR', sigla: 'M', digitos: 4, ativa: true, filtro_banca: 1 },
   { id: 4, nome: 'CENTENA', sigla: 'C', digitos: 3, ativa: false, filtro_banca: 1 },
   { id: 6, nome: 'GRUPO', sigla: 'G', digitos: 2, ativa: true, filtro_banca: 1 },
+  {
+    id: 8,
+    nome: 'Duque de Grupo',
+    sigla: 'DG1/5',
+    digitos: 5,
+    qtd_colocacao_premio: 2,
+    ativa: true,
+    filtro_banca: 1,
+  },
+  { id: 9, nome: 'Milhar Invertida', sigla: 'MI', digitos: 10, ativa: true, filtro_banca: 1 },
+  { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, ativa: true, filtro_banca: 1 },
 ];
 
 describe('ModalidadesScreen', () => {
@@ -75,10 +86,13 @@ describe('ModalidadesScreen', () => {
     expect(getByText('CENTENA')).toBeTruthy();
     expect(getByText('3 dígitos')).toBeTruthy();
     expect(getByText('GRUPO')).toBeTruthy();
-    expect(getByText('2 dígitos')).toBeTruthy();
+    expect(getByText('Grupo de 01 a 25')).toBeTruthy();
+    expect(getByText('2 grupos')).toBeTruthy();
+    expect(getByText('4 a 10 dígitos')).toBeTruthy();
+    expect(getByText('Indisponível no app')).toBeTruthy();
   });
 
-  it('navega para /aposta/milhar com parametros ao clicar em modalidade ativa', async () => {
+  it('navega para /aposta/palpites com parametros ao clicar em modalidade ativa', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
 
     const { getByTestId } = renderScreen();
@@ -90,14 +104,40 @@ describe('ModalidadesScreen', () => {
     fireEvent.press(getByTestId('modalidade-card-2'));
 
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/aposta/milhar',
+      pathname: '/aposta/palpites',
       params: {
         modalidadeId: '2',
         modalidadeNome: 'MILHAR',
         modalidadeSigla: 'M',
         digitos: '4',
+        qtdColocacao: '1',
       },
     });
+  });
+
+  it('repassa qtd_colocacao_premio para duque e terno', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
+
+    const { getByTestId } = renderScreen();
+    await waitFor(() => expect(getByTestId('modalidade-card-8')).toBeTruthy());
+
+    fireEvent.press(getByTestId('modalidade-card-8'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/aposta/palpites',
+      params: expect.objectContaining({ modalidadeSigla: 'DG1/5', digitos: '5', qtdColocacao: '2' }),
+    });
+  });
+
+  it('nao navega para modalidade ativa sem fluxo no app (milhar instantanea)', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
+
+    const { getByTestId } = renderScreen();
+    await waitFor(() => expect(getByTestId('modalidade-card-22')).toBeTruthy());
+
+    fireEvent.press(getByTestId('modalidade-card-22'));
+
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('nao navega ao clicar em modalidade inativa', async () => {

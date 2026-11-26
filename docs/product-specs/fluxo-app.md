@@ -114,11 +114,16 @@ O vendedor escolhe entre:
 O mais elaborado. Etapas:
 
 **3.1 — Escolher modalidade.** Milhar, centena, dezena, grupo, etc.
-✔️ **Confirmado:** O MVP da Fase 2 foca na modalidade **MILHAR** (4 dígitos). As demais modalidades ficam ocultadas/desativadas até as próximas fases.
+✔️ **Confirmado:** Toda modalidade ativa no backend (`ModalidadeRestService::listar`) fica
+habilitada, exceto as que ainda não têm fluxo no app (Milhar Instantânea, Bilhetinho), que
+aparecem como "Indisponível no app". A regra de entrada de cada uma sai de `int_jogo` (ver
+[[regras-jogo]] § "Entrada de palpites no app").
 
-**3.2 — Digitar os números da aposta.** Abre uma tela de digitação onde o vendedor
-informa os números conforme a modalidade (ex.: 4 dígitos para milhar, 2 para dezena).
-Ao clicar em **OK**, segue para o valor.
+**3.2 — Digitar os números da aposta.** Abre a tela de palpites (`app/aposta/palpites.tsx`),
+onde o vendedor informa os números conforme a modalidade (ex.: 4 dígitos para milhar, grupo
+de 01 a 25, duque de grupo `05x12`). Palpites de tamanho fixo entram sozinhos ao completar;
+nas invertidas o vendedor toca em **Adicionar**. Palpite repetido no mesmo item é recusado.
+Ao clicar em **Próximo**, segue para o valor.
 ✔️ **Confirmado:** A modalidade Milhar exige palpites de 4 dígitos. A listagem de palpites vira o campo `palpites` que é enviado como array e processado como string separada por vírgula no helper.
 
 **3.3 — Definir o valor por intervalo de prêmio.** Esta é a parte rica do JB. O vendedor
@@ -245,7 +250,9 @@ ou total fica no app — o total exibido vem do backend.
 
 - ✔️ **Extração:** Selecionada na Preview, compartilhada pelas apostas do carrinho. Lista vem do backend via `SorteioRestService::abertos` para a data escolhida no calendário.
 - ✔️ **Pule:** cada bloco de aposta mostra número do sorteio, extração e data do sorteio (`utils/comprovante.ts`).
-- ✔️ **JB Modalidades MVP:** Apenas **MILHAR** ativo, exigindo 4 dígitos.
+- ✔️ **JB Modalidades:** todas as ativas no backend, menos Milhar Instantânea e Bilhetinho.
+  Duque/terno têm colocações fixas da modalidade (ex.: DG1/5 = 1º ao 5º) e não usam o
+  switch "Por Cada"/"Rateado".
 - ✔️ **JB Prêmios:** Intervalo contíguo via `colocacao_inicial` e `colocacao_final`. Switch "Por Cada" vs "Rateado" controla a multiplicação.
 - ❓ Quininha — mínimo de números (máx confirmado = 13 de 80) — *Fase Futura*
 - ❓ Seninha / Lotinha — tamanho da grade e quantidade de números escolhíveis — *Fase Futura*

@@ -3,6 +3,7 @@ import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import type { PremiosRouteParams } from '@/types/aposta';
 import { calcularTotalAposta } from '@/utils/apostaHelpers';
+import { regraDaModalidade } from '@/utils/palpiteRegras';
 import { jsonArrayParam, numberParam, stringParam } from '@/utils/routeParams';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -40,11 +41,23 @@ export default function PremiosScreen() {
   const modalidadeNome = stringParam(params.modalidadeNome, 'MILHAR');
   const modalidadeSigla = stringParam(params.modalidadeSigla, 'M');
   const digitos = numberParam(params.digitos, 4);
+  const qtdColocacao = numberParam(params.qtdColocacao, 1);
   // jsonArrayParam nunca lanca: param malformado vira [] e cai no estado de erro.
   const palpites = jsonArrayParam(params.palpites);
 
+  // Duque/terno: as colocações são fixas do jogo (DG1/5 = 1º ao 5º) e não multiplicam o valor.
+  const janela = regraDaModalidade({
+    sigla: modalidadeSigla,
+    digitos,
+    qtd_colocacao_premio: qtdColocacao,
+  }).janela;
+
   const [listaIntervalos, setListaIntervalos] = useState<IntervaloAdicionado[]>([]);
-  const [premiosSelecionados, setPremiosSelecionados] = useState<number[]>([1]);
+  const [premiosSelecionados, setPremiosSelecionados] = useState<number[]>(() =>
+    janela
+      ? NUMEROS_PREMIO.filter((n) => n >= janela.inicial && n <= janela.final)
+      : [1],
+  );
   const [rateado, setRateado] = useState(false);
   const [valorStr, setValorStr] = useState('');
 
@@ -77,9 +90,11 @@ export default function PremiosScreen() {
   const maxPremio = premiosSelecionados[premiosSelecionados.length - 1];
 
   const totalOpcaoAtual = useMemo(() => {
-    const subTotal = calcularTotalAposta(valorDecimal, minPremio, maxPremio, rateado);
+    const subTotal = janela
+      ? calcularTotalAposta(valorDecimal, 1, 1, false)
+      : calcularTotalAposta(valorDecimal, minPremio, maxPremio, rateado);
     return subTotal * palpites.length;
-  }, [valorDecimal, minPremio, maxPremio, rateado, palpites.length]);
+  }, [janela, valorDecimal, minPremio, maxPremio, rateado, palpites.length]);
 
   const totalGeral = useMemo(() => {
     if (listaIntervalos.length > 0) {
@@ -137,6 +152,7 @@ export default function PremiosScreen() {
             nome: modalidadeNome,
             sigla: modalidadeSigla,
             digitos,
+            qtd_colocacao_premio: qtdColocacao,
           },
           palpites,
           colocacao_inicial: intervalo.minPremio,
@@ -194,68 +210,78 @@ export default function PremiosScreen() {
           </View>
 
           <View style={styles.premiosBlock}>
-            <Text style={styles.sectionTitle}>Selecione os Prêmios (1º ao 10º): </Text>
-            <View style={styles.premiosGrid}>
-              {NUMEROS_PREMIO.map((num) => {
-                const selecionado = premiosSelecionados.includes(num);
-                return (
-                  <TouchableOpacity
-                    key={num}
-                    onPress={() => handlePressPremio(num)}
-                    style={[
-                      styles.premioCircle,
-                      selecionado ? styles.premioSelected : styles.premioUnselected,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.premioNumber,
-                        selecionado ? styles.premioNumberSelected : styles.premioNumberUnselected,
-                      ]}
-                    >
-                      {num}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            {janela ? (
+              <Text style={styles.rangeHint} testID="janela-fixa">
+                Vale do {janela.inicial}º ao {janela.final}º prêmio (fixo da modalidade).
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.sectionTitle}>Selecione os Prêmios (1º ao 10º): </Text>
+                <View style={styles.premiosGrid}>
+                  {NUMEROS_PREMIO.map((num) => {
+                    const selecionado = premiosSelecionados.includes(num);
+                    return (
+                      <TouchableOpacity
+                        key={num}
+                        onPress={() => handlePressPremio(num)}
+                        style={[
+                          styles.premioCircle,
+                          selecionado ? styles.premioSelected : styles.premioUnselected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.premioNumber,
+                            selecionado ? styles.premioNumberSelected : styles.premioNumberUnselected,
+                          ]}
+                        >
+                          {num}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
-            {/* Fora do grid: como 11o item flex ele quebrava o space-between
-                da ultima linha de premios. */}
-            <View style={styles.resetRow}>
-              <Text style={styles.resetLabel}>Resetar: </Text>
-              <Pressable
-                onPress={() => setPremiosSelecionados([1])}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Resetar prêmios selecionados"
-              >
-                <Ionicons name="sync" size={24} color={colors.black} />
-              </Pressable>
-            </View>
-            <Text style={styles.rangeHint}>
-              Do {minPremio}º ao {maxPremio}º prêmio.
-            </Text>
+                {/* Fora do grid: como 11o item flex ele quebrava o space-between
+                    da ultima linha de premios. */}
+                <View style={styles.resetRow}>
+                  <Text style={styles.resetLabel}>Resetar: </Text>
+                  <Pressable
+                    onPress={() => setPremiosSelecionados([1])}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Resetar prêmios selecionados"
+                  >
+                    <Ionicons name="sync" size={24} color={colors.black} />
+                  </Pressable>
+                </View>
+                <Text style={styles.rangeHint}>
+                  Do {minPremio}º ao {maxPremio}º prêmio.
+                </Text>
+              </>
+            )}
           </View>
 
           <View style={styles.card}>
-            <View style={styles.modoRow}>
-              <Text style={styles.sectionTitleNoMargin}>Modo de Valor</Text>
-              <View style={styles.switchRow}>
-                <Text style={[styles.switchLabel, !rateado && styles.switchLabelActiveBlue]}>
-                  Por Cada
-                </Text>
-                <Switch
-                  value={rateado}
-                  onValueChange={setRateado}
-                  trackColor={{ false: colors.blue[500], true: colors.success.DEFAULT }}
-                  thumbColor={colors.white}
-                />
-                <Text style={[styles.switchLabelRight, rateado && styles.switchLabelActiveGreen]}>
-                  Rateado
-                </Text>
+            {!janela && (
+              <View style={styles.modoRow}>
+                <Text style={styles.sectionTitleNoMargin}>Modo de Valor</Text>
+                <View style={styles.switchRow}>
+                  <Text style={[styles.switchLabel, !rateado && styles.switchLabelActiveBlue]}>
+                    Por Cada
+                  </Text>
+                  <Switch
+                    value={rateado}
+                    onValueChange={setRateado}
+                    trackColor={{ false: colors.blue[500], true: colors.success.DEFAULT }}
+                    thumbColor={colors.white}
+                  />
+                  <Text style={[styles.switchLabelRight, rateado && styles.switchLabelActiveGreen]}>
+                    Rateado
+                  </Text>
+                </View>
               </View>
-            </View>
+            )}
 
             <Text style={styles.valorLabel}>Valor da Aposta (R$):</Text>
             <TextInput

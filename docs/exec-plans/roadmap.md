@@ -6,12 +6,25 @@ kanban-plugin: board
 
 ## 🔴 Bloqueado
 
+- [ ] Impressão térmica (CloudPOS interno maquininha) — falta SDK do fabricante [[2026-11-26-impressora-cloudpos]] #fase/5
 
 
 ## 🟡 A Fazer
 
-- [ ] Fase 3 — Impressão térmica (CloudPOS interno maquininha) #fase/3
-- [ ] Criar a tela de cadastro de terminal.
+- [ ] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
+- [ ] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] #fase/4
+- [ ] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
+- [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4
+- [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4
+- [ ] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
+- [ ] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] #fase/5
+- [ ] Consulta e pagamento de bilhete premiado [[2026-11-26-pagamento-premio]] #fase/5
+- [ ] Consulta de resultados [[2026-11-26-resultados]] #fase/5
+- [ ] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
+- [ ] Coleta: saldo e lançamentos (validar uso com o negócio) [[2026-11-26-coleta-lancamentos]] #fase/5
+- [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
+- [ ] Troca de senha, perfil e circulares [[2026-11-26-conta-operador]] #fase/6
+- [ ] Crash report, conectividade e atualização do app [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 
 ## 🟢 Em Andamento
