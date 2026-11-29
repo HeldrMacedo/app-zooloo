@@ -1,0 +1,119 @@
+// @ts-nocheck
+import React from 'react';
+import { Alert } from 'react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import CaixaScreen from '../../app/relatorios/caixa';
+import MovimentoScreen from '../../app/relatorios/movimento';
+import ComissaoScreen from '../../app/relatorios/comissao';
+import { RelatorioService } from '@/services/relatorioService';
+import { PrinterService } from '@/services/PrinterService';
+import { intervaloDoPeriodo } from '@/utils/bilheteHelpers';
+
+jest.mock('@/services/relatorioService', () => ({
+  RelatorioService: { resumo: jest.fn() },
+}));
+jest.mock('@/services/PrinterService', () => ({
+  PrinterService: { printReceipt: jest.fn() },
+}));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  return { Ionicons: (props) => React.createElement(Text, null, props.name) };
+});
+
+const resumo = (over = {}) => ({
+  data: '2026-11-29',
+  data_inicio: '2026-11-29',
+  data_fim: '2026-11-29',
+  vendedor_id: 1,
+  vendedor_nome: 'Maria',
+  exibe_comissao: 'S',
+  qtde_bilhetes: 10,
+  qtde_cancelados: 1,
+  total_vendido: 200,
+  total_cancelado: 20,
+  total_liquido: 180,
+  total_comissao: 30.5,
+  total_premios_pagos: 50,
+  saldo_liquido: 130,
+  por_extracao: [{ extracao_descricao: 'PTM', qtde_bilhetes: 4, total_vendido: 80 }],
+  por_modalidade: [{ modalidade: 'Milhar Brinde', sigla: 'MB', qtde_bilhetes: 3, total_vendido: 60 }],
+  ...over,
+});
+
+describe('relatórios do vendedor', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    RelatorioService.resumo.mockResolvedValue(resumo());
+    PrinterService.printReceipt.mockResolvedValue(true);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('caixa abre em "Hoje" e mostra os valores do backend', async () => {
+    const { findByText, getByText } = render(<CaixaScreen />);
+    await findByText('R$ 130,00');
+    expect(RelatorioService.resumo).toHaveBeenCalledWith(intervaloDoPeriodo('hoje'));
+    expect(getByText('R$ 200,00')).toBeTruthy();
+    expect(getByText('R$ 50,00')).toBeTruthy();
+    expect(getByText('R$ 30,50')).toBeTruthy();
+  });
+
+  it('trocar o período consulta de novo', async () => {
+    const { findByText, getByText } = render(<CaixaScreen />);
+    await findByText('R$ 130,00');
+    fireEvent.press(getByText('7 dias'));
+    await waitFor(() =>
+      expect(RelatorioService.resumo).toHaveBeenLastCalledWith(intervaloDoPeriodo('7dias')),
+    );
+  });
+
+  it('erro mostra mensagem e "Tentar novamente" refaz a consulta', async () => {
+    RelatorioService.resumo.mockRejectedValueOnce(new Error('Falha de rede'));
+    const { findByText } = render(<CaixaScreen />);
+    await findByText('Falha de rede');
+    fireEvent.press(await findByText('Tentar novamente'));
+    await findByText('R$ 130,00');
+  });
+
+  it('comissão escondida quando exibe_comissao = N', async () => {
+    RelatorioService.resumo.mockResolvedValue(resumo({ exibe_comissao: 'N' }));
+    const { findByText, queryByText } = render(<CaixaScreen />);
+    await findByText('R$ 130,00');
+    expect(queryByText('R$ 30,50')).toBeNull();
+  });
+
+  it('imprime as linhas do relatório na térmica', async () => {
+    const { findByText } = render(<CaixaScreen />);
+    fireEvent.press(await findByText('Imprimir'));
+    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    const linhas = PrinterService.printReceipt.mock.calls[0][0];
+    expect(linhas.join('\n')).toContain('ZOOLOO - CAIXA');
+  });
+
+  it('falha ao imprimir avisa o vendedor', async () => {
+    PrinterService.printReceipt.mockResolvedValue(false);
+    const { findByText } = render(<CaixaScreen />);
+    fireEvent.press(await findByText('Imprimir'));
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('impressora')),
+    );
+  });
+
+  it('movimento do dia lista extrações e modalidades', async () => {
+    const { findByText, getByText } = render(<MovimentoScreen />);
+    await findByText('PTM');
+    expect(getByText('R$ 80,00')).toBeTruthy();
+    expect(getByText('Milhar Brinde')).toBeTruthy();
+    expect(getByText('R$ 60,00')).toBeTruthy();
+  });
+
+  it('comissão mostra total e aviso quando não habilitada', async () => {
+    const { findByText } = render(<ComissaoScreen />);
+    await findByText('R$ 30,50');
+
+    RelatorioService.resumo.mockResolvedValue(resumo({ exibe_comissao: 'N' }));
+    const outra = render(<ComissaoScreen />);
+    await outra.findByText('Comissão não habilitada para este vendedor.');
+  });
+});

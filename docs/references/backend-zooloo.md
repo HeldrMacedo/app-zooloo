@@ -65,14 +65,30 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
 é ignorado nessas modalidades. `BilheteRestService::registrar` recusa `PS` sem sufixo e
 `DDCOMB` (sem apuração no sorteio).
 
+## Relatórios do vendedor (`CaixaRestService::resumo`)
+
+Usado por Caixa, Movimento do dia e Comissão (`services/relatorioService.ts`, tipos em
+`types/relatorio.ts`). Envia `data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias); o backend
+escopa pelo vendedor do token. Devolve totais já calculados (`total_vendido`, `total_cancelado`,
+`total_liquido`, `total_comissao`, `total_premios_pagos`, `saldo_liquido`), `exibe_comissao`
+(`S`/`N`), `por_extracao[]` e `por_modalidade[]`. Contrato completo no backend:
+`docs/references/api-contract.md` (`CaixaRestService::resumo`).
+
+## Fechamento do dia (`FechamentoDiaRestService`)
+
+`situacao` (hoje: `data`, `fechado`, `fechado_em`) e `fechar` (idempotente; devolve também `resumo`
+do dia, mesmo formato de `CaixaRestService::resumo`). Usado em `app/relatorios/fechamento.tsx`
+(`RelatorioService.situacaoFechamento` / `fecharDia`, tipo `FechamentoDiaResponse`). Com o dia
+fechado, `BilheteRestService::registrar` falha com `Dia fechado. Novas vendas só a partir do
+próximo dia.` Contrato no backend: `docs/references/api-contract.md`.
+
 ## Disponível no backend, ainda não usado pelo app
 
 - `ModalidadeRestService::disponiveis`
 - `VendedorRestService::me`
 - `TerminalRestService::registrar`
 - `ResultadoRestService::recentes`
-- `CaixaRestService::resumo`
-- `VendasJbRestService` (relatórios de vendas JB)
+- `VendasJbRestService` (relatórios de vendas JB) — **não usar no app**: não escopa por vendedor (ver `tech-debt` do backend)
 
 ## Como mudar o contrato
 

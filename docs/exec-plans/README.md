@@ -23,7 +23,7 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
   falta a Task 9 (smoke test no device).
 
-Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Todos `a-fazer`,
+Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Os restantes estão `a-fazer`,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
 - [2026-11-26-jogos-quininha-seninha-lotinha](active/2026-11-26-jogos-quininha-seninha-lotinha.md) — grade de dezenas + home com os 4 jogos
@@ -33,7 +33,6 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-leitor-qrcode-pule](active/2026-11-26-leitor-qrcode-pule.md) — QR no pule e leitura por câmera
 - [2026-11-26-pagamento-premio](active/2026-11-26-pagamento-premio.md) — consulta e pagamento de premiado
 - [2026-11-26-resultados](active/2026-11-26-resultados.md) — resultados das extrações
-- [2026-11-26-caixa-relatorios](active/2026-11-26-caixa-relatorios.md) — caixa, movimento do dia, comissão, fechamento
 - [2026-11-26-coleta-lancamentos](active/2026-11-26-coleta-lancamentos.md) — saldo e lançamentos (validar uso)
 - [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (bloqueado: SDK)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
@@ -46,6 +45,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-caixa-relatorios](completed/2026-11-26-caixa-relatorios.md) — caixa, movimento do dia, comissão, fechamento do dia e menu hambúrguer
 - [2026-11-26-bilhetes-consulta-cancelamento](completed/2026-11-26-bilhetes-consulta-cancelamento.md) — lista, detalhe, 2ª via e cancelamento de bilhetes
 - [2026-11-26-bicho-demais-modalidades](completed/2026-11-26-bicho-demais-modalidades.md) — centena, dezena, grupo, combinadas e palpites cotados
 - [2026-11-15-sorteios-futuros-calendario](completed/2026-11-15-sorteios-futuros-calendario.md) — venda antecipada com calendário (plano no backend)

@@ -300,3 +300,24 @@ ou total fica no app — o total exibido vem do backend.
 - [[regras-jogo]] — regras + amostras do banco (bloqueante)
 - [[fase-2-aposta-bicho]] — implementação do fluxo do JB
 - [[roadmap]] — quadro Kanban
+
+## Menu e relatórios do vendedor
+
+**Menu hambúrguer (2026-11-29):** 4ª aba "Menu", à direita de Ajustes. O toque não navega: abre
+`components/MenuPrincipal.tsx` (bottom sheet) com seções e itens definidos em
+`constants/menu-itens.ts`, sempre exibidos em ordem alfabética (pt-BR; `ordenarSecoes`) e com
+folga inferior igual à área segura da barra de navegação. Item sem `rota` aparece desabilitado
+("Em breve"). Novas seções/itens entram só nesse arquivo.
+
+**Relatórios** (`app/relatorios/`, Stack próprio com header): **Caixa** (vendas, cancelamentos,
+líquido, prêmios pagos, comissão, saldo), **Movimento do dia** (por extração e por modalidade) e
+**Comissão**. Os três leem `CaixaRestService::resumo` (`services/relatorioService.ts`), com filtro
+Hoje / 7 dias / 30 dias (padrão Hoje), e imprimem na térmica (`utils/relatorioHelpers.ts`,
+mesma largura `COLUNAS_CUPOM` do pule). Nenhum valor é calculado no app. Comissão só aparece se o
+backend devolver `exibe_comissao = 'S'`. Estrutura comum em `components/relatorio/RelatorioBase.tsx`.
+**Fechamento do dia** (`app/relatorios/fechamento.tsx`): mostra se o dia está aberto/fechado;
+"Fechar dia" pede confirmação, chama `FechamentoDiaRestService::fechar` e imprime o comprovante
+(resumo do dia + hora do fechamento). Com o dia fechado o backend recusa novas vendas — o app só
+exibe a mensagem do `registrar` ("Dia fechado. Novas vendas só a partir do próximo dia."). Dia
+fechado não reabre pelo app; abre sozinho no dia seguinte. "Imprimir comprovante" reimprime
+(`fechar` é idempotente).
