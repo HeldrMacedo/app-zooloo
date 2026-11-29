@@ -3,14 +3,17 @@ import AuthService from '../../services/auth';
 import { getDeviceSerial } from '../../services/deviceSerial';
 import {
   clearRefreshToken,
+  clearColetor,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
+  getColetor,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
+  saveColetor,
   saveTerminal,
   saveToken,
 } from '../../services/secureStorage';
@@ -32,6 +35,7 @@ beforeEach(async () => {
   await clearRefreshToken();
   await clearUser();
   await clearTerminal();
+  await clearColetor();
   global.fetch = jest.fn();
   (getDeviceSerial as jest.Mock).mockResolvedValue('device-serial-mock');
 });
@@ -179,11 +183,46 @@ describe('AuthService.refreshToken', () => {
   });
 });
 
+describe('AuthService.login — coletor', () => {
+  const resposta = (extra: object) => ({
+    status: 200,
+    json: async () => ({
+      status: 'success',
+      data: {
+        success: true,
+        message: 'ok',
+        token: makeJwt(900),
+        refresh_token: makeJwt(2592000),
+        user: { id: '5', login: 'col', name: 'Col', email: 'c@d.e', active: 'Y' },
+        vendedor: null,
+        terminal: { terminal_id: 1, serial: 'device-serial-mock', multi_usuario: 'S' },
+        ...extra,
+      },
+    }),
+  });
+
+  it('persiste o perfil de coletor e o expõe em getStoredColetor', async () => {
+    const coletor = { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' };
+    (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ coletor }));
+    await AuthService.login({ login: 'col', password: 'x' });
+    expect(await getColetor()).toEqual(coletor);
+    expect(await AuthService.getStoredColetor()).toEqual(coletor);
+  });
+
+  it('login de quem não é coletor apaga perfil de coletor de sessão anterior', async () => {
+    await saveColetor({ coletor_id: 9, nome: 'Antigo', area_id: null, outras_areas: 'N' });
+    (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ coletor: null }));
+    await AuthService.login({ login: 'v', password: 'x' });
+    expect(await getColetor()).toBeNull();
+  });
+});
+
 describe('AuthService.logout', () => {
   it('envia token+refresh ao servidor e limpa local incluindo terminal', async () => {
     await saveToken(makeJwt(900));
     await saveRefreshToken(makeJwt(2592000));
     await saveTerminal({ terminal_id: 9, serial: 'S' });
+    await saveColetor({ coletor_id: 4, nome: 'J', area_id: null, outras_areas: 'N' });
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       status: 200,
       json: async () => ({ status: 'success', data: { success: true } }),
@@ -197,6 +236,7 @@ describe('AuthService.logout', () => {
     expect(await getRefreshToken()).toBeNull();
     expect(await getUser()).toBeNull();
     expect(await getTerminal()).toBeNull();
+    expect(await getColetor()).toBeNull();
   });
 
   it('limpa local mesmo se servidor falhar', async () => {

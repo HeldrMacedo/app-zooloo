@@ -13,6 +13,8 @@ export type MenuItem = {
 export type MenuSecao = {
   titulo: string;
   itens: MenuItem[];
+  /** Só o coletor/gerente (`coletor` do login) vê a seção. O backend também recusa os demais. */
+  somenteColetor?: boolean;
 };
 
 /**
@@ -20,6 +22,30 @@ export type MenuSecao = {
  * Novas seções entram aqui — o componente `MenuPrincipal` não muda.
  */
 export const MENU_SECOES: MenuSecao[] = [
+  {
+    titulo: 'Coleta',
+    somenteColetor: true,
+    itens: [
+      {
+        id: 'coleta-lote',
+        titulo: 'Lançamento em lote',
+        icone: 'layers-outline',
+        rota: '/coleta/lote',
+      },
+      {
+        id: 'coleta-lancamentos',
+        titulo: 'Lançamentos do dia',
+        icone: 'receipt-outline',
+        rota: '/coleta/lancamentos',
+      },
+      {
+        id: 'coleta-saldos',
+        titulo: 'Saldos dos pontos',
+        icone: 'people-outline',
+        rota: '/coleta',
+      },
+    ],
+  },
   {
     titulo: 'Relatórios',
     itens: [
@@ -50,6 +76,11 @@ export const MENU_SECOES: MenuSecao[] = [
     ],
   },
 ];
+
+/** Seções que o usuário pode ver: as `somenteColetor` só aparecem para o coletor. */
+export function secoesVisiveis(secoes: MenuSecao[], ehColetor: boolean): MenuSecao[] {
+  return secoes.filter((secao) => ehColetor || !secao.somenteColetor);
+}
 
 const porTitulo = (a: { titulo: string }, b: { titulo: string }) =>
   a.titulo.localeCompare(b.titulo, 'pt-BR', { sensitivity: 'base' });

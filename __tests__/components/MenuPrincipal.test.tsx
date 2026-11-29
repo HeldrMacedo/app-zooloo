@@ -5,7 +5,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { MenuPrincipal } from '../../components/MenuPrincipal';
-import { MENU_SECOES } from '../../constants/menu-itens';
+import { MENU_SECOES, secoesVisiveis } from '../../constants/menu-itens';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),
@@ -111,7 +111,7 @@ describe('MenuPrincipal', () => {
   it('itens padrão já saem em ordem alfabética', () => {
     const { getAllByTestId } = render(<MenuPrincipal visivel onFechar={jest.fn()} />);
     const ids = getAllByTestId(/^menu-item-/).map((n) => n.props.testID.replace('menu-item-', ''));
-    const titulos = MENU_SECOES.flatMap((s) => s.itens).map((i) => [i.id, i.titulo]);
+    const titulos = secoesVisiveis(MENU_SECOES, false).flatMap((s) => s.itens).map((i) => [i.id, i.titulo]);
     const esperado = [...titulos]
       .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
       .map((t) => t[0]);
@@ -123,5 +123,31 @@ describe('MenuPrincipal', () => {
     const { getByTestId } = render(<MenuPrincipal visivel onFechar={jest.fn()} />);
     const estilo = StyleSheet.flatten(getByTestId('menu-folha').props.style);
     expect(estilo.paddingBottom).toBeGreaterThanOrEqual(48 + 16);
+  });
+
+  describe('seção Coleta (só coletor)', () => {
+    it('vendedor não vê a seção Coleta por padrão', () => {
+      const { queryByText } = render(<MenuPrincipal visivel onFechar={jest.fn()} />);
+      expect(queryByText('Coleta')).toBeNull();
+      expect(queryByText('Saldos dos pontos')).toBeNull();
+    });
+
+    it('secoesVisiveis esconde seções somenteColetor de quem não é coletor', () => {
+      expect(secoesVisiveis(MENU_SECOES, false).map((s) => s.titulo)).not.toContain('Coleta');
+      expect(secoesVisiveis(MENU_SECOES, true).map((s) => s.titulo)).toContain('Coleta');
+      expect(secoesVisiveis(MENU_SECOES, true).map((s) => s.titulo)).toContain('Relatórios');
+    });
+
+    it('coletor vê Saldos, Lote e Lançamentos do dia e cada item abre sua tela', () => {
+      const { getByText } = render(
+        <MenuPrincipal visivel onFechar={jest.fn()} secoes={secoesVisiveis(MENU_SECOES, true)} />,
+      );
+      fireEvent.press(getByText('Saldos dos pontos'));
+      fireEvent.press(getByText('Lançamento em lote'));
+      fireEvent.press(getByText('Lançamentos do dia'));
+      expect(router.push).toHaveBeenNthCalledWith(1, '/coleta');
+      expect(router.push).toHaveBeenNthCalledWith(2, '/coleta/lote');
+      expect(router.push).toHaveBeenNthCalledWith(3, '/coleta/lancamentos');
+    });
   });
 });

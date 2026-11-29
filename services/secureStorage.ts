@@ -1,3 +1,4 @@
+import type { ColetorPayload } from '@/types/coleta';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -6,6 +7,7 @@ const TOKEN_KEY = 'zooloo.auth.token';
 const REFRESH_TOKEN_KEY = 'zooloo.auth.refresh';
 const USER_KEY = 'zooloo.auth.user';
 const TERMINAL_KEY = 'zooloo.auth.terminal';
+const COLETOR_KEY = 'zooloo.auth.coletor';
 const DEVICE_SERIAL_KEY = 'zooloo.device.serial';
 const LEGACY_TOKEN_KEY = 'userToken';
 const LEGACY_USER_KEY = 'userData';
@@ -114,6 +116,28 @@ export async function getTerminal(): Promise<StoredTerminal | null> {
 
 export async function clearTerminal(): Promise<void> {
   await deleteSecure(TERMINAL_KEY);
+}
+
+/**
+ * Perfil de coletor da sessão (só decide o que o app mostra; o backend recusa quem não é coletor).
+ * Fica em AsyncStorage como o usuário: não é segredo.
+ */
+export async function saveColetor(coletor: ColetorPayload): Promise<void> {
+  await AsyncStorage.setItem(COLETOR_KEY, JSON.stringify(coletor));
+}
+
+export async function getColetor(): Promise<ColetorPayload | null> {
+  const raw = await AsyncStorage.getItem(COLETOR_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ColetorPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearColetor(): Promise<void> {
+  await AsyncStorage.removeItem(COLETOR_KEY);
 }
 
 /** Serial estável gerado/fallback do device (não é o terminal autenticado). */

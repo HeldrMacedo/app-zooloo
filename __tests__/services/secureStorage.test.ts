@@ -4,14 +4,17 @@ import * as SecureStore from 'expo-secure-store';
 
 import {
   clearRefreshToken,
+  clearColetor,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
+  getColetor,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
+  saveColetor,
   saveTerminal,
   saveToken,
   saveUser,
@@ -120,5 +123,22 @@ describe('secureStorage — terminal', () => {
     await saveTerminal({ terminal_id: 1, serial: 'X' });
     await clearTerminal();
     expect(await getTerminal()).toBeNull();
+  });
+});
+
+describe('secureStorage — coletor', () => {
+  const coletor = { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' };
+
+  it('salva, recupera e limpa o perfil de coletor', async () => {
+    expect(await getColetor()).toBeNull();
+    await saveColetor(coletor);
+    expect(await getColetor()).toEqual(coletor);
+    await clearColetor();
+    expect(await getColetor()).toBeNull();
+  });
+
+  it('JSON corrompido vira null', async () => {
+    await AsyncStorage.setItem('zooloo.auth.coletor', '{quebrado');
+    expect(await getColetor()).toBeNull();
   });
 });

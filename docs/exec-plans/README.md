@@ -33,7 +33,6 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-leitor-qrcode-pule](active/2026-11-26-leitor-qrcode-pule.md) — QR no pule e leitura por câmera
 - [2026-11-26-pagamento-premio](active/2026-11-26-pagamento-premio.md) — consulta e pagamento de premiado
 - [2026-11-26-resultados](active/2026-11-26-resultados.md) — resultados das extrações
-- [2026-11-26-coleta-lancamentos](active/2026-11-26-coleta-lancamentos.md) — saldo e lançamentos (validar uso)
 - [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (bloqueado: SDK)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
 - [2026-11-26-conta-operador](active/2026-11-26-conta-operador.md) — troca de senha, perfil, circulares
@@ -45,6 +44,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-coleta-lancamentos](completed/2026-11-26-coleta-lancamentos.md) — saldo e lançamentos do coletor (validar em aparelho e preencher `coleta_data_inicio` antes de publicar)
 - [2026-11-26-caixa-relatorios](completed/2026-11-26-caixa-relatorios.md) — caixa, movimento do dia, comissão, fechamento do dia e menu hambúrguer
 - [2026-11-26-bilhetes-consulta-cancelamento](completed/2026-11-26-bilhetes-consulta-cancelamento.md) — lista, detalhe, 2ª via e cancelamento de bilhetes
 - [2026-11-26-bicho-demais-modalidades](completed/2026-11-26-bicho-demais-modalidades.md) — centena, dezena, grupo, combinadas e palpites cotados

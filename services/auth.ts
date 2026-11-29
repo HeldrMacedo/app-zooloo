@@ -1,15 +1,19 @@
+import type { ColetorPayload } from '@/types/coleta';
 import { ApiError, apiCall, decodeJwt, isTokenExpiringSoon, setRefreshHandler } from './apiClient';
 import { getDeviceSerial } from './deviceSerial';
 import {
   clearRefreshToken,
+  clearColetor,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
+  getColetor,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
+  saveColetor,
   saveTerminal,
   saveToken,
   saveUser,
@@ -81,6 +85,8 @@ export interface LoginResponse {
   vendedor?: VendedorPayload | null;
   permissoes?: PermissoesPayload | null;
   terminal?: TerminalPayload | null;
+  /** Perfil de coletor/gerente; `null` = usuário comum. Habilita o módulo Coleta. */
+  coletor?: ColetorPayload | null;
   warning?: string;
 }
 
@@ -134,6 +140,11 @@ class AuthService {
       });
     } else {
       await clearTerminal();
+    }
+    if (payload.coletor?.coletor_id) {
+      await saveColetor(payload.coletor);
+    } else {
+      await clearColetor();
     }
     return payload;
   }
@@ -204,6 +215,7 @@ class AuthService {
     await clearRefreshToken();
     await clearUser();
     await clearTerminal();
+    await clearColetor();
   }
 
   async getStoredToken(): Promise<string | null> {
@@ -216,6 +228,10 @@ class AuthService {
 
   async getStoredTerminal(): Promise<StoredTerminal | null> {
     return getTerminal();
+  }
+
+  async getStoredColetor(): Promise<ColetorPayload | null> {
+    return getColetor();
   }
 
   async isAuthenticated(): Promise<boolean> {

@@ -17,6 +17,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `BilheteRestService` | `registrar` | `services/apostaService.ts` |
 | `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
+| `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -92,6 +93,36 @@ Usado em `app/relatorios/fechamento.tsx` (`RelatorioService.situacaoFechamento` 
 `BilheteRestService::registrar` falha com 422 `Dia fechado. Novas vendas só a partir do próximo
 dia.` — erros `BusinessException` chegam com a mensagem mesmo em produção (`debug='0'`); as demais
 validações do backend ainda chegam como `Erro interno`. Contrato: `docs/references/api-contract.md`.
+
+## Coleta (`ColetaRestService`)
+
+Só o **coletor/gerente** (`cad_coletor`) acessa; quem não é recebe 422 `Acesso restrito ao coletor.`.
+O login devolve `coletor` (`{ coletor_id, nome, area_id, outras_areas }` ou `null`); o app guarda em
+`secureStorage` (`getColetor`) e `useAuth().coletor` decide se o menu mostra a seção **Coleta**
+(`constants/menu-itens.ts`, `secoesVisiveis`) e se as rotas `/coleta/*` abrem (`app/coleta/_layout.tsx`
+redireciona para `/(tabs)` quem não é coletor, inclusive por deep link). Coletor sem `cad_vendedor`
+entra só em terminal `multi_usuario = 'S'` (em `'N'` o login é recusado: "Terminal vinculado a outro
+vendedor."). O perfil é lido no login: mudança no cadastro só aparece no próximo login.
+
+- `saldos` → `saldo_desde` (início da coleta, `cfg_parametros.coleta_data_inicio`, ou `null`) +
+  `pontos[]` (`saldo_dia`, `acertado_dia`, `saldo_atual`, `tipo_sugerido`) + `totais`. `saldo_atual`
+  vai de `saldo_desde` até o fim da `data` pedida. O app só filtra (Todos/Deve/A receber) e formata;
+  sinal e totais vêm do backend.
+- `lancamentos` → lançamentos do dia (recibo + `permite_exclusao`) + `totais`.
+- `lancar` → lote de 1..100 itens (`chave`, `vendedor_id`, `tipo`, `valor`, `observacao?`), tudo ou nada.
+  Idempotente por `chave` (única por coletor, sem prazo no backend). O app guarda a chave por
+  ponto + tipo + valor (`services/coletaChaves.ts`, AsyncStorage, 24 h) até a resposta de sucesso:
+  reenviar após falha de rede, inclusive depois de reiniciar o app ou só mudar a observação, não
+  duplica. Recusa 4xx libera a chave (nada foi gravado); falha de conexão/5xx mantém e avisa que o
+  lançamento pode ter sido gravado. Devolve o recibo de cada item (`repetido: true` = já existia; a
+  tela avisa). Reenvio de chave de lançamento excluído = 422; reenvio de ponto que saiu da carteira
+  devolve o original com `saldo_atual: null`.
+- `excluir` → só o próprio coletor, só no dia. A chave fica consumida no backend.
+
+Telas: `app/coleta/index.tsx` (saldos), `lancamento.tsx` (individual + recibo impresso), `lote.tsx`,
+`lancamentos.tsx` (do dia: reimprimir, excluir). Recibo: `utils/coletaHelpers.ts`
+(`gerarLinhasRecibo`) e `services/coletaRecibos.ts` (impressão; se a via original não saiu, a
+primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo/docs/references/api-contract.md`.
 
 ## Disponível no backend, ainda não usado pelo app
 
