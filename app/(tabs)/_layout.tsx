@@ -1,15 +1,19 @@
 import { colors } from '@/assets/styles/colors';
 import { MenuPrincipal } from '@/components/MenuPrincipal';
+import { MENU_SECOES, secoesVisiveis } from '@/constants/menu-itens';
+import { useAuth } from '@/context/AuthContext';
 import { TabBarBackground } from '@/components/ui/tab-bar-background';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const [menuAberto, setMenuAberto] = useState(false);
+  const { coletor } = useAuth();
+  const secoes = useMemo(() => secoesVisiveis(MENU_SECOES, coletor !== null), [coletor]);
 
   return (
     <>
@@ -68,7 +72,7 @@ export default function TabLayout() {
           }}
         />
       </Tabs>
-      <MenuPrincipal visivel={menuAberto} onFechar={() => setMenuAberto(false)} />
+      <MenuPrincipal visivel={menuAberto} onFechar={() => setMenuAberto(false)} secoes={secoes} />
     </>
   );
 }

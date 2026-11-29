@@ -1,0 +1,74 @@
+import type { ReciboColeta, SaldoPonto, TipoLancamento } from '@/types/coleta';
+import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
+import { COLUNAS_CUPOM, DIVISOR, MARCA_SEGUNDA_VIA } from '@/utils/comprovante';
+import { linhaValor } from '@/utils/relatorioHelpers';
+
+/** Filtro da tela de saldos: D = pontos que devem ao coletor, H = a receber, T = todos. */
+export type FiltroSaldo = 'T' | 'D' | 'H';
+
+/** Teto do backend (`Coleta::MAX_VALOR`); o backend é quem valida de verdade. */
+const VALOR_MAXIMO = 9999999.99;
+
+/**
+ * Texto digitado em reais ("1.234,56", "10,5") -> número, ou `null` se vazio, zero, negativo ou
+ * com mais de 2 casas. Só interpreta a digitação; quem aceita o valor é o backend.
+ */
+export function parseValor(texto: string): number | null {
+  const limpo = texto.trim();
+  if (!/^([1-9]\d{0,2}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(limpo)) return null;
+  const valor = Number(limpo.replace(/\./g, '').replace(',', '.'));
+  return valor > 0 && valor <= VALOR_MAXIMO ? valor : null;
+}
+
+/** Id do lançamento para a idempotência (até 64 caracteres). Use `chaveDaTentativa` (services/coletaChaves). */
+export function gerarChave(): string {
+  const aleatorio = Array.from({ length: 3 }, () => Math.random().toString(36).slice(2, 10)).join('');
+  return `c-${Date.now().toString(36)}-${aleatorio}`.slice(0, 64);
+}
+
+export function rotuloTipo(tipo: TipoLancamento): string {
+  return tipo === 'coleta' ? 'Coleta' : 'Pagamento';
+}
+
+/** Legenda do saldo do ponto conforme o sinal que o backend devolveu. */
+export function rotuloSaldo(saldoAtual: number): string {
+  if (saldoAtual > 0) return `Deve ${formatarMoeda(saldoAtual)}`;
+  if (saldoAtual < 0) return `A receber ${formatarMoeda(-saldoAtual)}`;
+  return 'Quitado';
+}
+
+/**
+ * Aviso quando o tipo escolhido contraria o que o saldo do ponto indica (`tipo_sugerido` do backend).
+ * `null` = sem aviso (saldo zerado ou tipo igual ao sugerido).
+ */
+export function avisoTipoContrario(sugerido: TipoLancamento | null, escolhido: TipoLancamento): string | null {
+  if (!sugerido || sugerido === escolhido) return null;
+  const deveria = sugerido === 'coleta' ? 'feita uma Coleta' : 'feito um Pagamento';
+  const confirma = escolhido === 'coleta' ? 'de uma Coleta' : 'de um Pagamento';
+  return `O saldo indica que deveria ser ${deveria}. Confirma o lançamento ${confirma}?`;
+}
+
+export function filtrarPontos(pontos: SaldoPonto[], filtro: FiltroSaldo): SaldoPonto[] {
+  if (filtro === 'D') return pontos.filter((p) => p.tipo_sugerido === 'coleta');
+  if (filtro === 'H') return pontos.filter((p) => p.tipo_sugerido === 'pagamento');
+  return pontos;
+}
+
+/** Layout ESC/POS do recibo de coleta/pagamento. Só formata o que o backend devolveu. */
+export function gerarLinhasRecibo(r: ReciboColeta, opcoes: { segundaVia?: boolean } = {}): string[] {
+  const corta = (texto: string) => texto.slice(0, COLUNAS_CUPOM);
+  return [
+    `ZOOLOO - RECIBO DE ${r.tipo === 'coleta' ? 'COLETA' : 'PAGAMENTO'}`,
+    ...(opcoes.segundaVia ? [MARCA_SEGUNDA_VIA] : []),
+    DIVISOR,
+    corta(`Ponto: ${r.vendedor_nome.toUpperCase()}`),
+    corta(`Coletor: ${r.coletor_nome.toUpperCase()}`),
+    `Data: ${formatarDataHora(r.data_hora)}`,
+    `Recibo: ${r.lancamento_id}`,
+    DIVISOR,
+    linhaValor(rotuloTipo(r.tipo).toUpperCase(), formatarMoeda(r.valor)),
+    ...(r.observacao ? [corta(`Obs: ${r.observacao}`)] : []),
+    ...(r.saldo_atual !== null ? [linhaValor('Saldo do ponto', formatarMoeda(r.saldo_atual))] : []),
+    DIVISOR,
+  ];
+}

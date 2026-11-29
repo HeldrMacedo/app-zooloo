@@ -1,6 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { MENU_SECOES, ordenarSecoes, type MenuSecao } from '@/constants/menu-itens';
+import { MENU_SECOES, ordenarSecoes, secoesVisiveis, type MenuSecao } from '@/constants/menu-itens';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -13,10 +13,11 @@ const MARGEM_INFERIOR = 16;
 type Props = {
   visivel: boolean;
   onFechar: () => void;
+  /** Padrão: seções de quem não é coletor. A aba passa `secoesVisiveis(MENU_SECOES, true)` ao coletor. */
   secoes?: MenuSecao[];
 };
 
-export function MenuPrincipal({ visivel, onFechar, secoes = MENU_SECOES }: Props) {
+export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_SECOES, false) }: Props) {
   const insets = useSafeAreaInsets();
   const escuro = useColorScheme() === 'dark';
   const ordenadas = useMemo(() => ordenarSecoes(secoes), [secoes]);

@@ -1,0 +1,217 @@
+import { colors } from '@/assets/styles/colors';
+import { Screen } from '@/components/ui/screen';
+import { ColetaService } from '@/services/coletaService';
+import {
+  assinaturaLancamento,
+  AVISO_TALVEZ_GRAVADO,
+  chaveDaTentativa,
+  liberarChaves,
+  podeTerSidoGravado,
+} from '@/services/coletaChaves';
+import { imprimirPrimeiraVia } from '@/services/coletaRecibos';
+import type { TipoLancamento } from '@/types/coleta';
+import { avisoTipoContrario, parseValor, rotuloTipo } from '@/utils/coletaHelpers';
+import { formatarMoeda } from '@/utils/bilheteHelpers';
+import { numberParam, stringParam } from '@/utils/routeParams';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
+const TIPOS: TipoLancamento[] = ['coleta', 'pagamento'];
+
+export default function LancamentoScreen() {
+  const params = useLocalSearchParams<{ vendedor_id?: string; nome?: string; tipo_sugerido?: string }>();
+  const vendedorId = numberParam(params.vendedor_id, 0);
+  const nome = stringParam(params.nome, 'Ponto');
+  const sugerido: TipoLancamento | null =
+    params.tipo_sugerido === 'coleta' || params.tipo_sugerido === 'pagamento' ? params.tipo_sugerido : null;
+
+  const [tipo, setTipo] = useState<TipoLancamento>(sugerido ?? 'coleta');
+  const [valorTexto, setValorTexto] = useState('');
+  const [observacao, setObservacao] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const valorLido = parseValor(valorTexto);
+  // Trava síncrona: dois toques antes do re-render não lançam duas vezes.
+  const ocupadoRef = useRef(false);
+  const lancar = async (valor: number) => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
+    setOcupado(true);
+    const assinatura = assinaturaLancamento(vendedorId, tipo, valor);
+    const voltar = [{ text: 'OK', onPress: () => router.back() }];
+    try {
+      const obs = observacao.trim();
+      let recibo;
+      try {
+        const chave = await chaveDaTentativa(assinatura);
+        const r = await ColetaService.lancar([
+          { chave, vendedor_id: vendedorId, tipo, valor, ...(obs ? { observacao: obs } : {}) },
+        ]);
+        recibo = r?.lancamentos?.[0];
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'Não foi possível lançar.';
+        if (podeTerSidoGravado(e)) {
+          // Mantém a chave: tentar de novo com o mesmo ponto, tipo e valor não duplica.
+          Alert.alert('Lançamento', `${msg}\n\n${AVISO_TALVEZ_GRAVADO}`);
+        } else {
+          // Recusado pelo servidor (nada gravado): a próxima tentativa é um lançamento novo.
+          await liberarChaves([assinatura]);
+          Alert.alert('Lançamento', msg);
+        }
+        return;
+      }
+      await liberarChaves([assinatura]);
+
+      if (!recibo) {
+        Alert.alert('Lançamento registrado', 'O servidor não devolveu o recibo. Confira e reimprima em Lançamentos do dia.', voltar);
+        return;
+      }
+      const impresso = await imprimirPrimeiraVia(recibo);
+      const avisos = [
+        ...(recibo.repetido ? ['Este lançamento já estava registrado; nada foi gravado de novo.'] : []),
+        ...(impresso ? [] : ['Não foi possível imprimir o recibo. Reimprima em Lançamentos do dia.']),
+      ];
+      if (avisos.length === 0) {
+        router.back();
+      } else {
+        Alert.alert(recibo.repetido ? 'Já registrado' : 'Lançamento registrado', avisos.join('\n\n'), voltar);
+      }
+    } finally {
+      ocupadoRef.current = false;
+      setOcupado(false);
+    }
+  };
+
+  const confirmar = () => {
+    const valor = parseValor(valorTexto);
+    if (valor === null) {
+      Alert.alert('Valor inválido', 'Informe um valor maior que zero, com até duas casas (ex.: 10,50).');
+      return;
+    }
+    const aviso = avisoTipoContrario(sugerido, tipo);
+    if (aviso) {
+      Alert.alert('Confirmação', aviso, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Confirmar', onPress: () => lancar(valor) },
+      ]);
+      return;
+    }
+    lancar(valor);
+  };
+
+  return (
+    <Screen safe="withHeader" contentStyle={styles.content}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          <Text style={styles.ponto}>{nome}</Text>
+
+          <View style={styles.tipos}>
+            {TIPOS.map((t) => (
+              <TouchableOpacity
+                key={t}
+                onPress={() => setTipo(t)}
+                style={[styles.tipo, tipo === t && styles.tipoAtivo]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: tipo === t }}
+              >
+                <Text style={[styles.tipoTexto, tipo === t && styles.tipoTextoAtivo]}>{rotuloTipo(t)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.rotulo}>Valor (R$)</Text>
+          <TextInput
+            style={styles.input}
+            value={valorTexto}
+            onChangeText={setValorTexto}
+            placeholder="0,00"
+            keyboardType="decimal-pad"
+            accessibilityLabel="Valor"
+          />
+          {valorLido !== null ? <Text style={styles.valorLido}>{`Valor: ${formatarMoeda(valorLido)}`}</Text> : null}
+
+          <Text style={styles.rotulo}>Observação</Text>
+          <TextInput
+            style={[styles.input, styles.inputObs]}
+            value={observacao}
+            onChangeText={setObservacao}
+            placeholder="Observação (opcional)"
+            accessibilityLabel="Observação"
+            maxLength={200}
+            multiline
+          />
+
+          <TouchableOpacity
+            style={[styles.botao, ocupado && styles.desabilitado]}
+            onPress={confirmar}
+            disabled={ocupado}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: ocupado, busy: ocupado }}
+          >
+            {ocupado ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Ionicons name="print-outline" size={20} color={colors.white} />
+            )}
+            <Text style={styles.botaoTexto}>Lançar</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flex: 1, backgroundColor: colors.gray[50] },
+  flex: { flex: 1 },
+  form: { padding: 16, gap: 8 },
+  ponto: { fontSize: 20, fontWeight: '700', color: colors.gray[900], marginBottom: 8 },
+  tipos: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  tipo: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: colors.gray[200],
+  },
+  tipoAtivo: { backgroundColor: colors.blue[600] },
+  tipoTexto: { fontSize: 16, color: colors.gray[700] },
+  tipoTextoAtivo: { color: colors.white, fontWeight: '700' },
+  rotulo: { fontSize: 14, color: colors.gray[600] },
+  valorLido: { fontSize: 14, fontWeight: '600', color: colors.blue[700] },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.gray[300],
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 18,
+    backgroundColor: colors.white,
+  },
+  inputObs: { minHeight: 64, fontSize: 15, textAlignVertical: 'top' },
+  botao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 14,
+    borderRadius: 10,
+    backgroundColor: colors.blue[600],
+  },
+  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
+  desabilitado: { opacity: 0.6 },
+});

@@ -11,6 +11,7 @@ jest.mock('../../services/auth', () => ({
     isAuthenticated: jest.fn(),
     getStoredUser: jest.fn(),
     getStoredTerminal: jest.fn(),
+    getStoredColetor: jest.fn(),
     login: jest.fn(),
     logout: jest.fn(),
   },
@@ -21,6 +22,50 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 beforeEach(() => jest.clearAllMocks());
+
+describe('AuthContext — coletor', () => {
+  const coletor = { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' };
+
+  it('carrega o coletor guardado quando autenticado', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(true);
+    (AuthService.getStoredUser as jest.Mock).mockResolvedValue({ id: '1' });
+    (AuthService.getStoredTerminal as jest.Mock).mockResolvedValue(null);
+    (AuthService.getStoredColetor as jest.Mock).mockResolvedValue(coletor);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.coletor).toEqual(coletor);
+  });
+
+  it('login traz o coletor da resposta; logout zera', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(false);
+    (AuthService.login as jest.Mock).mockResolvedValue({ success: true, message: 'ok', user: { id: '1' }, coletor });
+    (AuthService.logout as jest.Mock).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.coletor).toBeNull();
+
+    await act(async () => {
+      await result.current.login({ login: 'c', password: 'x' });
+    });
+    expect(result.current.coletor).toEqual(coletor);
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(result.current.coletor).toBeNull();
+  });
+
+  it('login sem coletor na resposta deixa coletor=null', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(false);
+    (AuthService.login as jest.Mock).mockResolvedValue({ success: true, message: 'ok', user: { id: '1' } });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.login({ login: 'v', password: 'x' });
+    });
+    expect(result.current.coletor).toBeNull();
+  });
+});
 
 describe('AuthContext', () => {
   it('inicializa como não-autenticado após verificação', async () => {

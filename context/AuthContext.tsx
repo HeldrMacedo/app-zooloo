@@ -1,4 +1,5 @@
 import type { StoredTerminal, User } from '@/services/auth';
+import type { ColetorPayload } from '@/types/coleta';
 import AuthService from '@/services/auth';
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
@@ -6,6 +7,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
   terminal: StoredTerminal | null;
+  /** Perfil de coletor/gerente; `null` = só vendedor. Controla o menu Coleta. */
+  coletor: ColetorPayload | null;
   isLoading: boolean;
   login: (credentials: { login: string; password: string; serial?: string }) => Promise<void>;
   logout: () => Promise<void>;
@@ -18,6 +21,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
   const [terminal, setTerminal] = useState<StoredTerminal | null>(null);
+  const [coletor, setColetor] = useState<ColetorPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const checkAuthStatus = useCallback(async () => {
@@ -28,14 +32,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (authenticated) {
         setUser(await AuthService.getStoredUser());
         setTerminal(await AuthService.getStoredTerminal());
+        setColetor(await AuthService.getStoredColetor());
       } else {
         setUser(null);
         setTerminal(null);
+        setColetor(null);
       }
     } catch {
       setIsAuthenticated(false);
       setUser(null);
       setTerminal(null);
+      setColetor(null);
     } finally {
       setIsLoading(false);
     }
@@ -63,10 +70,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
           : null,
       );
+      // Mesma condição de AuthService.login ao gravar no storage: sessão e reinício do app concordam.
+      setColetor(response.coletor?.coletor_id ? response.coletor : null);
     } catch (error) {
       setIsAuthenticated(false);
       setUser(null);
       setTerminal(null);
+      setColetor(null);
       throw error;
     }
   }, []);
@@ -80,6 +90,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setIsAuthenticated(false);
       setUser(null);
       setTerminal(null);
+      setColetor(null);
     }
   }, []);
 
@@ -89,6 +100,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAuthenticated,
         user,
         terminal,
+        coletor,
         isLoading,
         login,
         logout,

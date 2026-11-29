@@ -47,3 +47,16 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
       `pode_reimprimir`...), mas o app não persiste. Reimprimir/Cancelar aparecem sempre e o
       backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
 - [ ] **Ação "Repetir"** no detalhe do bilhete depende de [[2026-11-26-recursos-venda]].
+
+## Coleta
+
+- [ ] Alerta de confirmação pode empilhar com toque duplo rápido (lançamento individual e excluir):
+      a trava síncrona impede lançar duas vezes, mas o segundo `Alert` aparece.
+- [ ] No lote, o tipo da linha (padrão = `tipo_sugerido`) pode mudar se o saldo mudar no refresh de
+      foco antes de o coletor confirmar (a confirmação mostra o tipo de cada linha).
+- [ ] Falha na recarga depois de excluir em "Lançamentos do dia" fica silenciosa.
+- [ ] Observação longa é cortada no recibo (sem quebra em linhas).
+- [ ] `accessibilityLabel` do botão de tipo no lote não diz o tipo atual.
+- [ ] `login()` grava o perfil de coletor depois do token; o perfil só é relido no próximo login
+      (coletor desativado continua vendo o menu até sair; o backend recusa as chamadas).
+- [ ] Validar em aparelho: impressora, matar o app com lançamento em andamento e reenviar.
