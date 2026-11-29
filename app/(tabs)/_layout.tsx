@@ -37,6 +37,19 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="bilhetes"
+        options={{
+          title: 'Bilhetes',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'receipt' : 'receipt-outline'}
+              size={24}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="configuracoes"
         options={{
           title: 'Ajustes',

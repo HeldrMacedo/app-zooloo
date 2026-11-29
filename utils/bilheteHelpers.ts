@@ -1,0 +1,40 @@
+/** Helpers puros de exibição/filtro da consulta de bilhetes (nunca autoritativos). */
+
+export type PeriodoBilhetes = 'hoje' | '7dias' | '30dias';
+
+const DIAS_DO_PERIODO: Record<PeriodoBilhetes, number> = { hoje: 1, '7dias': 7, '30dias': 30 };
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+const paraIso = (d: Date) =>
+  `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+
+/** Intervalo AAAA-MM-DD (dia local do aparelho) terminando em `referencia`, inclusive. */
+export function intervaloDoPeriodo(periodo: PeriodoBilhetes, referencia: Date = new Date()) {
+  const inicio = new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
+  inicio.setDate(inicio.getDate() - (DIAS_DO_PERIODO[periodo] - 1));
+  return { dataInicio: paraIso(inicio), dataFim: paraIso(referencia) };
+}
+
+export function temMaisPaginas(r: { total: number; pagina: number; por_pagina: number }): boolean {
+  return r.pagina * r.por_pagina < r.total;
+}
+
+/**
+ * Acrescenta a próxima página sem repetir bilhetes. A paginação do backend é por OFFSET:
+ * uma venda nova entre duas páginas desloca a janela e o último item volta na página seguinte.
+ */
+export function acrescentarSemRepetir<T extends { jb_id: number }>(atual: T[], novos: T[]): T[] {
+  const vistos = new Set(atual.map((b) => b.jb_id));
+  return [...atual, ...novos.filter((b) => !vistos.has(b.jb_id))];
+}
+
+export function formatarMoeda(valor: number): string {
+  return `R$ ${valor.toFixed(2).replace('.', ',')}`;
+}
+
+/** "2026-11-29 10:05:33" -> "29/11/2026 10:05". Formato desconhecido volta como veio. */
+export function formatarDataHora(valor: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(valor);
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : valor;
+}

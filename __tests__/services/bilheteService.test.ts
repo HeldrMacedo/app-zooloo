@@ -1,0 +1,126 @@
+import { BilheteService } from '../../services/bilheteService';
+import { apiCall } from '../../services/apiClient';
+
+jest.mock('../../services/apiClient', () => ({
+  apiCall: jest.fn(),
+}));
+
+describe('BilheteService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('lista', () => {
+    it('envia filtros e paginação ao backend e devolve a resposta', async () => {
+      const resposta = {
+        total: 1,
+        pagina: 2,
+        por_pagina: 20,
+        bilhetes: [
+          {
+            jb_id: 10,
+            bilhete_numero: 7,
+            data_hora: '2026-11-29 10:00:00',
+            total_bilhete: 5,
+            comissao_valor: 0.5,
+            cancelado: 'N',
+            string_autorizacao: 'ABC',
+            sorteios_ids: '1,2',
+            nome_cliente: null,
+          },
+        ],
+      };
+      (apiCall as jest.Mock).mockResolvedValueOnce(resposta);
+
+      const result = await BilheteService.lista({
+        dataInicio: '2026-11-29',
+        dataFim: '2026-11-29',
+        situacao: 'ativos',
+        pagina: 2,
+      });
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'BilheteRestService',
+        method: 'lista',
+        data_inicio: '2026-11-29',
+        data_fim: '2026-11-29',
+        situacao: 'ativos',
+        pagina: 2,
+        por_pagina: 20,
+      });
+      expect(result).toEqual(resposta);
+    });
+
+    it('usa situação "todos", página 1 e 20 por página por padrão', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ total: 0, pagina: 1, por_pagina: 20, bilhetes: [] });
+
+      await BilheteService.lista({ dataInicio: '2026-11-01', dataFim: '2026-11-29' });
+
+      expect(apiCall).toHaveBeenCalledWith(
+        expect.objectContaining({ situacao: 'todos', pagina: 1, por_pagina: 20 }),
+      );
+    });
+
+    it('propaga o erro do backend', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Usuário não autenticado'));
+      await expect(
+        BilheteService.lista({ dataInicio: '2026-11-29', dataFim: '2026-11-29' }),
+      ).rejects.toThrow('Usuário não autenticado');
+    });
+  });
+
+  describe('detalhe', () => {
+    it('consulta sem reimprimir por padrão', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ jb_id: 10 });
+
+      const result = await BilheteService.detalhe(10);
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'BilheteRestService',
+        method: 'detalhe',
+        bilhete_id: 10,
+      });
+      expect(result).toEqual({ jb_id: 10 });
+    });
+
+    it('pede reimprimir=1 para registrar a 2ª via no backend', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ jb_id: 10, reimpressao: 1 });
+
+      await BilheteService.detalhe(10, { reimprimir: true });
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'BilheteRestService',
+        method: 'detalhe',
+        bilhete_id: 10,
+        reimprimir: 1,
+      });
+    });
+  });
+
+  describe('cancelar', () => {
+    it('envia o motivo em data.motivo', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({
+        jb_id: 10,
+        cancelado: true,
+        data_cancelamento: '2026-11-29 10:05:00',
+      });
+
+      const result = await BilheteService.cancelar(10, 'Cliente desistiu');
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'BilheteRestService',
+        method: 'cancelar',
+        bilhete_id: 10,
+        data: { motivo: 'Cliente desistiu' },
+      });
+      expect(result.cancelado).toBe(true);
+    });
+
+    it('repassa o erro do backend sem tratar como cancelado', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Tempo limite para cancelamento esgotado'));
+      await expect(BilheteService.cancelar(10, 'x')).rejects.toThrow(
+        'Tempo limite para cancelamento esgotado',
+      );
+    });
+  });
+});

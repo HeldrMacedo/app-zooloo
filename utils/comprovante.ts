@@ -49,7 +49,18 @@ export function getSiglaModalidade(nome: string, sigla?: string): string {
   return 'J';
 }
 
-export function gerarLinhasComprovante(data: BilheteRegistroResponse): string[] {
+/** Marca impressa/exibida só em reimpressões, para o pule não passar pelo original. */
+export const MARCA_SEGUNDA_VIA = '*** 2ª VIA ***';
+
+export interface OpcoesComprovante {
+  /** Reimpressão: acrescenta `MARCA_SEGUNDA_VIA` logo abaixo do título. */
+  segundaVia?: boolean;
+}
+
+export function gerarLinhasComprovante(
+  data: BilheteRegistroResponse,
+  opcoes: OpcoesComprovante = {},
+): string[] {
   const dataHora = data.data_hora || new Date().toLocaleString('pt-BR');
   const vendedor = (data.vendedor_nome || 'OPERADOR').toUpperCase();
   const ponto = (data.area_descricao || 'PRJ').toUpperCase();
@@ -70,6 +81,7 @@ export function gerarLinhasComprovante(data: BilheteRegistroResponse): string[] 
   const lines: string[] = [];
 
   lines.push('ZOOLOO - COMPROVANTE');
+  if (opcoes.segundaVia) lines.push(MARCA_SEGUNDA_VIA);
   lines.push(`Aut: ${autorizacao}`);
   lines.push(`Data: ${dataHora.split(' ')[0] || dataHora}`);
   lines.push('Pule - Sorteio');

@@ -4,6 +4,7 @@ import { BilheteRegistroResponse } from '@/types/aposta';
 import {
   DIVISOR,
   DIVISOR_APOSTAS,
+  MARCA_SEGUNDA_VIA,
   gerarLinhasComprovante,
   getSiglaModalidade,
   linhaSorteio,
@@ -30,11 +31,13 @@ const PONTILHADO = '.'.repeat(38);
 interface PuleTermicaProps {
   data: BilheteRegistroResponse;
   onFechar: () => void;
+  /** Reimpressão: marca o cupom como 2ª via (tela e impressão). */
+  segundaVia?: boolean;
 }
 
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
-export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
+export default function PuleTermica({ data, onFechar, segundaVia = false }: PuleTermicaProps) {
   const [printing, setPrinting] = useState(false);
   const ticketRef = useRef<View>(null);
 
@@ -64,7 +67,7 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
   };
 
   const handleImprimir = async () => {
-    const lines = gerarLinhasComprovante(data);
+    const lines = gerarLinhasComprovante(data, { segundaVia });
     const texto = lines.join('\n');
 
     if (Platform.OS === 'web') {
@@ -150,7 +153,12 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* collapsable={false}: no Android a View precisa existir nativamente para virar imagem. */}
         <View ref={ticketRef} collapsable={false} testID="comprovante-ticket" style={styles.ticket}>
-          <Text style={[styles.mono, styles.ticketTitle]}>ZOOLOO - COMPROVANTE</Text>
+          <Text style={[styles.mono, styles.ticketTitle, segundaVia && styles.ticketTitleSegundaVia]}>
+            ZOOLOO - COMPROVANTE
+          </Text>
+          {segundaVia && (
+            <Text style={[styles.mono, styles.marcaSegundaVia]}>{MARCA_SEGUNDA_VIA}</Text>
+          )}
 
           <Text style={[styles.mono, styles.line]}>Aut: {autorizacao}</Text>
           <Text style={[styles.mono, styles.line]}>Data: {dataHora.split(' ')[0] || dataHora}</Text>
@@ -313,6 +321,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '700',
     fontSize: 15,
+    marginBottom: 12,
+  },
+  ticketTitleSegundaVia: {
+    marginBottom: 4,
+  },
+  marcaSegundaVia: {
+    textAlign: 'center',
+    fontWeight: '700',
+    fontSize: 14,
     marginBottom: 12,
   },
   line: {

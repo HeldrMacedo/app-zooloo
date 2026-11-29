@@ -36,3 +36,14 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
       (ex.: logo após `npm ci`); passam na seguinte. Aquecer o cache no CI ou subir o timeout.
 - [ ] Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
 - [ ] Task 9 do printer-hardening (smoke no device) sem checklist reproduzível.
+
+## Pós-venda (bilhetes)
+
+- [ ] **Filtro "Premiados":** `BilheteRestService::lista` aceita `situacao=premiados` no
+      comentário mas não filtra (devolve tudo). O app não oferece o filtro. Quando o backend
+      implementar (bilhete com `mov_jb_sorteio.sorteado = 'S'`, não cancelado), adicionar o chip
+      em `app/(tabs)/bilhetes.tsx` e `SituacaoBilhete`.
+- [ ] **Permissões não chegam à UI:** o login devolve `permissoes` (`pode_cancelar`,
+      `pode_reimprimir`...), mas o app não persiste. Reimprimir/Cancelar aparecem sempre e o
+      backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
+- [ ] **Ação "Repetir"** no detalhe do bilhete depende de [[2026-11-26-recursos-venda]].

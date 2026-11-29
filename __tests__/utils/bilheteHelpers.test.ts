@@ -1,0 +1,70 @@
+import {
+  acrescentarSemRepetir,
+  formatarMoeda,
+  formatarDataHora,
+  intervaloDoPeriodo,
+  temMaisPaginas,
+} from '@/utils/bilheteHelpers';
+
+describe('intervaloDoPeriodo', () => {
+  const hoje = new Date(2026, 10, 29, 15, 30); // 29/11/2026 (mês 0-based)
+
+  it('"hoje" usa o mesmo dia nas duas pontas', () => {
+    expect(intervaloDoPeriodo('hoje', hoje)).toEqual({ dataInicio: '2026-11-29', dataFim: '2026-11-29' });
+  });
+
+  it('"7dias" inclui hoje e os 6 dias anteriores', () => {
+    expect(intervaloDoPeriodo('7dias', hoje)).toEqual({ dataInicio: '2026-11-23', dataFim: '2026-11-29' });
+  });
+
+  it('"30dias" atravessa o mês corretamente', () => {
+    expect(intervaloDoPeriodo('30dias', new Date(2026, 11, 5))).toEqual({
+      dataInicio: '2026-11-06',
+      dataFim: '2026-12-05',
+    });
+  });
+});
+
+describe('temMaisPaginas', () => {
+  it('é verdadeiro enquanto o total supera o que já foi carregado', () => {
+    expect(temMaisPaginas({ total: 45, pagina: 1, por_pagina: 20 })).toBe(true);
+    expect(temMaisPaginas({ total: 45, pagina: 2, por_pagina: 20 })).toBe(true);
+  });
+
+  it('é falso na última página', () => {
+    expect(temMaisPaginas({ total: 45, pagina: 3, por_pagina: 20 })).toBe(false);
+    expect(temMaisPaginas({ total: 0, pagina: 1, por_pagina: 20 })).toBe(false);
+  });
+});
+
+describe('formatação de exibição', () => {
+  it('formata moeda em pt-BR com vírgula', () => {
+    expect(formatarMoeda(4)).toBe('R$ 4,00');
+    expect(formatarMoeda(1234.5)).toBe('R$ 1234,50');
+  });
+
+  it('formata data/hora do backend como DD/MM/AAAA HH:MM', () => {
+    expect(formatarDataHora('2026-11-29 10:05:33')).toBe('29/11/2026 10:05');
+  });
+
+  it('devolve o texto original se não reconhecer o formato', () => {
+    expect(formatarDataHora('ontem')).toBe('ontem');
+  });
+});
+
+describe('acrescentarSemRepetir', () => {
+  it('acrescenta a página seguinte descartando bilhetes já em tela', () => {
+    const atual = [{ jb_id: 3 }, { jb_id: 2 }];
+    expect(acrescentarSemRepetir(atual, [{ jb_id: 2 }, { jb_id: 1 }])).toEqual([
+      { jb_id: 3 },
+      { jb_id: 2 },
+      { jb_id: 1 },
+    ]);
+  });
+
+  it('não altera a lista original', () => {
+    const atual = [{ jb_id: 1 }];
+    acrescentarSemRepetir(atual, [{ jb_id: 2 }]);
+    expect(atual).toEqual([{ jb_id: 1 }]);
+  });
+});
