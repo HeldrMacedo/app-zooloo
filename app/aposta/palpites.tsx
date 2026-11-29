@@ -2,13 +2,15 @@ import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import type { PalpitesRouteParams } from '@/types/aposta';
 import {
+  buscarPalpitesCotados,
+  descreverPalpiteCotado,
   formatarEntradaPalpite,
   regraDaModalidade,
   totalDigitosPalpite,
   validarPalpite,
   type RegraPalpite,
 } from '@/utils/palpiteRegras';
-import { numberParam, stringParam } from '@/utils/routeParams';
+import { numberParam, palpitesCotadosParam, stringParam } from '@/utils/routeParams';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -60,6 +62,24 @@ export default function PalpitesScreen() {
   const [palpite, setPalpite] = useState('');
   const [palpitesAdicionados, setPalpitesAdicionados] = useState<string[]>([]);
   const [error, setError] = useState('');
+
+  const cotadosList = useMemo(
+    () => palpitesCotadosParam(params.palpitesCotados),
+    [params.palpitesCotados],
+  );
+
+  const avisosCotados = useMemo(() => {
+    if (cotadosList.length === 0) return [];
+    // O palpite em digitação só conta quando completo (evita casar prefixos em compostas).
+    const candidatos =
+      palpite && !palpitesAdicionados.includes(palpite) && validarPalpite(palpite, regra) === null
+        ? [...palpitesAdicionados, palpite]
+        : palpitesAdicionados;
+    const avisos = candidatos.flatMap((p) =>
+      buscarPalpitesCotados(p, cotadosList, modalidadeSigla).map((c) => descreverPalpiteCotado(p, c)),
+    );
+    return [...new Set(avisos)];
+  }, [cotadosList, palpitesAdicionados, palpite, regra, modalidadeSigla]);
 
   const tryAddPalpite = (valor: string): boolean => {
     const erro = validarPalpite(valor, regra);
@@ -188,6 +208,13 @@ export default function PalpitesScreen() {
               )}
             </View>
             {error ? <Text style={styles.error}>{error}</Text> : null}
+            {avisosCotados.length > 0 && (
+              <View style={styles.cotadoBanner} testID="aviso-palpite-cotado">
+                <Text style={styles.cotadoText}>
+                  {`Palpite cotado (regra da banca): ${avisosCotados.join('; ')}.`}
+                </Text>
+              </View>
+            )}
           </View>
 
           {palpitesAdicionados.length > 0 && (
@@ -265,6 +292,18 @@ const styles = StyleSheet.create({
   error: {
     color: colors.red[500],
     marginTop: 8,
+  },
+  cotadoBanner: {
+    backgroundColor: colors.yellow[50],
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 8,
+  },
+  cotadoText: {
+    color: colors.gray[800],
+    fontSize: 13,
   },
   chipsSection: {
     marginTop: 16,

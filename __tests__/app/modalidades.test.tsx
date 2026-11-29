@@ -129,6 +129,32 @@ describe('ModalidadesScreen', () => {
     });
   });
 
+  it('repassa palpitesCotados quando a modalidade tem palpites cotados', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce([
+      {
+        id: 2,
+        nome: 'MILHAR',
+        sigla: 'M',
+        digitos: 4,
+        ativa: true,
+        filtro_banca: 1,
+        palpites_cotados: [{ palpite: '1234', cotacao: 50 }],
+      },
+    ]);
+
+    const { getByTestId } = renderScreen();
+    await waitFor(() => expect(getByTestId('modalidade-card-2')).toBeTruthy());
+
+    fireEvent.press(getByTestId('modalidade-card-2'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/aposta/palpites',
+      params: expect.objectContaining({
+        palpitesCotados: JSON.stringify([{ palpite: '1234', cotacao: 50 }]),
+      }),
+    });
+  });
+
   it('nao navega para modalidade ativa sem fluxo no app (milhar instantanea)', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
 

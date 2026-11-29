@@ -1,3 +1,5 @@
+import type { PalpiteCotado } from '@/types/aposta';
+
 /**
  * Helpers para ler params do Expo Router.
  *
@@ -47,5 +49,27 @@ export const jsonArrayParam = (
     return parsed as string[];
   } catch {
     return fallback;
+  }
+};
+
+/** Lê a lista de palpites cotados serializada em JSON; nunca lança. */
+export const palpitesCotadosParam = (valor: RouteParamValue): PalpiteCotado[] => {
+  const bruto = firstParam(valor);
+  if (!bruto) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(bruto);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is PalpiteCotado =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as PalpiteCotado).palpite === 'string' &&
+        typeof (item as PalpiteCotado).cotacao === 'number' &&
+        Number.isFinite((item as PalpiteCotado).cotacao) &&
+        ['string', 'undefined'].includes(typeof (item as PalpiteCotado).componente),
+    );
+  } catch {
+    return [];
   }
 };

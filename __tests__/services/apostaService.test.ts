@@ -223,6 +223,31 @@ describe('ApostaService', () => {
         }),
       );
     });
+
+    it('mapeia palpites_cotados quando o backend devolve a lista', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        {
+          modalidade_id: 2,
+          apresentacao: 'MILHAR',
+          abreviacao: 'M',
+          tamanho_max: 4,
+          palpites_cotados: [
+            { palpite: ' 1234 ', cotacao: '50' },
+            { palpite: '234', cotacao: 40, componente: ' C ' },
+            null,
+            { palpite: '', cotacao: 10 },
+            { palpite: '9999', cotacao: 'invalido' },
+          ],
+        },
+      ]);
+
+      const [m] = await ApostaService.listarModalidades(1);
+
+      expect(m.palpites_cotados).toEqual([
+        { palpite: '1234', cotacao: 50 },
+        { palpite: '234', cotacao: 40, componente: 'C' },
+      ]);
+    });
   });
 
   describe('listarExtracoes — envelope vazio', () => {

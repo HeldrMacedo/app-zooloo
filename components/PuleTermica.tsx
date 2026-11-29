@@ -168,7 +168,7 @@ export default function PuleTermica({ data, onFechar }: PuleTermicaProps) {
           {data.sorteios && data.sorteios.length > 0 ? (
             data.sorteios.map((s, index) => {
               const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
-              const sigla = getSiglaModalidade(s.modalidade_apresentacao);
+              const sigla = getSiglaModalidade(s.modalidade_apresentacao, s.modalidade_sigla);
               const coloc =
                 s.colocao_inicial === s.colocao_final
                   ? `${sigla} ${s.colocao_inicial}`

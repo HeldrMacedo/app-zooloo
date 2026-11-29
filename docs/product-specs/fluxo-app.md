@@ -123,6 +123,9 @@ aparecem como "Indisponível no app". A regra de entrada de cada uma sai de `int
 onde o vendedor informa os números conforme a modalidade (ex.: 4 dígitos para milhar, grupo
 de 01 a 25, duque de grupo `05x12`). Palpites de tamanho fixo entram sozinhos ao completar;
 nas invertidas o vendedor toca em **Adicionar**. Palpite repetido no mesmo item é recusado.
+Se o palpite estiver em `cfg_palpite_cotado` (recebido via `ModalidadeRestService::listar`),
+a tela exibe um aviso com o percentual do prêmio sem bloquear o envio (nos compostos, cita a
+parte expandida: "5678: milhar 8765 pago a 50% do normal").
 Ao clicar em **Próximo**, segue para o valor.
 ✔️ **Confirmado:** A modalidade Milhar exige palpites de 4 dígitos. A listagem de palpites vira o campo `palpites` que é enviado como array e processado como string separada por vírgula no helper.
 
@@ -249,7 +252,8 @@ ou total fica no app — o total exibido vem do backend.
 ## Pendências do fluxo
 
 - ✔️ **Extração:** Selecionada na Preview, compartilhada pelas apostas do carrinho. Lista vem do backend via `SorteioRestService::abertos` para a data escolhida no calendário.
-- ✔️ **Pule:** cada bloco de aposta mostra número do sorteio, extração e data do sorteio (`utils/comprovante.ts`).
+- ✔️ **Pule:** cada bloco de aposta mostra número do sorteio, extração, data do sorteio,
+  `modalidade_sigla` e os palpites/totais devolvidos pelo backend (`utils/comprovante.ts`).
 - ✔️ **JB Modalidades:** todas as ativas no backend, menos Milhar Instantânea e Bilhetinho.
   Duque/terno têm colocações fixas da modalidade (ex.: DG1/5 = 1º ao 5º) e não usam o
   switch "Por Cada"/"Rateado".

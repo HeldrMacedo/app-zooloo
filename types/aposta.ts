@@ -1,3 +1,14 @@
+export interface PalpiteCotado {
+  palpite: string;
+  /** Percentual aplicado ao prêmio pela trigger (`premio * cotacao / 100`). */
+  cotacao: number;
+  /**
+   * Sigla da modalidade cujo `cfg_palpite_cotado` vale: a própria, ou `M`/`C`/`D` nos jogos
+   * compostos (MC, MCD, CD, MI, CI, MCI), que a trigger expande nas modalidades base.
+   */
+  componente?: string;
+}
+
 export interface Modalidade {
   id: number;
   nome: string;
@@ -14,6 +25,7 @@ export interface Modalidade {
   multiplicador?: number;
   ordem?: number;
   ativo?: string | boolean;
+  palpites_cotados?: PalpiteCotado[];
 }
 
 export interface ApostaItem {
@@ -63,6 +75,7 @@ export interface SorteioDetalhe {
   extracao_descricao: string;
   modalidade_id: number;
   modalidade_apresentacao: string;
+  modalidade_sigla?: string;
   palpites: string[];
   colocao_inicial: number;
   colocao_final: number;
@@ -109,6 +122,8 @@ export type PalpitesRouteParams = {
   digitos: string | string[];
   /** `int_jogo.qtd_colocacao_premio` (duque = 2, terno = 3). */
   qtdColocacao?: string | string[];
+  /** Lista JSON de `PalpiteCotado` vinda de `ModalidadeRestService::listar` (só aviso). */
+  palpitesCotados?: string | string[];
 };
 
 export type PremiosRouteParams = PalpitesRouteParams & {

@@ -2,6 +2,7 @@ import {
   firstParam,
   jsonArrayParam,
   numberParam,
+  palpitesCotadosParam,
   stringParam,
 } from '@/utils/routeParams';
 
@@ -70,6 +71,25 @@ describe('routeParams', () => {
 
     it('devolve fallback para param ausente', () => {
       expect(jsonArrayParam(undefined)).toEqual([]);
+    });
+  });
+
+  describe('palpitesCotadosParam', () => {
+    it('faz parse de palpites cotados validos e filtra itens invalidos', () => {
+      expect(
+        palpitesCotadosParam(
+          '[{"palpite":"1234","cotacao":50},{"palpite":"234","cotacao":40,"componente":"C"},{"palpite":"1","cotacao":1,"componente":2},{"palpite":1,"cotacao":10},null]',
+        ),
+      ).toEqual([
+        { palpite: '1234', cotacao: 50 },
+        { palpite: '234', cotacao: 40, componente: 'C' },
+      ]);
+    });
+
+    it('devolve lista vazia para ausente, nao-array ou JSON invalido', () => {
+      expect(palpitesCotadosParam(undefined)).toEqual([]);
+      expect(palpitesCotadosParam('{"palpite":"1234"}')).toEqual([]);
+      expect(palpitesCotadosParam('{{{')).toEqual([]);
     });
   });
 });

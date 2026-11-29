@@ -1,5 +1,5 @@
 import { apiCall } from '@/services/apiClient';
-import { BilheteRegistroPayload, BilheteRegistroResponse, Extracao, Modalidade } from '@/types/aposta';
+import { BilheteRegistroPayload, BilheteRegistroResponse, Extracao, Modalidade, PalpiteCotado } from '@/types/aposta';
 
 export class ApostaService {
   /**
@@ -33,6 +33,20 @@ export class ApostaService {
             ? item.ativo === 'S' || item.ativo === true || item.ativo === 1 || item.ativo === '1'
             : true;
 
+      const palpitesCotados: PalpiteCotado[] | undefined = Array.isArray(item.palpites_cotados)
+        ? item.palpites_cotados
+            .map((c) => {
+              const obj = (c ?? {}) as Record<string, unknown>;
+              const componente = String(obj.componente ?? '').trim();
+              return {
+                palpite: String(obj.palpite ?? '').trim(),
+                cotacao: Number(obj.cotacao ?? 0),
+                ...(componente ? { componente } : {}),
+              };
+            })
+            .filter((c) => c.palpite.length > 0 && Number.isFinite(c.cotacao))
+        : undefined;
+
       return {
         id,
         nome,
@@ -50,6 +64,7 @@ export class ApostaService {
         multiplicador: item.multiplicador !== undefined ? Number(item.multiplicador) : undefined,
         ordem: item.ordem !== undefined ? Number(item.ordem) : undefined,
         ativo: item.ativo !== undefined ? (item.ativo as string | boolean) : isAtiva ? 'S' : 'N',
+        ...(palpitesCotados !== undefined ? { palpites_cotados: palpitesCotados } : {}),
       };
     });
   }

@@ -17,15 +17,32 @@ export function linhaSorteio(s: SorteioDetalhe): string {
   return `${numero} ${extracao}${data}`;
 }
 
-export function getSiglaModalidade(nome: string): string {
+/**
+ * Sigla do item na pule. Usa `modalidade_sigla` do backend; sem ela (backend antigo), deduz
+ * pelo nome, que não traz o sufixo de colocações (DG1/5 vira DG).
+ */
+export function getSiglaModalidade(nome: string, sigla?: string): string {
+  const codigo = (sigla || '').trim().toUpperCase();
+  if (codigo) return codigo;
+
   const n = (nome || '').toUpperCase();
+  if (n.includes('MILHAR') && n.includes('CENTENA') && n.includes('DEZENA')) return 'MCD';
+  if (n.includes('MILHAR') && n.includes('CENTENA') && n.includes('INVERTIDA')) return 'MCI';
+  if (n.includes('MILHAR') && n.includes('CENTENA')) return 'MC';
+  if (n.includes('CENTENA') && n.includes('DEZENA')) return 'CD';
+  if (n.includes('MILHAR') && n.includes('INVERTIDA')) return 'MI';
+  if (n.includes('CENTENA') && n.includes('INVERTIDA')) return 'CI';
+  if (n.includes('MILHAR') && n.includes('BRINDE') && n.includes('PROGRESSIVA')) return 'MBP';
+  if (n.includes('MILHAR') && n.includes('BRINDE')) return 'MB';
+  if (n.includes('DUQUE') && n.includes('GRUPO')) return 'DG';
+  if (n.includes('TERNO') && n.includes('GRUPO')) return 'TG';
+  if (n.includes('DUQUE')) return 'DD';
+  if (n.includes('TERNO')) return 'TD';
+  if (n.includes('PASSE')) return 'PS';
   if (n.includes('MILHAR')) return 'M';
   if (n.includes('CENTENA')) return 'C';
   if (n.includes('DEZENA')) return 'D';
   if (n.includes('GRUPO')) return 'G';
-  if (n.includes('PASSE')) return 'PS';
-  if (n.includes('DUQUE')) return 'DD';
-  if (n.includes('TERNO')) return 'TD';
   if (n.includes('SENINHA')) return 'SEN';
   if (n.includes('QUININHA')) return 'QUI';
   if (n.includes('LOTINHA')) return 'LOT';
@@ -71,7 +88,7 @@ export function gerarLinhasComprovante(data: BilheteRegistroResponse): string[] 
       const dots = '.'.repeat(Math.max(2, 45 - palpitesStr.length));
       lines.push(`${palpitesStr}${dots}`);
 
-      const sigla = getSiglaModalidade(s.modalidade_apresentacao);
+      const sigla = getSiglaModalidade(s.modalidade_apresentacao, s.modalidade_sigla);
       const coloc =
         s.colocao_inicial === s.colocao_final
           ? `${sigla} ${s.colocao_inicial}`

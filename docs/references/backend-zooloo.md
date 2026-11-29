@@ -35,8 +35,19 @@ Cada jogo leva `valor_palpite` (valor digitado por palpite) e `rateado` (`bitT_r
 carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"). Montado por
 `montarJogosPayload` em `utils/apostaHelpers.ts`. O backend calcula `total_sorteio` e
 `valor_palpites` (valor de uma aposta numa colocação, base da previsão e do pagamento) — regra
-em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". Na pule, o valor do item é
-`total_sorteio`, não `valor_palpites`.
+em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". A resposta traz
+`modalidade_sigla` (`int_jogo.abreviacao`) e os `palpites` brutos por item; na pule, o valor do
+item é `total_sorteio`, não `valor_palpites`.
+
+### `ModalidadeRestService::listar`
+
+Além dos campos de `cad_modalidade` e `int_jogo` (`sigla`/`abreviacao`, `digitos`/`tamanho_max`,
+`qtd_colocacao_premio`), devolve `palpites_cotados` (`{ palpite, cotacao, componente }[]`) com os
+registros ativos de `cfg_palpite_cotado` que a trigger aplica na modalidade, usados como aviso na
+tela de palpites. Nos compostos (`MC`, `MCD`, `CD`, `MI`, `CI`, `MCI`) vêm os cotados da
+Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (backend antigo)
+é ignorado nessas modalidades. `BilheteRestService::registrar` recusa `PS` sem sufixo e
+`DDCOMB` (sem apuração no sorteio).
 
 ## Disponível no backend, ainda não usado pelo app
 
@@ -54,4 +65,4 @@ em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". Na pule, o v
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-10-24.
+Última verificação contra o código do backend: 2026-11-29.

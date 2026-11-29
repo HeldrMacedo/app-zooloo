@@ -12,7 +12,6 @@ kanban-plugin: board
 ## 🟡 A Fazer
 
 - [ ] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
-- [ ] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] #fase/4
 - [ ] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
 - [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4
 - [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4
@@ -34,6 +33,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] ✅ 2026-11-29
 - [x] Venda antecipada: calendário de data do sorteio no Preview [[2026-11-15-sorteios-futuros-calendario]] ✅ 2026-11-15
 - [x] Fase 2 — Tela de aposta (Jogo do Bicho) #fase/2 ✅ 2026-05-27
 - [x] Fase 1 — Autenticação completa [[autenticacao]] ✅ 2025-05-23

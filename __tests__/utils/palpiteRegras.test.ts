@@ -1,4 +1,6 @@
 import {
+  buscarPalpitesCotados,
+  descreverPalpiteCotado,
   formatarEntradaPalpite,
   regraDaModalidade,
   totalDigitosPalpite,
@@ -34,9 +36,33 @@ describe('regraDaModalidade', () => {
     expect(mod('TG1/5', 8, 3)).toMatchObject({ tipo: 'combinacao', partes: 3, faixa: 'grupo' });
     expect(mod('DD', 5, 2)).toMatchObject({ tipo: 'combinacao', partes: 2, faixa: 'dezena' });
     expect(mod('TD', 8, 3)).toMatchObject({ tipo: 'combinacao', partes: 3, faixa: 'dezena' });
-    expect(mod('PS', 5, 2)).toMatchObject({ tipo: 'combinacao', partes: 2, faixa: 'grupo' });
-    // "3 na linha" vem com qtd_colocacao_premio = 1; o tamanho define as partes.
-    expect(mod('DD3Li', 5, 1)).toMatchObject({ tipo: 'combinacao', partes: 2, faixa: 'dezena' });
+    expect(mod('PS1/2', 5, 2)).toMatchObject({ tipo: 'combinacao', partes: 2, faixa: 'grupo' });
+    expect(mod('PS1/2', 5, 2).janela).toEqual({ inicial: 1, final: 2 });
+    expect(mod('PS1/5', 5, 2).janela).toEqual({ inicial: 1, final: 5 });
+    expect(mod('DD3L', 5, 2).janela).toEqual({ inicial: 1, final: 5 });
+    expect(mod('TD3L', 8, 3).janela).toEqual({ inicial: 1, final: 5 });
+    // GCOMB e "3 na linha" conferem dentro de um único número sorteado (qtd_colocacao_premio = 1).
+    expect(mod('GCOMB', 5, 1)).toMatchObject({
+      tipo: 'combinacao',
+      partes: 2,
+      faixa: 'grupo',
+      janela: null,
+      permiteRepetido: true,
+    });
+    expect(mod('DD3Li', 5, 1)).toMatchObject({
+      tipo: 'combinacao',
+      partes: 2,
+      faixa: 'dezena',
+      janela: null,
+      permiteRepetido: true,
+    });
+    expect(mod('TD3Li', 8, 1)).toMatchObject({
+      tipo: 'combinacao',
+      partes: 3,
+      faixa: 'dezena',
+      janela: null,
+      permiteRepetido: true,
+    });
   });
 
   it('combinação tem janela de colocação fixa lida da sigla, padrão 1º ao 5º', () => {
@@ -49,6 +75,9 @@ describe('regraDaModalidade', () => {
 
   it('milhar instantânea, bilhetinho e sigla desconhecida não são suportadas', () => {
     expect(mod('MINST', 4).tipo).toBe('nao_suportada');
+    // Sem ramo em func_trg_mv_sorteio_regular: nunca premiariam.
+    expect(mod('PS', 5, 2).tipo).toBe('nao_suportada');
+    expect(mod('DDCOMB', 5, 2).tipo).toBe('nao_suportada');
     expect(mod('BIL', 3).tipo).toBe('nao_suportada');
     expect(mod('XYZ', 0).tipo).toBe('nao_suportada');
   });
@@ -100,10 +129,60 @@ describe('validarPalpite', () => {
     expect(validarPalpite('76x81', mod('DD', 5, 2))).toBeNull();
     expect(validarPalpite('05x30', mod('DG1/5', 5, 2))).toMatch(/01 a 25/);
     expect(validarPalpite('05x05', mod('DG1/5', 5, 2))).toMatch(/repetid/);
+    expect(validarPalpite('01x01', mod('GCOMB', 5, 1))).toBeNull();
+    expect(validarPalpite('12x12', mod('DD3Li', 5, 1))).toBeNull();
     expect(validarPalpite('05x1', mod('DG1/5', 5, 2))).toMatch(/2 números/);
   });
 
   it('modalidade não suportada nunca valida', () => {
     expect(validarPalpite('1234', mod('MINST', 4))).toMatch(/não disponível/);
+  });
+});
+
+describe('buscarPalpitesCotados', () => {
+  const milhar = { palpite: '8765', cotacao: 50, componente: 'M' };
+  const centena = { palpite: '765', cotacao: 40, componente: 'C' };
+  const dezena = { palpite: '65', cotacao: 30, componente: 'D' };
+
+  it('modalidade simples compara o palpite inteiro, ignorando espaços', () => {
+    expect(buscarPalpitesCotados(' 8765 ', [milhar], 'M')).toEqual([milhar]);
+    expect(buscarPalpitesCotados('', [milhar], 'M')).toEqual([]);
+    expect(buscarPalpitesCotados('9999', [milhar], 'M')).toEqual([]);
+    expect(buscarPalpitesCotados('22x07', [{ palpite: '22x07', cotacao: 50 }], 'DG1/5')).toHaveLength(1);
+  });
+
+  it('MC/MCD/CD comparam com o fim do palpite, por componente', () => {
+    expect(buscarPalpitesCotados('8765', [milhar, centena], 'MC')).toEqual([milhar, centena]);
+    expect(buscarPalpitesCotados('1765', [milhar, centena], 'MC')).toEqual([centena]);
+    expect(buscarPalpitesCotados('1765', [milhar, centena, dezena], 'CD')).toEqual([centena, dezena]);
+    expect(buscarPalpitesCotados('1765', [dezena], 'MCD')).toEqual([dezena]);
+  });
+
+  it('invertidas casam qualquer arranjo dos dígitos do palpite', () => {
+    expect(buscarPalpitesCotados('5678', [milhar], 'MI')).toEqual([milhar]);
+    expect(buscarPalpitesCotados('15678', [milhar, centena], 'MCI')).toEqual([milhar, centena]);
+    expect(buscarPalpitesCotados('567', [centena], 'CI')).toEqual([centena]);
+    // Cada dígito só pode ser usado uma vez.
+    expect(buscarPalpitesCotados('1123', [{ palpite: '111', cotacao: 50, componente: 'C' }], 'CI')).toEqual([]);
+    expect(buscarPalpitesCotados('5679', [milhar], 'MI')).toEqual([]);
+  });
+
+  it('composta ignora cotado sem componente (cadastrado na própria composta, backend antigo)', () => {
+    expect(buscarPalpitesCotados('8765', [{ palpite: '8765', cotacao: 10 }], 'MC')).toEqual([]);
+    expect(buscarPalpitesCotados('8765', [{ palpite: '8765', cotacao: 10 }], 'MI')).toEqual([]);
+  });
+});
+
+describe('descreverPalpiteCotado', () => {
+  it('mostra o percentual sem assumir redução e cita a parte expandida quando difere', () => {
+    expect(descreverPalpiteCotado('8765', { palpite: '8765', cotacao: 50, componente: 'M' })).toBe(
+      '8765: prêmio pago a 50% do normal',
+    );
+    expect(descreverPalpiteCotado('5678', { palpite: '8765', cotacao: 120, componente: 'M' })).toBe(
+      '5678: milhar 8765 pago a 120% do normal',
+    );
+    expect(descreverPalpiteCotado('22x07', { palpite: '22x07', cotacao: 50 })).toBe(
+      '22x07: prêmio pago a 50% do normal',
+    );
   });
 });

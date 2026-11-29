@@ -144,11 +144,38 @@ describe('gerarLinhasComprovante', () => {
     ['Passe', 'PS'],
     ['Duque', 'DD'],
     ['Terno', 'TD'],
+    ['Duque de Grupo', 'DG'],
+    ['Terno de Grupo', 'TG'],
+    ['Milhar e Centena', 'MC'],
+    ['Milhar Centena Dezena', 'MCD'],
+    ['Milhar e Centena Invertida', 'MCI'],
+    ['Centena Dezena', 'CD'],
+    ['Milhar Invertida', 'MI'],
+    ['Centena Invertida', 'CI'],
+    ['Milhar Brinde', 'MB'],
+    ['Milhar Brinde Progressiva', 'MBP'],
     ['Seninha 18', 'SEN'],
     ['Quininha 13', 'QUI'],
     ['Lotinha', 'LOT'],
   ])('sigla de %s é %s', (modalidade, sigla) => {
     const linhas = gerarLinhasComprovante(bilhete([sorteio({ modalidade_apresentacao: modalidade, colocao_final: 1 })]));
     expect(linhas).toContain(`${sigla} 1`);
+  });
+
+  it('usa modalidade_sigla devolvida pelo backend no comprovante de combinadas', () => {
+    const linhas = gerarLinhasComprovante(
+      bilhete([
+        sorteio({
+          modalidade_apresentacao: 'Duque de Grupo 1/5',
+          modalidade_sigla: 'DG1/5',
+          palpites: ['05x12', '01x02'],
+          colocao_inicial: 1,
+          colocao_final: 5,
+        }),
+      ]),
+    );
+    expect(linhas).toContain('DUQUE DE GRUPO 1/5');
+    expect(linhas).toContain('DG1/5 1 ao 5');
+    expect(linhas.some((l) => l.startsWith('05x12, 01x02..'))).toBe(true);
   });
 });

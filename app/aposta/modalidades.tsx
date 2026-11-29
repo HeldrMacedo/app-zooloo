@@ -100,6 +100,9 @@ export default function ModalidadesScreen() {
           modalidadeSigla: mod.sigla,
           digitos: String(mod.digitos),
           qtdColocacao: String(mod.qtd_colocacao_premio ?? 1),
+          ...(mod.palpites_cotados && mod.palpites_cotados.length > 0
+            ? { palpitesCotados: JSON.stringify(mod.palpites_cotados) }
+            : {}),
         },
       });
     }

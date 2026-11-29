@@ -39,19 +39,33 @@ de `mov_jb_sorteio.palpites` no banco legado `jb` e contra a trigger
 | Tamanho fixo | `M`, `C`, `D`, `MC`, `MCD`, `CD`, `MB`, `MBP` | exatamente `tamanho_max` dígitos | `3593`, `345`, `57` |
 | Grupo | `G` | 2 dígitos, `01` a `25` | `24`, `09` |
 | Invertida | `MI` (mín. 4), `CI` (mín. 3), `MCI` (mín. 4) | de mín. a `tamanho_max` (10) dígitos | `8604` |
-| Duque / terno | `DG*`, `TG*`, `PS*`, `GCOMB` (grupos 01–25); `DD*`, `TD*`, `DDCOMB` (dezenas 00–99) | partes de 2 dígitos separadas por `x`; nº de partes = (`tamanho_max` + 1) / 3 | `22x07`, `76x81`, `06x22x10` |
-| Sem fluxo no app | `MINST`, `BIL` | — | — |
+| Duque / terno | `DG*`, `TG*`, `PS1/2`, `PS1/5`, `GCOMB` (grupos 01–25); `DD*`, `TD*` (dezenas 00–99) | partes de 2 dígitos separadas por `x`; nº de partes = (`tamanho_max` + 1) / 3 | `22x07`, `76x81`, `06x22x10` |
+| Sem fluxo no app | `MINST`, `BIL`, `PS`, `DDCOMB` | — | — |
 
 - Várias apostas no mesmo item vão no array `palpites` (o backend junta com vírgula:
   `22x07,09x07`). Partes repetidas no mesmo palpite (`05x05`) e palpites repetidos no mesmo
-  item são recusados.
-- **Colocações de duque/terno são fixas da modalidade:** o sufixo `1/N` da sigla define a
-  janela (`DG1/5` = 1º ao 5º, `DG1/2` = 1º ao 2º, `TG1/10` = 1º ao 10º); sem sufixo, 1º ao 5º
-  (todas as amostras de `DD`, `TD`, `DG1/5` e `TG1/5` no `jb` usam 1–5). O vendedor não
-  escolhe colocação e o valor não é multiplicado por elas (`ApostaValorCalculator` usa
-  `colocacoes = 1` quando `qtd_colocacao_premio > 1`).
-- **A confirmar com o negócio:** janela de `PS`, `GCOMB`, `DDCOMB` e das variantes "3 linhas /
-  3 na linha / 3 lados" (sem amostra no `jb`; hoje caem no padrão 1º ao 5º).
+  item são recusados — exceto `GCOMB` e variantes `3L*` (`DD3L`, `DD3Li`, `DD3La`, `TD3L`,
+  `TD3Li`, `TD3La`), que conferem posições distintas do mesmo número ou de linhas distintas.
+- **Colocações de duque/terno são fixas da modalidade quando `qtd_colocacao_premio > 1`:** o
+  sufixo `1/N` da sigla define a janela (`DG1/5` = 1º ao 5º, `DG1/2` = 1º ao 2º, `PS1/2` = 1º ao
+  2º, `TG1/3` = 1º ao 3º, `TG1/10` = 1º ao 10º); sem sufixo (`DD`, `TD`, `DD3L`, `DD3La`, `TD3L`,
+  `TD3La`), 1º ao 5º (todas as amostras de `DD`, `TD`, `DG1/5` e `TG1/5` no `jb`
+  usam 1–5). O vendedor não escolhe colocação e o valor não é multiplicado por elas
+  (`ApostaValorCalculator` usa `colocacoes = 1` quando `qtd_colocacao_premio > 1`).
+- **`GCOMB`, `DD3Li` e `TD3Li` (`qtd_colocacao_premio = 1`):** conferem dentro de um único
+  número sorteado na trigger `func_trg_mv_sorteio_regular`. Não têm janela fixa: o vendedor
+  escolhe as colocações (1º ao 10º) e o valor segue o switch Por Cada / Rateado.
+- **`PS` (sem sufixo) e `DDCOMB` não são vendidos:** existem no `int_jogo`
+  (`qtd_colocacao_premio = 2`), mas `func_trg_mv_sorteio_regular` não tem ramo para eles (só
+  `PS1/2` e `PS1/5`): a aposta nunca seria premiada. O app mostra "Indisponível no app" e
+  `BilheteRestService::registrar` recusa. Decisão pendente em `../zooloo/docs/exec-plans/tech-debt.md`.
+- **Palpites cotados (`cfg_palpite_cotado`):** vêm em `ModalidadeRestService::listar` e geram
+  aviso não bloqueante na tela de palpites; o ajuste do prêmio (`premio * cotacao / 100`, que
+  pode ser acima ou abaixo de 100%) ocorre na trigger do banco. Nos compostos a trigger aplica
+  a cotação da Milhar/Centena/Dezena às linhas expandidas, não a da própria composta: o
+  backend devolve esses cotados com `componente` (`M`/`C`/`D`) e o app compara pelo fim do
+  palpite (MC 1234 = milhar 1234 + centena 234) ou por arranjo dos dígitos (MI 5678 cobre a
+  milhar 8765). Detalhe em `utils/palpiteRegras.ts` (`buscarPalpitesCotados`).
 
 ## 2. Fluxo de Processamento
 
@@ -89,7 +103,7 @@ graph TD
    - **Ação:**
      - Limpa os palpites anteriormente gerados para a aposta se for uma alteração/exclusão.
      - Analisa os palpites enviados. Se for um jogo com desmembramento composto ou invertido (como `MI`, `CI`, `MC`, `MCD`, `CD`), a função quebra a string, calcula as permutações ou divide as frações e insere múltiplos registros na tabela `mov_jb_sort_palpite` vinculados ao mesmo `jb_sorteio_id`.
-     - Caso o palpite conste na tabela `cfg_palpite_cotado` com status ativo, aplica o redutor da cotação especial ao prêmio.
+     - Caso o palpite conste na tabela `cfg_palpite_cotado` com status ativo, multiplica o prêmio por `cotacao / 100`. A comparação usa o `modalidade_id` da linha em `mov_jb_sort_palpite`; nos compostos as linhas expandidas levam o id da Milhar/Centena/Dezena.
      - Se o jogo for do tipo `MINST`, executa a simulação automática do sorteio chamando `public.func_sorteio_milhar_instanaea(jb_sorteio_id)` (linha 164).
 
 5. **Apuração do Sorteio e Cálculo do Prêmio (Tabela `mov_sorteio`)**

@@ -203,4 +203,72 @@ describe('PalpitesScreen', () => {
     fireEvent.press(getByText('1234'));
     expect(queryByText('1234')).toBeNull();
   });
+
+  it('exibe aviso para palpite cotado sem bloquear o avanco', () => {
+    setParams({
+      modalidadeId: '2',
+      modalidadeNome: 'Milhar',
+      modalidadeSigla: 'M',
+      digitos: '4',
+      palpitesCotados: JSON.stringify([{ palpite: '1234', cotacao: 50 }]),
+    });
+
+    const { getByTestId, getByText, queryByTestId } = render(<PalpitesScreen />);
+    expect(queryByTestId('aviso-palpite-cotado')).toBeNull();
+
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    expect(getByTestId('aviso-palpite-cotado')).toBeTruthy();
+    expect(getByText(/1234: prêmio pago a 50% do normal/)).toBeTruthy();
+
+    fireEvent.press(getByText('Próximo'));
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ palpites: JSON.stringify(['1234']) }),
+      }),
+    );
+  });
+
+  it('invertida avisa cotado da milhar que a trigger gera por permutação', () => {
+    setParams({
+      modalidadeId: '11',
+      modalidadeNome: 'Milhar Invertida',
+      modalidadeSigla: 'MI',
+      digitos: '10',
+      palpitesCotados: JSON.stringify([
+        { palpite: '4068', cotacao: 60, componente: 'M' },
+        { palpite: '8604', cotacao: 10 },
+      ]),
+    });
+
+    const { getByTestId, getByText, queryByTestId } = render(<PalpitesScreen />);
+    fireEvent.changeText(getByTestId('palpite-input'), '860');
+    // Incompleto: ainda não avisa.
+    expect(queryByTestId('aviso-palpite-cotado')).toBeNull();
+
+    fireEvent.changeText(getByTestId('palpite-input'), '8604');
+    expect(getByText(/8604: milhar 4068 pago a 60% do normal/)).toBeTruthy();
+    // Cotado sem componente (cadastrado na própria MI) é ignorado pela trigger.
+    expect(queryByTestId('aviso-palpite-cotado')).toBeTruthy();
+    expect(getByTestId('aviso-palpite-cotado')).not.toHaveTextContent(/10%/);
+  });
+
+  it('milhar e centena avisa cada componente uma vez', () => {
+    setParams({
+      modalidadeId: '9',
+      modalidadeNome: 'Milhar e Centena',
+      modalidadeSigla: 'MC',
+      digitos: '4',
+      palpitesCotados: JSON.stringify([
+        { palpite: '8765', cotacao: 50, componente: 'M' },
+        { palpite: '765', cotacao: 40, componente: 'C' },
+      ]),
+    });
+
+    const { getByTestId } = render(<PalpitesScreen />);
+    fireEvent.changeText(getByTestId('palpite-input'), '8765');
+    fireEvent.changeText(getByTestId('palpite-input'), '8765');
+    expect(getByTestId('aviso-palpite-cotado')).toHaveTextContent(
+      'Palpite cotado (regra da banca): 8765: prêmio pago a 50% do normal; 8765: centena 765 pago a 40% do normal.',
+    );
+  });
 });

@@ -1,3 +1,5 @@
+import type { PalpiteCotado } from '@/types/aposta';
+
 /**
  * Regras de entrada de palpite por modalidade do Jogo do Bicho (só UX; o servidor é autoritativo).
  *
@@ -24,6 +26,8 @@ export interface RegraPalpite {
   faixa: FaixaParte | null;
   /** Combinação: colocações fixas do jogo (ex.: DG1/5 = 1º ao 5º); o vendedor não escolhe. */
   janela: JanelaColocacao | null;
+  /** Se a modalidade permite repetir grupos/dezenas no mesmo palpite (ex.: GCOMB, 3 linhas). */
+  permiteRepetido: boolean;
 }
 
 export interface ModalidadeRegraInput {
@@ -41,8 +45,15 @@ const MIN_INVERTIDA: Record<string, number> = { MI: 4, CI: 3, MCI: 4 };
 /** Siglas de tamanho fixo que a trigger fatia em `tamanho_max` caracteres. */
 const FIXAS = new Set(['M', 'C', 'D', 'MC', 'MCD', 'CD', 'MB', 'MBP']);
 
-/** Sem fluxo no app: milhar instantânea sorteia na hora; bilhetinho está inativo. */
-const NAO_SUPORTADAS = new Set(['MINST', 'BIL']);
+/**
+ * Sem fluxo no app: milhar instantânea sorteia na hora; bilhetinho está inativo; `PS` sem
+ * sufixo e `DDCOMB` não têm ramo em `func_trg_mv_sorteio_regular` (nunca premiariam) e o
+ * backend recusa no `registrar`.
+ */
+const NAO_SUPORTADAS = new Set(['MINST', 'BIL', 'PS', 'DDCOMB']);
+
+/** Combinações apuradas em um único número sorteado (`qtd_colocacao_premio = 1`): vendedor escolhe colocações. */
+const SEM_JANELA_FIXA = new Set(['GCOMB', 'DD3LI', 'TD3LI']);
 
 const naoSuportada: RegraPalpite = {
   tipo: 'nao_suportada',
@@ -51,6 +62,7 @@ const naoSuportada: RegraPalpite = {
   partes: 1,
   faixa: null,
   janela: null,
+  permiteRepetido: false,
 };
 
 const janelaDaSigla = (sigla: string): JanelaColocacao => {
@@ -78,13 +90,16 @@ export const regraDaModalidade = (modalidade: ModalidadeRegraInput): RegraPalpit
   // Duque/terno: partes de 2 dígitos separadas por "x" (ex.: 05x12 = 5 caracteres, 05x12x24 = 8).
   if ((tamanho + 1) % 3 === 0 && tamanho >= 5) {
     const faixa: FaixaParte = /^(DG|TG|PS|GCOMB)/.test(sigla) ? 'grupo' : 'dezena';
+    const temJanelaFixa = !SEM_JANELA_FIXA.has(sigla) && (modalidade.qtd_colocacao_premio ?? 2) > 1;
+    const permiteRepetido = sigla === 'GCOMB' || /^(DD|TD)3L/.test(sigla);
     return {
       tipo: 'combinacao',
       minDigitos: 2,
       maxDigitos: 2,
       partes: (tamanho + 1) / 3,
       faixa,
-      janela: janelaDaSigla(sigla),
+      janela: temJanelaFixa ? janelaDaSigla(sigla) : null,
+      permiteRepetido,
     };
   }
 
@@ -147,10 +162,63 @@ export const validarPalpite = (palpite: string, regra: RegraPalpite): string | n
       if (partes.some((p) => !parteNaFaixa(p, regra.faixa))) {
         return 'Cada grupo deve ser de 01 a 25.';
       }
-      if (new Set(partes).size !== partes.length) {
+      if (!regra.permiteRepetido && new Set(partes).size !== partes.length) {
         return `O palpite não pode ter ${nome} repetidos.`;
       }
       return null;
     }
   }
+};
+
+/** Dígitos de cada modalidade base usada pela trigger nos jogos compostos. */
+const TAMANHO_COMPONENTE: Record<string, number> = { M: 4, C: 3, D: 2 };
+const NOME_COMPONENTE: Record<string, string> = { M: 'milhar', C: 'centena', D: 'dezena' };
+/** Compostas fatiadas pelo fim do palpite (MC 1234 = milhar 1234 + centena 234). */
+const COMPOSTAS_FIXAS = new Set(['MC', 'MCD', 'CD']);
+/** Invertidas: a trigger gera os arranjos de 4 (milhar) ou 3 (centena) dígitos do palpite. */
+const COMPOSTAS_INVERTIDAS = new Set(['MI', 'CI', 'MCI']);
+
+/** Se os dígitos de `alvo` cabem nos dígitos de `palpite` (cada dígito usado uma vez). */
+const contemDigitos = (palpite: string, alvo: string): boolean => {
+  const disponiveis = new Map<string, number>();
+  for (const d of palpite) disponiveis.set(d, (disponiveis.get(d) ?? 0) + 1);
+  for (const d of alvo) {
+    const n = disponiveis.get(d) ?? 0;
+    if (n === 0) return false;
+    disponiveis.set(d, n - 1);
+  }
+  return true;
+};
+
+/**
+ * Cotações (`cfg_palpite_cotado`) que a trigger aplicaria ao palpite (só aviso). Nos jogos
+ * compostos compara com a parte expandida: fim do palpite (MC/MCD/CD) ou arranjo dos dígitos
+ * (MI/CI/MCI). Cotado sem `componente` (backend antigo) só casa em modalidade simples.
+ */
+export const buscarPalpitesCotados = (
+  palpite: string,
+  cotados: PalpiteCotado[],
+  sigla: string,
+): PalpiteCotado[] => {
+  const limpo = palpite.trim();
+  if (!limpo) return [];
+  const modalidade = sigla.trim().toUpperCase();
+  const composta = COMPOSTAS_FIXAS.has(modalidade) || COMPOSTAS_INVERTIDAS.has(modalidade);
+
+  return cotados.filter((c) => {
+    const alvo = c.palpite.trim();
+    if (!composta) return alvo === limpo;
+
+    const tamanho = TAMANHO_COMPONENTE[(c.componente ?? '').trim().toUpperCase()];
+    if (!tamanho || alvo.length !== tamanho) return false;
+    return COMPOSTAS_FIXAS.has(modalidade) ? limpo.slice(-tamanho) === alvo : contemDigitos(limpo, alvo);
+  });
+};
+
+/** Texto do aviso: "8765: prêmio pago a 50% do normal" ou "5678: milhar 8765 pago a 50% do normal". */
+export const descreverPalpiteCotado = (palpite: string, cotado: PalpiteCotado): string => {
+  const nome = NOME_COMPONENTE[(cotado.componente ?? '').trim().toUpperCase()];
+  const alvo = cotado.palpite.trim();
+  const parte = nome && alvo !== palpite.trim() ? `${nome} ${alvo} pago` : 'prêmio pago';
+  return `${palpite.trim()}: ${parte} a ${cotado.cotacao}% do normal`;
 };

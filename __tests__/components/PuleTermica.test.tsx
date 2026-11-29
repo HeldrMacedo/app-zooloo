@@ -46,6 +46,33 @@ describe('PuleTermica', () => {
     expect(getByText('000001 PT 10:40 18/11/2026')).toBeTruthy();
   });
 
+  it('mostra modalidade_sigla e palpites de combinadas devolvidos pelo backend', () => {
+    const combinada = {
+      ...data,
+      sorteios: [
+        {
+          jb_sorteio_id: 3,
+          sorteio_id: 11,
+          sorteio_numero: 5,
+          data_sorteio: '2026-11-19',
+          extracao_descricao: 'PT 14:00',
+          modalidade_id: 1,
+          modalidade_apresentacao: 'Milhar e Centena',
+          modalidade_sigla: 'MC',
+          palpites: ['6688', '8866'],
+          colocao_inicial: 1,
+          colocao_final: 5,
+          valor_palpites: 0.1,
+          total_sorteio: 2,
+        },
+      ],
+    } as any;
+    const { getByText } = render(<PuleTermica data={combinada} onFechar={jest.fn()} />);
+    expect(getByText('MILHAR E CENTENA')).toBeTruthy();
+    expect(getByText('MC 1 ao 5')).toBeTruthy();
+    expect(getByText(/6688, 8866/)).toBeTruthy();
+  });
+
   it('fechar chama onFechar', () => {
     const onFechar = jest.fn();
     const { getByText } = render(<PuleTermica data={data} onFechar={onFechar} />);
