@@ -29,8 +29,12 @@ export function acrescentarSemRepetir<T extends { jb_id: number }>(atual: T[], n
   return [...atual, ...novos.filter((b) => !vistos.has(b.jb_id))];
 }
 
+/** 1234.5 -> "R$ 1.234,50"; -5 -> "-R$ 5,00". Só formata: o valor vem pronto do backend. */
 export function formatarMoeda(valor: number): string {
-  return `R$ ${valor.toFixed(2).replace('.', ',')}`;
+  const [inteiro, centavos] = Math.abs(valor).toFixed(2).split('.');
+  const milhares = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const negativo = valor < 0 && `${inteiro}${centavos}` !== '000';
+  return `${negativo ? '-' : ''}R$ ${milhares},${centavos}`;
 }
 
 /** "2026-11-29 10:05:33" -> "29/11/2026 10:05". Formato desconhecido volta como veio. */

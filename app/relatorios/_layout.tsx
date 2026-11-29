@@ -12,7 +12,7 @@ export default function RelatoriosLayout() {
       }}
     >
       <Stack.Screen name="caixa" options={{ title: 'Caixa' }} />
-      <Stack.Screen name="movimento" options={{ title: 'Movimento do dia' }} />
+      <Stack.Screen name="movimento" options={{ title: 'Movimento' }} />
       <Stack.Screen name="comissao" options={{ title: 'Comissão' }} />
       <Stack.Screen name="fechamento" options={{ title: 'Fechamento do dia' }} />
     </Stack>

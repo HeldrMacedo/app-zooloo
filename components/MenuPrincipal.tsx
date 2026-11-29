@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { MENU_SECOES, ordenarSecoes, type MenuSecao } from '@/constants/menu-itens';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -17,6 +18,7 @@ type Props = {
 
 export function MenuPrincipal({ visivel, onFechar, secoes = MENU_SECOES }: Props) {
   const insets = useSafeAreaInsets();
+  const escuro = useColorScheme() === 'dark';
   const ordenadas = useMemo(() => ordenarSecoes(secoes), [secoes]);
 
   return (
@@ -24,12 +26,23 @@ export function MenuPrincipal({ visivel, onFechar, secoes = MENU_SECOES }: Props
       <Pressable style={styles.fundo} onPress={onFechar} />
       <View
         testID="menu-folha"
-        style={[styles.folha, { paddingBottom: insets.bottom + MARGEM_INFERIOR }]}
+        style={[
+          styles.folha,
+          escuro && styles.folhaEscura,
+          { paddingBottom: insets.bottom + MARGEM_INFERIOR },
+        ]}
       >
-        <View style={styles.cabecalho}>
-          <Text style={styles.titulo}>Menu</Text>
-          <Pressable onPress={onFechar} accessibilityLabel="Fechar menu" hitSlop={12}>
-            <Ionicons name="close" size={24} color={colors.gray[600]} />
+        <View style={[styles.cabecalho, escuro && styles.cabecalhoEscuro]}>
+          <Text style={[styles.titulo, escuro && styles.textoEscuro]} accessibilityRole="header">
+            Menu
+          </Text>
+          <Pressable
+            onPress={onFechar}
+            accessibilityLabel="Fechar menu"
+            accessibilityRole="button"
+            hitSlop={12}
+          >
+            <Ionicons name="close" size={24} color={escuro ? colors.gray[300] : colors.gray[600]} />
           </Pressable>
         </View>
         <ScrollView>
@@ -44,6 +57,9 @@ export function MenuPrincipal({ visivel, onFechar, secoes = MENU_SECOES }: Props
                     key={item.id}
                     testID={`menu-item-${item.id}`}
                     disabled={!habilitado}
+                    accessibilityRole="button"
+                    accessibilityLabel={habilitado ? item.titulo : `${item.titulo}, em breve`}
+                    accessibilityState={{ disabled: !habilitado }}
                     onPress={() => {
                       if (!rota) return;
                       onFechar();
@@ -51,12 +67,12 @@ export function MenuPrincipal({ visivel, onFechar, secoes = MENU_SECOES }: Props
                     }}
                     style={({ pressed }) => [
                       styles.item,
-                      pressed && styles.itemPressionado,
+                      pressed && (escuro ? styles.itemPressionadoEscuro : styles.itemPressionado),
                       !habilitado && styles.itemDesabilitado,
                     ]}
                   >
                     <Ionicons name={item.icone} size={22} color={colors.blue[600]} />
-                    <Text style={styles.itemTexto}>{item.titulo}</Text>
+                    <Text style={[styles.itemTexto, escuro && styles.textoEscuro]}>{item.titulo}</Text>
                     {!habilitado && <Text style={styles.emBreve}>Em breve</Text>}
                   </Pressable>
                 );
@@ -85,6 +101,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.gray[200],
   },
+  folhaEscura: { backgroundColor: colors.gray[900] },
+  cabecalhoEscuro: { borderBottomColor: colors.gray[700] },
+  textoEscuro: { color: colors.gray[100] },
+  itemPressionadoEscuro: { backgroundColor: colors.gray[800] },
   titulo: { fontSize: 18, fontWeight: '600', color: colors.gray[900] },
   secao: { paddingTop: 12 },
   secaoTitulo: {

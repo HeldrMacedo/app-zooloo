@@ -17,8 +17,10 @@ const resumo: ResumoCaixaResponse = {
   total_comissao: 30.5,
   total_premios_pagos: 50,
   saldo_liquido: 130,
-  por_extracao: [{ extracao_descricao: 'PTM', qtde_bilhetes: 4, total_vendido: 80 }],
-  por_modalidade: [{ modalidade: 'Milhar Brinde', sigla: 'MB', qtde_bilhetes: 3, total_vendido: 60 }],
+  por_extracao: [{ extracao_id: 7, extracao_descricao: 'PTM', qtde_bilhetes: 4, total_vendido: 80 }],
+  por_modalidade: [
+    { modalidade_id: 3, modalidade: 'Milhar Brinde', sigla: 'MB', qtde_bilhetes: 3, total_vendido: 60 },
+  ],
 };
 
 describe('linhaValor', () => {
@@ -74,12 +76,33 @@ describe('gerarLinhasRelatorio', () => {
     expect(texto).toContain('R$ 30,50');
   });
 
-  it('nenhuma linha passa da largura do cupom', () => {
-    for (const tipo of ['caixa', 'movimento', 'comissao'] as const) {
-      for (const l of gerarLinhasRelatorio(tipo, resumo)) {
-        expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM);
+  it('nenhuma linha passa da largura do cupom, nem com nome de operador longo', () => {
+    const nomeLongo = { ...resumo, vendedor_nome: 'Maria '.repeat(20) };
+    for (const r of [resumo, nomeLongo]) {
+      for (const tipo of ['caixa', 'movimento', 'comissao', 'fechamento'] as const) {
+        for (const l of gerarLinhasRelatorio(tipo, r, { fechadoEm: '2026-11-29 18:05:33', reimpressaoEm: '2026-11-30 08:00:00' })) {
+          expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM);
+        }
       }
     }
+  });
+
+  it('título do movimento não diz "do dia" (o período pode ser 7 ou 30 dias)', () => {
+    const linhas = gerarLinhasRelatorio('movimento', { ...resumo, data_inicio: '2026-11-01' });
+    expect(linhas[0]).toBe('ZOOLOO - MOVIMENTO');
+    expect(linhas.join('\n')).toContain('Período: 01/11/2026 a 29/11/2026');
+  });
+
+  it('reimpressão do fechamento marca 2ª via e a hora da reimpressão', () => {
+    const linhas = gerarLinhasRelatorio('fechamento', resumo, {
+      fechadoEm: '2026-11-29 18:05:33',
+      reimpressaoEm: '2026-11-29 19:10:00',
+    });
+    expect(linhas[1]).toBe('*** 2ª VIA ***');
+    expect(linhas).toContain('Reimpresso em: 29/11/2026 19:10');
+    expect(gerarLinhasRelatorio('fechamento', resumo, { fechadoEm: '2026-11-29 18:05:33' })).not.toContain(
+      '*** 2ª VIA ***',
+    );
   });
 
   it('fechamento imprime o saldo do dia e o instante do fechamento', () => {

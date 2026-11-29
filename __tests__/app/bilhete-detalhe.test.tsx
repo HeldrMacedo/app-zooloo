@@ -104,7 +104,7 @@ describe('BilheteDetalheScreen', () => {
       detalhe({ sorteios: [{ ...base, sorteado: 'S', sorteado_valor: 1500 }] }),
     );
     const { findByText } = render(<BilheteDetalheScreen />);
-    expect(await findByText('PREMIADO: R$ 1500,00')).toBeTruthy();
+    expect(await findByText('PREMIADO: R$ 1.500,00')).toBeTruthy();
   });
 
   it('item não sorteado não mostra prêmio', async () => {

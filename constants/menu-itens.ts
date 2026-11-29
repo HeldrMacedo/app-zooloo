@@ -31,7 +31,7 @@ export const MENU_SECOES: MenuSecao[] = [
       },
       {
         id: 'movimento-dia',
-        titulo: 'Movimento do dia',
+        titulo: 'Movimento',
         icone: 'calendar-outline',
         rota: '/relatorios/movimento',
       },

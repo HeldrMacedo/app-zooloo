@@ -98,19 +98,78 @@ describe('FechamentoScreen', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('impressora')),
     );
+    RelatorioService.situacaoFechamento.mockResolvedValue({ ...fechado, ja_fechado: true, resumo });
     fireEvent.press(await findByText('Imprimir comprovante'));
     await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(2));
+    expect(RelatorioService.fecharDia).toHaveBeenCalledTimes(1);
   });
 
-  it('dia já fechado: sem botão de fechar; imprimir busca o resumo (fechar é idempotente)', async () => {
-    RelatorioService.situacaoFechamento.mockResolvedValue(fechado);
+  it('fechar envia o dia mostrado na tela', async () => {
+    const { findByText } = render(<FechamentoScreen />);
+    fireEvent.press(await findByText('Fechar dia'));
+    confirmar('Fechar dia');
+    await waitFor(() => expect(RelatorioService.fecharDia).toHaveBeenCalledWith('2026-11-29'));
+  });
+
+  it('dia já fechado: reimprimir só lê a situação (nunca chama fechar) e marca 2ª via', async () => {
+    RelatorioService.situacaoFechamento.mockResolvedValue({ ...fechado, ja_fechado: true, resumo });
     const { findByText, queryByText } = render(<FechamentoScreen />);
     await findByText('Dia 29/11/2026 fechado às 18:05');
     expect(queryByText('Fechar dia')).toBeNull();
 
     fireEvent.press(await findByText('Imprimir comprovante'));
     await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
-    expect(RelatorioService.fecharDia).toHaveBeenCalledTimes(1);
+    expect(RelatorioService.fecharDia).not.toHaveBeenCalled();
+    const texto = PrinterService.printReceipt.mock.calls[0][0].join('\n');
+    expect(texto).toContain('*** 2ª VIA ***');
+    expect(texto).toContain('Reimpresso em:');
+    expect(texto).toContain('Fechado em: 29/11/2026 18:05');
+  });
+
+  it('tela aberta desde ontem: reimprimir não fecha o dia novo e avisa que o dia mudou', async () => {
+    RelatorioService.situacaoFechamento.mockResolvedValueOnce({ ...fechado, data: '2026-11-28', resumo });
+    const { findByText } = render(<FechamentoScreen />);
+    await findByText('Dia 28/11/2026 fechado às 18:05');
+
+    RelatorioService.situacaoFechamento.mockResolvedValueOnce(aberto);
+    fireEvent.press(await findByText('Imprimir comprovante'));
+
+    await findByText('Dia 29/11/2026 aberto');
+    expect(Alert.alert).toHaveBeenCalledWith('Fechamento do dia', expect.stringContaining('O dia mudou'));
+    expect(RelatorioService.fecharDia).not.toHaveBeenCalled();
+    expect(PrinterService.printReceipt).not.toHaveBeenCalled();
+  });
+
+  it('dia fechado por outro aparelho: avisa e imprime como 2ª via', async () => {
+    RelatorioService.fecharDia.mockResolvedValueOnce({ ...fechado, ja_fechado: true, resumo });
+    const { findByText } = render(<FechamentoScreen />);
+    fireEvent.press(await findByText('Fechar dia'));
+    confirmar('Fechar dia');
+    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    expect(Alert.alert).toHaveBeenCalledWith('Fechamento do dia', expect.stringContaining('outro aparelho'));
+    expect(PrinterService.printReceipt.mock.calls[0][0].join('\n')).toContain('*** 2ª VIA ***');
+  });
+
+  it('resposta sem resumo avisa em vez de não imprimir em silêncio', async () => {
+    RelatorioService.fecharDia.mockResolvedValueOnce(fechado);
+    const { findByText } = render(<FechamentoScreen />);
+    fireEvent.press(await findByText('Fechar dia'));
+    confirmar('Fechar dia');
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('resumo')),
+    );
+    expect(PrinterService.printReceipt).not.toHaveBeenCalled();
+  });
+
+  it('dois toques rápidos em reimprimir imprimem uma vez só', async () => {
+    RelatorioService.situacaoFechamento.mockResolvedValue({ ...fechado, ja_fechado: true, resumo });
+    const { findByText, getByText } = render(<FechamentoScreen />);
+    await findByText('Imprimir comprovante');
+    fireEvent.press(getByText('Imprimir comprovante'));
+    fireEvent.press(getByText('Imprimir comprovante'));
+    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    // 1 na montagem + 1 da reimpressão
+    expect(RelatorioService.situacaoFechamento).toHaveBeenCalledTimes(2);
   });
 
   it('erro ao consultar mostra mensagem e "Tentar novamente"', async () => {
@@ -121,7 +180,7 @@ describe('FechamentoScreen', () => {
     await findByText('Dia 29/11/2026 aberto');
   });
 
-  it('erro ao fechar mostra o motivo do backend e mantém o dia aberto', async () => {
+  it('erro ao fechar mostra o motivo do backend e relê a situação real', async () => {
     RelatorioService.fecharDia.mockRejectedValueOnce(new Error('Vendedor não encontrado'));
     const { findByText } = render(<FechamentoScreen />);
     fireEvent.press(await findByText('Fechar dia'));
@@ -129,6 +188,16 @@ describe('FechamentoScreen', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenLastCalledWith('Fechamento do dia', 'Vendedor não encontrado'),
     );
+    await waitFor(() => expect(RelatorioService.situacaoFechamento).toHaveBeenCalledTimes(2));
     expect(await findByText('Fechar dia')).toBeTruthy();
+  });
+
+  it('erro depois de gravar o fechamento: a releitura mostra o dia fechado', async () => {
+    RelatorioService.fecharDia.mockRejectedValueOnce(new Error('Erro interno'));
+    const { findByText } = render(<FechamentoScreen />);
+    fireEvent.press(await findByText('Fechar dia'));
+    RelatorioService.situacaoFechamento.mockResolvedValue({ ...fechado, ja_fechado: true, resumo });
+    confirmar('Fechar dia');
+    await findByText('Dia 29/11/2026 fechado às 18:05');
   });
 });

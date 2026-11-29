@@ -3,7 +3,7 @@ import { Screen } from '@/components/ui/screen';
 import { PrinterService } from '@/services/PrinterService';
 import { RelatorioService } from '@/services/relatorioService';
 import type { ResumoCaixaResponse } from '@/types/relatorio';
-import { formatarMoeda, intervaloDoPeriodo, type PeriodoBilhetes } from '@/utils/bilheteHelpers';
+import { formatarMoeda, type PeriodoBilhetes } from '@/utils/bilheteHelpers';
 import { gerarLinhasRelatorio, rotuloPeriodo, type TipoRelatorio } from '@/utils/relatorioHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -37,13 +37,15 @@ export function RelatorioBase({ tipo, children }: Props) {
   const [imprimindo, setImprimindo] = useState(false);
   // Descarta respostas de um período já superado.
   const requisicao = useRef(0);
+  // Trava síncrona: dois toques antes do re-render não imprimem duas vezes.
+  const imprimindoRef = useRef(false);
 
   const carregar = useCallback(async () => {
     const id = ++requisicao.current;
     setLoading(true);
     setError(null);
     try {
-      const r = await RelatorioService.resumo(intervaloDoPeriodo(periodo));
+      const r = await RelatorioService.resumo(periodo);
       if (id === requisicao.current) setResumo(r);
     } catch (e) {
       if (id === requisicao.current) {
@@ -60,7 +62,8 @@ export function RelatorioBase({ tipo, children }: Props) {
   }, [carregar]);
 
   const imprimir = async () => {
-    if (!resumo || imprimindo) return;
+    if (!resumo || imprimindoRef.current) return;
+    imprimindoRef.current = true;
     setImprimindo(true);
     try {
       const ok = await PrinterService.printReceipt(gerarLinhasRelatorio(tipo, resumo));
@@ -68,6 +71,7 @@ export function RelatorioBase({ tipo, children }: Props) {
         Alert.alert('Impressão', 'Não foi possível imprimir. Verifique a impressora em Ajustes.');
       }
     } finally {
+      imprimindoRef.current = false;
       setImprimindo(false);
     }
   };
@@ -80,6 +84,8 @@ export function RelatorioBase({ tipo, children }: Props) {
             key={p.valor}
             style={[styles.chip, periodo === p.valor && styles.chipAtivo]}
             onPress={() => setPeriodo(p.valor)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: periodo === p.valor }}
           >
             <Text style={[styles.chipText, periodo === p.valor && styles.chipTextAtivo]}>{p.rotulo}</Text>
           </TouchableOpacity>
@@ -94,7 +100,12 @@ export function RelatorioBase({ tipo, children }: Props) {
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retry} onPress={carregar} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.retry}
+            onPress={carregar}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
             <Text style={styles.retryText}>Tentar novamente</Text>
           </TouchableOpacity>
         </View>
@@ -109,6 +120,8 @@ export function RelatorioBase({ tipo, children }: Props) {
             onPress={imprimir}
             disabled={imprimindo}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: imprimindo, busy: imprimindo }}
           >
             {imprimindo ? (
               <ActivityIndicator color={colors.white} />

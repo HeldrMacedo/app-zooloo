@@ -7,7 +7,6 @@ import MovimentoScreen from '../../app/relatorios/movimento';
 import ComissaoScreen from '../../app/relatorios/comissao';
 import { RelatorioService } from '@/services/relatorioService';
 import { PrinterService } from '@/services/PrinterService';
-import { intervaloDoPeriodo } from '@/utils/bilheteHelpers';
 
 jest.mock('@/services/relatorioService', () => ({
   RelatorioService: { resumo: jest.fn() },
@@ -37,8 +36,14 @@ const resumo = (over = {}) => ({
   total_comissao: 30.5,
   total_premios_pagos: 50,
   saldo_liquido: 130,
-  por_extracao: [{ extracao_descricao: 'PTM', qtde_bilhetes: 4, total_vendido: 80 }],
-  por_modalidade: [{ modalidade: 'Milhar Brinde', sigla: 'MB', qtde_bilhetes: 3, total_vendido: 60 }],
+  por_extracao: [
+    { extracao_id: 7, extracao_descricao: 'PTM', qtde_bilhetes: 4, total_vendido: 80 },
+    // Mesma descrição, outra extração: a chave da lista é o id.
+    { extracao_id: 8, extracao_descricao: 'PTM', qtde_bilhetes: 1, total_vendido: 5 },
+  ],
+  por_modalidade: [
+    { modalidade_id: 3, modalidade: 'Milhar Brinde', sigla: 'MB', qtde_bilhetes: 3, total_vendido: 60 },
+  ],
   ...over,
 });
 
@@ -53,7 +58,7 @@ describe('relatórios do vendedor', () => {
   it('caixa abre em "Hoje" e mostra os valores do backend', async () => {
     const { findByText, getByText } = render(<CaixaScreen />);
     await findByText('R$ 130,00');
-    expect(RelatorioService.resumo).toHaveBeenCalledWith(intervaloDoPeriodo('hoje'));
+    expect(RelatorioService.resumo).toHaveBeenCalledWith('hoje');
     expect(getByText('R$ 200,00')).toBeTruthy();
     expect(getByText('R$ 50,00')).toBeTruthy();
     expect(getByText('R$ 30,50')).toBeTruthy();
@@ -64,7 +69,7 @@ describe('relatórios do vendedor', () => {
     await findByText('R$ 130,00');
     fireEvent.press(getByText('7 dias'));
     await waitFor(() =>
-      expect(RelatorioService.resumo).toHaveBeenLastCalledWith(intervaloDoPeriodo('7dias')),
+      expect(RelatorioService.resumo).toHaveBeenLastCalledWith('7dias'),
     );
   });
 
@@ -100,12 +105,34 @@ describe('relatórios do vendedor', () => {
     );
   });
 
-  it('movimento do dia lista extrações e modalidades', async () => {
+  it('movimento lista extrações e modalidades com quantidade e sigla, como na impressão', async () => {
     const { findByText, getByText } = render(<MovimentoScreen />);
-    await findByText('PTM');
+    await findByText('PTM (4)');
+    expect(getByText('PTM (1)')).toBeTruthy();
     expect(getByText('R$ 80,00')).toBeTruthy();
-    expect(getByText('Milhar Brinde')).toBeTruthy();
+    expect(getByText('MB Milhar Brinde (3)')).toBeTruthy();
     expect(getByText('R$ 60,00')).toBeTruthy();
+  });
+
+  it('chips de período expõem papel de botão e o selecionado', async () => {
+    const { findByText, getByText } = render(<CaixaScreen />);
+    await findByText('R$ 130,00');
+    const hoje = getByText('Hoje').parent;
+    // TouchableOpacity -> View acessível com o estado
+    const acessivel = (n) => (n.props.accessibilityRole ? n : acessivel(n.parent));
+    expect(acessivel(hoje).props.accessibilityRole).toBe('button');
+    expect(acessivel(hoje).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('dois toques rápidos em Imprimir imprimem uma vez só', async () => {
+    let soltar;
+    PrinterService.printReceipt.mockImplementationOnce(() => new Promise((r) => (soltar = r)));
+    const { findByText, getByText } = render(<CaixaScreen />);
+    await findByText('R$ 130,00');
+    fireEvent.press(getByText('Imprimir'));
+    fireEvent.press(getByText('Imprimir'));
+    soltar(true);
+    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
   });
 
   it('comissão mostra total e aviso quando não habilitada', async () => {

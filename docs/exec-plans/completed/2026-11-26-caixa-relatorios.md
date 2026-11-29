@@ -68,3 +68,10 @@ O app não tem nenhum relatório.
 - 2026-11-29: subtarefa 7 — backend `FechamentoDiaRestService::situacao/fechar` + tabela `mov_fechamento_dia` (migration `2026-11-29_fechamento_dia.sql`); `registrar` recusa venda com o dia fechado ("Dia fechado. Novas vendas só a partir do próximo dia."). App: `app/relatorios/fechamento.tsx` (confirma, fecha, imprime comprovante; "Imprimir comprovante" refaz via `fechar` idempotente). Decisões: trava por data (abre sozinha no dia seguinte, sem reabrir pela API — o legado reabria por nova autenticação); só bloqueia venda, não cancelamento (ver `tech-debt` do backend).
 - 2026-11-29: menu em ordem alfabética (pt-BR) e com folga da barra de navegação (`useSafeAreaInsets`). `npm run check` verde (368 testes).
 - Falta (fora do código): validar na maquineta o layout impresso, o menu com a barra de navegação e o fechamento ponta a ponta. Publicar o backend **antes** do app.
+- 2026-11-29: correções da revisão de código (plano do backend
+  `../zooloo/docs/exec-plans/completed/2026-11-29-revisao-caixa-relatorios.md`). App: reimpressão do
+  fechamento só lê `situacao` (não chama `fechar`, que fecharia o dia seguinte com a tela aberta desde
+  ontem) e marca 2ª via; `fechar` envia o dia da tela; período por `dias` (data do servidor);
+  trava síncrona contra toque duplo; releitura após erro; aviso de dia fechado em modalidades;
+  movimento com quantidade/sigla e chave por id; título "Movimento"; separador de milhar em
+  `formatarMoeda`; acessibilidade e modo escuro no menu. Publicar: migrations → backend → app.

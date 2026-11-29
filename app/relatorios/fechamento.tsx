@@ -14,12 +14,21 @@ const mensagemErro = (e: unknown, padrao: string) => (e instanceof Error ? e.mes
 /** "2026-11-29 18:05:33" -> "18:05". */
 const horaDe = (valor: string | null) => /\d{2}:\d{2}/.exec(valor ?? '')?.[0] ?? '';
 
+/** Agora no relógio do aparelho, "AAAA-MM-DD HH:MM:SS" (só para a linha "Reimpresso em"). */
+const agoraLocal = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
+
 export default function FechamentoScreen() {
   const [situacao, setSituacao] = useState<FechamentoDiaResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const requisicao = useRef(0);
+  // Trava síncrona: dois toques antes do re-render não fecham/imprimem duas vezes.
+  const ocupadoRef = useRef(false);
 
   const carregar = useCallback(async () => {
     const id = ++requisicao.current;
@@ -39,38 +48,77 @@ export default function FechamentoScreen() {
     carregar();
   }, [carregar]);
 
-  const imprimir = async (f: FechamentoDiaResponse) => {
-    if (!f.resumo) return;
+  const comTrava = async (acao: () => Promise<void>) => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
+    setOcupado(true);
+    try {
+      await acao();
+    } finally {
+      ocupadoRef.current = false;
+      setOcupado(false);
+    }
+  };
+
+  const imprimir = async (f: FechamentoDiaResponse, reimpressao: boolean) => {
+    if (!f.resumo) {
+      Alert.alert('Impressão', 'O servidor não devolveu o resumo do fechamento. Tente reimprimir.');
+      return;
+    }
     const ok = await PrinterService.printReceipt(
-      gerarLinhasRelatorio('fechamento', f.resumo, { fechadoEm: f.fechado_em }),
+      gerarLinhasRelatorio('fechamento', f.resumo, {
+        fechadoEm: f.fechado_em,
+        reimpressaoEm: reimpressao ? agoraLocal() : undefined,
+      }),
     );
     if (!ok) {
       Alert.alert('Impressão', 'Não foi possível imprimir. Verifique a impressora em Ajustes.');
     }
   };
 
-  // `fechar` é idempotente: serve tanto para fechar quanto para buscar o resumo de um dia já fechado.
-  const executar = async () => {
-    if (ocupado) return;
-    setOcupado(true);
-    try {
-      const f = await RelatorioService.fecharDia();
-      setSituacao(f);
-      await imprimir(f);
-    } catch (e) {
-      Alert.alert('Fechamento do dia', mensagemErro(e, 'Não foi possível fechar o dia.'));
-    } finally {
-      setOcupado(false);
-    }
-  };
+  // Fecha o dia que o usuário viu na tela; se o servidor já virou o dia, ele recusa sem fechar.
+  const fechar = (dia: string) =>
+    comTrava(async () => {
+      try {
+        const f = await RelatorioService.fecharDia(dia);
+        setSituacao(f);
+        if (f.ja_fechado) {
+          Alert.alert('Fechamento do dia', 'O dia já estava fechado (por outro aparelho). Imprimindo o comprovante.');
+        }
+        await imprimir(f, f.ja_fechado);
+      } catch (e) {
+        Alert.alert('Fechamento do dia', mensagemErro(e, 'Não foi possível fechar o dia.'));
+        // O fechamento pode ter sido gravado antes do erro: relê a situação real.
+        carregar();
+      }
+    });
 
-  const confirmarFechamento = () =>
+  // Reimpressão só lê (`situacao`); nunca chama `fechar`, que fecharia o dia seguinte.
+  const reimprimir = (dia: string) =>
+    comTrava(async () => {
+      try {
+        const s = await RelatorioService.situacaoFechamento();
+        setSituacao(s);
+        if (!s.fechado || s.data !== dia) {
+          Alert.alert(
+            'Fechamento do dia',
+            `O dia mudou: agora é ${formatarDataBR(s.data)}. Confira a situação antes de continuar.`,
+          );
+          return;
+        }
+        await imprimir(s, true);
+      } catch (e) {
+        Alert.alert('Fechamento do dia', mensagemErro(e, 'Não foi possível buscar o comprovante.'));
+      }
+    });
+
+  const confirmarFechamento = (dia: string) =>
     Alert.alert(
       'Fechar o dia?',
-      'Depois de fechar, você não poderá registrar novas vendas até amanhã.',
+      `Depois de fechar ${formatarDataBR(dia)}, você não poderá registrar novas vendas até amanhã.`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        { text: 'Fechar dia', style: 'destructive', onPress: executar },
+        { text: 'Fechar dia', style: 'destructive', onPress: () => fechar(dia) },
       ],
     );
 
@@ -84,7 +132,12 @@ export default function FechamentoScreen() {
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
           <Text style={styles.texto}>{error}</Text>
-          <TouchableOpacity style={styles.botao} onPress={carregar} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.botao}
+            onPress={carregar}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
             <Text style={styles.botaoTexto}>Tentar novamente</Text>
           </TouchableOpacity>
         </View>
@@ -108,9 +161,13 @@ export default function FechamentoScreen() {
 
           <TouchableOpacity
             style={[styles.botao, ocupado && styles.desabilitado]}
-            onPress={situacao.fechado ? executar : confirmarFechamento}
+            onPress={() =>
+              situacao.fechado ? reimprimir(situacao.data) : confirmarFechamento(situacao.data)
+            }
             disabled={ocupado}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: ocupado, busy: ocupado }}
           >
             {ocupado ? (
               <ActivityIndicator color={colors.white} />

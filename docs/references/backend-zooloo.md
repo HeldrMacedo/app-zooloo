@@ -67,20 +67,31 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
 
 ## Relatórios do vendedor (`CaixaRestService::resumo`)
 
-Usado por Caixa, Movimento do dia e Comissão (`services/relatorioService.ts`, tipos em
-`types/relatorio.ts`). Envia `data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias); o backend
-escopa pelo vendedor do token. Devolve totais já calculados (`total_vendido`, `total_cancelado`,
-`total_liquido`, `total_comissao`, `total_premios_pagos`, `saldo_liquido`), `exibe_comissao`
-(`S`/`N`), `por_extracao[]` e `por_modalidade[]`. Contrato completo no backend:
-`docs/references/api-contract.md` (`CaixaRestService::resumo`).
+Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
+`types/relatorio.ts`). O app **não manda datas do aparelho**: "Hoje" vai sem parâmetro e
+"7 dias"/"30 dias" vão como `dias: 7|30`; o backend resolve o período com a data dele e devolve
+`data_inicio`/`data_fim` (é o que a tela e o cupom mostram). O backend também aceita
+`data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias) e escopa pelo vendedor do token.
+Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
+`total_comissao`, `total_premios_pagos`, `saldo_liquido` — o saldo **não** desconta a comissão),
+`exibe_comissao` (`S`/`N`), `por_extracao[]` (com `extracao_id`) e `por_modalidade[]` (com
+`modalidade_id`). Contrato completo no backend: `docs/references/api-contract.md`.
 
 ## Fechamento do dia (`FechamentoDiaRestService`)
 
-`situacao` (hoje: `data`, `fechado`, `fechado_em`) e `fechar` (idempotente; devolve também `resumo`
-do dia, mesmo formato de `CaixaRestService::resumo`). Usado em `app/relatorios/fechamento.tsx`
-(`RelatorioService.situacaoFechamento` / `fecharDia`, tipo `FechamentoDiaResponse`). Com o dia
-fechado, `BilheteRestService::registrar` falha com `Dia fechado. Novas vendas só a partir do
-próximo dia.` Contrato no backend: `docs/references/api-contract.md`.
+- `situacao` — só leitura: `data`, `fechado`, `fechado_em`, `ja_fechado`; com o dia fechado traz
+  `resumo` = **retrato gravado no fechamento**. A reimpressão do comprovante usa só isto (nunca
+  `fechar`, que fecharia o dia seguinte se a tela ficou aberta desde ontem) e imprime `*** 2ª VIA ***`
+  + "Reimpresso em".
+- `fechar` — envia `data` (o dia mostrado na tela); se o servidor já estiver em outro dia, responde
+  422 `O dia mudou...` sem fechar. Idempotente: `ja_fechado: true` quando outro aparelho já fechou
+  (o app avisa e imprime como 2ª via). Sempre devolve `resumo`.
+
+Usado em `app/relatorios/fechamento.tsx` (`RelatorioService.situacaoFechamento` / `fecharDia`, tipo
+`FechamentoDiaResponse`) e no aviso de `app/aposta/modalidades.tsx`. Com o dia fechado,
+`BilheteRestService::registrar` falha com 422 `Dia fechado. Novas vendas só a partir do próximo
+dia.` — erros `BusinessException` chegam com a mensagem mesmo em produção (`debug='0'`); as demais
+validações do backend ainda chegam como `Erro interno`. Contrato: `docs/references/api-contract.md`.
 
 ## Disponível no backend, ainda não usado pelo app
 

@@ -27,11 +27,11 @@ describe('MenuPrincipal', () => {
     expect(queryByText('Relatórios')).toBeNull();
   });
 
-  it('lista a seção Relatórios com Caixa, Movimento do dia, Comissão e Fechamento do dia', () => {
+  it('lista a seção Relatórios com Caixa, Movimento, Comissão e Fechamento do dia', () => {
     const { getByText } = render(<MenuPrincipal visivel onFechar={jest.fn()} />);
     expect(getByText('Relatórios')).toBeTruthy();
     expect(getByText('Caixa')).toBeTruthy();
-    expect(getByText('Movimento do dia')).toBeTruthy();
+    expect(getByText('Movimento')).toBeTruthy();
     expect(getByText('Comissão')).toBeTruthy();
   });
 
@@ -49,7 +49,7 @@ describe('MenuPrincipal', () => {
     const onFechar = jest.fn();
     const { getByText } = render(<MenuPrincipal visivel onFechar={onFechar} />);
     fireEvent.press(getByText('Caixa'));
-    fireEvent.press(getByText('Movimento do dia'));
+    fireEvent.press(getByText('Movimento'));
     fireEvent.press(getByText('Comissão'));
     fireEvent.press(getByText('Fechamento do dia'));
     expect(router.push).toHaveBeenNthCalledWith(1, '/relatorios/caixa');

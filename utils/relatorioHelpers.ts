@@ -1,6 +1,6 @@
 import type { ResumoCaixaResponse } from '@/types/relatorio';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { COLUNAS_CUPOM, DIVISOR } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, DIVISOR, MARCA_SEGUNDA_VIA } from '@/utils/comprovante';
 import { formatarDataBR } from '@/utils/datasSorteio';
 
 export type TipoRelatorio = 'caixa' | 'movimento' | 'comissao' | 'fechamento';
@@ -18,7 +18,7 @@ export function rotuloPeriodo(dataInicio: string, dataFim: string): string {
 
 const TITULOS: Record<TipoRelatorio, string> = {
   caixa: 'CAIXA',
-  movimento: 'MOVIMENTO DO DIA',
+  movimento: 'MOVIMENTO',
   comissao: 'COMISSÃO',
   fechamento: 'FECHAMENTO DO DIA',
 };
@@ -27,14 +27,20 @@ const TITULOS: Record<TipoRelatorio, string> = {
 export function gerarLinhasRelatorio(
   tipo: TipoRelatorio,
   r: ResumoCaixaResponse,
-  opcoes: { fechadoEm?: string | null } = {},
+  opcoes: {
+    fechadoEm?: string | null;
+    /** Reimpressão do fechamento: marca 2ª via e a hora em que foi impressa ("AAAA-MM-DD HH:MM:SS"). */
+    reimpressaoEm?: string;
+  } = {},
 ): string[] {
   const exibeComissao = r.exibe_comissao === 'S';
   const linhas: string[] = [
     `ZOOLOO - ${TITULOS[tipo]}`,
+    ...(opcoes.reimpressaoEm ? [MARCA_SEGUNDA_VIA] : []),
     `Período: ${rotuloPeriodo(r.data_inicio, r.data_fim)}`,
-    `Operador: ${(r.vendedor_nome || 'OPERADOR').toUpperCase()}`,
+    `Operador: ${(r.vendedor_nome || 'OPERADOR').toUpperCase()}`.slice(0, COLUNAS_CUPOM),
     ...(opcoes.fechadoEm ? [`Fechado em: ${formatarDataHora(opcoes.fechadoEm)}`] : []),
+    ...(opcoes.reimpressaoEm ? [`Reimpresso em: ${formatarDataHora(opcoes.reimpressaoEm)}`] : []),
     DIVISOR,
   ];
 

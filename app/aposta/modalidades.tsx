@@ -2,7 +2,9 @@ import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
+import { RelatorioService } from '@/services/relatorioService';
 import { Modalidade } from '@/types/aposta';
+import { formatarDataBR } from '@/utils/datasSorteio';
 import { regraDaModalidade } from '@/utils/palpiteRegras';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
@@ -45,6 +47,8 @@ export default function ModalidadesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Dia já fechado (AAAA-MM-DD): avisa antes de montar o carrinho. Quem bloqueia é o backend.
+  const [diaFechado, setDiaFechado] = useState<string | null>(null);
 
   const carregarModalidades = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -70,6 +74,19 @@ export default function ModalidadesScreen() {
   useEffect(() => {
     carregarModalidades();
   }, [carregarModalidades]);
+
+  useEffect(() => {
+    let ativo = true;
+    RelatorioService.situacaoFechamento()
+      .then((s) => {
+        if (ativo) setDiaFechado(s.fechado ? s.data : null);
+      })
+      // Só um aviso: sem rede, a venda segue e o backend decide.
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -111,6 +128,14 @@ export default function ModalidadesScreen() {
   return (
     <Screen safe="withHeader" contentStyle={styles.screenContent} styleBarBottom={colors.black}>
       <Text style={styles.title}>Selecione a Modalidade</Text>
+      {diaFechado ? (
+        <View style={styles.avisoFechado} testID="aviso-dia-fechado" accessibilityRole="alert">
+          <Ionicons name="lock-closed-outline" size={18} color={colors.red[500]} />
+          <Text style={styles.avisoFechadoTexto}>
+            Dia {formatarDataBR(diaFechado)} fechado. Novas vendas só a partir do próximo dia.
+          </Text>
+        </View>
+      ) : null}
 
       {loading && !refreshing ? (
         <View style={styles.centerContainer} testID="loading-indicator">
@@ -178,6 +203,17 @@ export default function ModalidadesScreen() {
 }
 
 const styles = StyleSheet.create({
+  avisoFechado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: colors.red[50],
+  },
+  avisoFechadoTexto: { flex: 1, fontSize: 14, color: colors.gray[800] },
   screenContent: {
     flex: 1,
     paddingHorizontal: 16,

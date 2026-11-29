@@ -1,5 +1,6 @@
 /** Linha de `por_extracao` de `CaixaRestService::resumo`. */
 export interface ResumoExtracao {
+  extracao_id: number;
   extracao_descricao: string;
   qtde_bilhetes: number;
   total_vendido: number;
@@ -7,6 +8,7 @@ export interface ResumoExtracao {
 
 /** Linha de `por_modalidade` de `CaixaRestService::resumo`. */
 export interface ResumoModalidade {
+  modalidade_id: number;
   modalidade: string;
   sigla: string;
   qtde_bilhetes: number;
@@ -35,14 +37,17 @@ export interface ResumoCaixaResponse {
   por_modalidade: ResumoModalidade[];
 }
 
-/** Resposta de `FechamentoDiaRestService::situacao` / `fechar` (`resumo` só em `fechar`). */
+/**
+ * Resposta de `FechamentoDiaRestService::situacao` / `fechar`. `resumo` vem sempre em `fechar` e,
+ * em `situacao`, só com o dia fechado: é o retrato gravado no fechamento (não um recálculo).
+ */
 export interface FechamentoDiaResponse {
   /** AAAA-MM-DD (hoje no backend). */
   data: string;
   fechado: boolean;
   /** "AAAA-MM-DD HH:MM:SS"; `null` com o dia aberto. */
   fechado_em: string | null;
-  /** `true` quando o dia já estava fechado antes desta chamada (`fechar` idempotente). */
+  /** Em `fechar`: o dia já estava fechado antes (ex.: outro terminal). Em `situacao`: = `fechado`. */
   ja_fechado: boolean;
   resumo?: ResumoCaixaResponse;
 }
