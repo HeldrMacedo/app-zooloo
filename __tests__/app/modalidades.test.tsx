@@ -4,11 +4,20 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router, useNavigation } from 'expo-router';
 import ModalidadesScreen from '../../app/aposta/modalidades';
 import { ApostaService } from '@/services/apostaService';
+import { RelatorioService } from '@/services/relatorioService';
 import { CarrinhoProvider } from '@/context/CarrinhoContext';
 
 jest.mock('@/services/apostaService', () => ({
   ApostaService: {
     listarModalidades: jest.fn(),
+  },
+}));
+
+jest.mock('@/services/relatorioService', () => ({
+  RelatorioService: {
+    situacaoFechamento: jest.fn(() =>
+      Promise.resolve({ data: '2026-11-29', fechado: false, fechado_em: null, ja_fechado: false }),
+    ),
   },
 }));
 
@@ -62,6 +71,31 @@ describe('ModalidadesScreen', () => {
       </CarrinhoProvider>,
     );
   };
+
+  it('avisa quando o dia já está fechado (o backend é quem bloqueia a venda)', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValue([]);
+    (RelatorioService.situacaoFechamento as jest.Mock).mockResolvedValueOnce({
+      data: '2026-11-29',
+      fechado: true,
+      fechado_em: '2026-11-29 18:05:33',
+      ja_fechado: true,
+    });
+
+    const { findByTestId, getByText } = renderScreen();
+
+    expect(await findByTestId('aviso-dia-fechado')).toBeTruthy();
+    expect(getByText(/Dia 29\/11\/2026 fechado/)).toBeTruthy();
+  });
+
+  it('sem aviso com o dia aberto ou se a consulta falhar', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValue([]);
+    (RelatorioService.situacaoFechamento as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+
+    const { queryByTestId, findByText } = renderScreen();
+    await findByText('Nenhuma modalidade cadastrada encontrada.');
+
+    expect(queryByTestId('aviso-dia-fechado')).toBeNull();
+  });
 
   it('exibe indicador de loading inicialmente', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockReturnValue(new Promise(() => {}));

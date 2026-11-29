@@ -40,7 +40,12 @@ describe('temMaisPaginas', () => {
 describe('formatação de exibição', () => {
   it('formata moeda em pt-BR com vírgula', () => {
     expect(formatarMoeda(4)).toBe('R$ 4,00');
-    expect(formatarMoeda(1234.5)).toBe('R$ 1234,50');
+    expect(formatarMoeda(1234.5)).toBe('R$ 1.234,50');
+    expect(formatarMoeda(1234567.891)).toBe('R$ 1.234.567,89');
+    expect(formatarMoeda(999.999)).toBe('R$ 1.000,00');
+    expect(formatarMoeda(-5)).toBe('-R$ 5,00');
+    expect(formatarMoeda(-0.001)).toBe('R$ 0,00');
+    expect(formatarMoeda(0)).toBe('R$ 0,00');
   });
 
   it('formata data/hora do backend como DD/MM/AAAA HH:MM', () => {

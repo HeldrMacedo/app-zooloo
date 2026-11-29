@@ -300,3 +300,29 @@ ou total fica no app — o total exibido vem do backend.
 - [[regras-jogo]] — regras + amostras do banco (bloqueante)
 - [[fase-2-aposta-bicho]] — implementação do fluxo do JB
 - [[roadmap]] — quadro Kanban
+
+## Menu e relatórios do vendedor
+
+**Menu hambúrguer (2026-11-29):** 4ª aba "Menu", à direita de Ajustes. O toque não navega: abre
+`components/MenuPrincipal.tsx` (bottom sheet) com seções e itens definidos em
+`constants/menu-itens.ts`, sempre exibidos em ordem alfabética (pt-BR; `ordenarSecoes`) e com
+folga inferior igual à área segura da barra de navegação. Item sem `rota` aparece desabilitado
+("Em breve"). Novas seções/itens entram só nesse arquivo.
+
+**Relatórios** (`app/relatorios/`, Stack próprio com header): **Caixa** (vendas, cancelamentos,
+líquido, prêmios pagos, comissão, saldo), **Movimento** (por extração e por modalidade, com
+quantidade e sigla, no período escolhido) e **Comissão**. Os três leem `CaixaRestService::resumo`
+(`services/relatorioService.ts`), com filtro Hoje / 7 dias / 30 dias (padrão Hoje). O período é
+resolvido pela data do **servidor** (o app manda `dias`, não datas do aparelho). Imprimem na
+térmica (`utils/relatorioHelpers.ts`, mesma largura `COLUNAS_CUPOM` do pule). Nenhum valor é
+calculado no app. Comissão só aparece se o backend devolver `exibe_comissao = 'S'`. Estrutura
+comum em `components/relatorio/RelatorioBase.tsx`.
+**Fechamento do dia** (`app/relatorios/fechamento.tsx`): mostra se o dia está aberto/fechado;
+"Fechar dia" pede confirmação, chama `FechamentoDiaRestService::fechar` com o dia mostrado na tela
+e imprime o comprovante (retrato do resumo gravado no fechamento + hora do fechamento). Se o
+servidor já virou o dia, `fechar` recusa e nada é fechado. Se outro aparelho já fechou, o app avisa
+e imprime como 2ª via. Com o dia fechado o backend recusa novas vendas; a tela de modalidades mostra
+o aviso "Dia DD/MM/AAAA fechado..." logo ao abrir (só aviso: quem bloqueia é o `registrar`). Dia
+fechado não reabre pelo app; abre sozinho no dia seguinte. "Imprimir comprovante" só **lê**
+(`situacao`), nunca chama `fechar`, e imprime `*** 2ª VIA ***` com a hora da reimpressão; se a tela
+estava aberta desde ontem, avisa que o dia mudou e não imprime.

@@ -65,14 +65,41 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
 é ignorado nessas modalidades. `BilheteRestService::registrar` recusa `PS` sem sufixo e
 `DDCOMB` (sem apuração no sorteio).
 
+## Relatórios do vendedor (`CaixaRestService::resumo`)
+
+Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
+`types/relatorio.ts`). O app **não manda datas do aparelho**: "Hoje" vai sem parâmetro e
+"7 dias"/"30 dias" vão como `dias: 7|30`; o backend resolve o período com a data dele e devolve
+`data_inicio`/`data_fim` (é o que a tela e o cupom mostram). O backend também aceita
+`data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias) e escopa pelo vendedor do token.
+Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
+`total_comissao`, `total_premios_pagos`, `saldo_liquido` — o saldo **não** desconta a comissão),
+`exibe_comissao` (`S`/`N`), `por_extracao[]` (com `extracao_id`) e `por_modalidade[]` (com
+`modalidade_id`). Contrato completo no backend: `docs/references/api-contract.md`.
+
+## Fechamento do dia (`FechamentoDiaRestService`)
+
+- `situacao` — só leitura: `data`, `fechado`, `fechado_em`, `ja_fechado`; com o dia fechado traz
+  `resumo` = **retrato gravado no fechamento**. A reimpressão do comprovante usa só isto (nunca
+  `fechar`, que fecharia o dia seguinte se a tela ficou aberta desde ontem) e imprime `*** 2ª VIA ***`
+  + "Reimpresso em".
+- `fechar` — envia `data` (o dia mostrado na tela); se o servidor já estiver em outro dia, responde
+  422 `O dia mudou...` sem fechar. Idempotente: `ja_fechado: true` quando outro aparelho já fechou
+  (o app avisa e imprime como 2ª via). Sempre devolve `resumo`.
+
+Usado em `app/relatorios/fechamento.tsx` (`RelatorioService.situacaoFechamento` / `fecharDia`, tipo
+`FechamentoDiaResponse`) e no aviso de `app/aposta/modalidades.tsx`. Com o dia fechado,
+`BilheteRestService::registrar` falha com 422 `Dia fechado. Novas vendas só a partir do próximo
+dia.` — erros `BusinessException` chegam com a mensagem mesmo em produção (`debug='0'`); as demais
+validações do backend ainda chegam como `Erro interno`. Contrato: `docs/references/api-contract.md`.
+
 ## Disponível no backend, ainda não usado pelo app
 
 - `ModalidadeRestService::disponiveis`
 - `VendedorRestService::me`
 - `TerminalRestService::registrar`
 - `ResultadoRestService::recentes`
-- `CaixaRestService::resumo`
-- `VendasJbRestService` (relatórios de vendas JB)
+- `VendasJbRestService` (relatórios de vendas JB) — **não usar no app**: não escopa por vendedor (ver `tech-debt` do backend)
 
 ## Como mudar o contrato
 
