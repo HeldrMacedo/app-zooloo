@@ -81,6 +81,31 @@ describe('PuleTermica', () => {
   });
 });
 
+describe('PuleTermica — 2ª via', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('não mostra a marca de 2ª via na venda original', () => {
+    const { queryByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    expect(queryByText('*** 2ª VIA ***')).toBeNull();
+  });
+
+  it('mostra a marca na tela e imprime as linhas com a marca', async () => {
+    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(true);
+    (PrinterService.printReceipt as jest.Mock).mockResolvedValue(true);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+    const { getByText } = render(<PuleTermica data={data} segundaVia onFechar={jest.fn()} />);
+    expect(getByText('*** 2ª VIA ***')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+
+    const linhas = (PrinterService.printReceipt as jest.Mock).mock.calls[0][0] as string[];
+    expect(linhas[1]).toBe('*** 2ª VIA ***');
+  });
+});
+
 describe('PuleTermica — compartilhar comprovante', () => {
   const capture = captureRef as jest.Mock;
   const disponivel = Sharing.isAvailableAsync as jest.Mock;

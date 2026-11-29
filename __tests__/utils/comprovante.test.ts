@@ -178,4 +178,20 @@ describe('gerarLinhasComprovante', () => {
     expect(linhas).toContain('DG1/5 1 ao 5');
     expect(linhas.some((l) => l.startsWith('05x12, 01x02..'))).toBe(true);
   });
+
+  describe('2ª via', () => {
+    it('não marca o comprovante da venda original', () => {
+      const linhas = gerarLinhasComprovante(bilhete([sorteio()]));
+      expect(linhas.some((l) => l.includes('2ª VIA'))).toBe(false);
+    });
+
+    it('marca a 2ª via logo abaixo do título, sem mexer no resto do cupom', () => {
+      const original = gerarLinhasComprovante(bilhete([sorteio()]));
+      const segunda = gerarLinhasComprovante(bilhete([sorteio()]), { segundaVia: true });
+
+      expect(segunda[0]).toBe('ZOOLOO - COMPROVANTE');
+      expect(segunda[1]).toBe('*** 2ª VIA ***');
+      expect(segunda.filter((l) => l !== '*** 2ª VIA ***')).toEqual(original);
+    });
+  });
 });

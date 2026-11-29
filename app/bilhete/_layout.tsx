@@ -1,0 +1,16 @@
+import { colors } from '@/assets/styles/colors';
+import { Stack } from 'expo-router';
+
+export default function BilheteLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.brand.system },
+        headerTintColor: colors.white,
+        headerTitleStyle: { fontWeight: 'bold' },
+      }}
+    >
+      <Stack.Screen name="[id]" options={{ title: 'Bilhete', headerBackTitle: 'Voltar' }} />
+    </Stack>
+  );
+}

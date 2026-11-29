@@ -30,7 +30,6 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-fila-offline-venda](active/2026-11-26-fila-offline-venda.md) — idempotência do `registrar` e política offline
 - [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
 - [2026-11-26-recursos-venda](active/2026-11-26-recursos-venda.md) — repetir, surpresinha, prêmio/valor fixo, pré-validação
-- [2026-11-26-bilhetes-consulta-cancelamento](active/2026-11-26-bilhetes-consulta-cancelamento.md) — lista, detalhe, 2ª via, cancelamento
 - [2026-11-26-leitor-qrcode-pule](active/2026-11-26-leitor-qrcode-pule.md) — QR no pule e leitura por câmera
 - [2026-11-26-pagamento-premio](active/2026-11-26-pagamento-premio.md) — consulta e pagamento de premiado
 - [2026-11-26-resultados](active/2026-11-26-resultados.md) — resultados das extrações
@@ -47,6 +46,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-bilhetes-consulta-cancelamento](completed/2026-11-26-bilhetes-consulta-cancelamento.md) — lista, detalhe, 2ª via e cancelamento de bilhetes
 - [2026-11-26-bicho-demais-modalidades](completed/2026-11-26-bicho-demais-modalidades.md) — centena, dezena, grupo, combinadas e palpites cotados
 - [2026-11-15-sorteios-futuros-calendario](completed/2026-11-15-sorteios-futuros-calendario.md) — venda antecipada com calendário (plano no backend)
 - [fase-1-autenticacao](completed/fase-1-autenticacao.md)

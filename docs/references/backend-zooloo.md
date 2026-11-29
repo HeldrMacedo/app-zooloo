@@ -15,6 +15,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout` | `services/auth.ts` |
 | `ModalidadeRestService` | `listar` | `services/apostaService.ts` |
 | `BilheteRestService` | `registrar` | `services/apostaService.ts` |
+| `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
@@ -28,6 +29,21 @@ Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração
   `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece.
 - O backend revalida na venda (`registrar`): data + hora limite. Detalhes:
   `../zooloo/docs/references/api-contract.md`.
+
+### `BilheteRestService::lista`, `::detalhe` e `::cancelar` (pós-venda)
+
+- `lista` com `data_inicio`, `data_fim` (`AAAA-MM-DD`), `situacao` (`todos|ativos|cancelados`),
+  `pagina`, `por_pagina` (o backend limita a 10–50). Devolve `{ total, pagina, por_pagina, bilhetes[] }`;
+  cada bilhete traz `jb_id`, `bilhete_numero`, `data_hora`, `total_bilhete`, `cancelado` (`'S'|'N'`),
+  `string_autorizacao`, `nome_cliente`. **`situacao=premiados` o backend ainda ignora** (devolve tudo),
+  por isso o app não oferece esse filtro — ver `tech-debt.md`.
+- `detalhe` com `bilhete_id`. Mesmo formato do `registrar` mais `cancelado` e `reimpressao`. Com
+  `reimprimir=1` o backend valida `pode_reimprimir`/limite, **incrementa** `reimpressao` e erra se
+  recusar: o app só envia depois de o vendedor confirmar, e marca o pule como 2ª via.
+- `cancelar` com `bilhete_id` e `data.motivo`. Backend valida `pode_cancelar`, dono do bilhete,
+  tempo limite e quantidade diária; devolve `{ jb_id, cancelado, data_cancelamento }`. É cancelamento
+  **direto** (não há fluxo de solicitação aprovada). O app nunca marca o bilhete como cancelado
+  localmente: relê o `detalhe` depois do sucesso e exibe a mensagem do backend em caso de erro.
 
 ### `BilheteRestService::registrar`
 
@@ -52,7 +68,6 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
 ## Disponível no backend, ainda não usado pelo app
 
 - `ModalidadeRestService::disponiveis`
-- `BilheteRestService::cancelar`, `detalhe`, `lista` (é `lista`, não `listar`)
 - `VendedorRestService::me`
 - `TerminalRestService::registrar`
 - `ResultadoRestService::recentes`

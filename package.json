@@ -92,6 +92,9 @@
       "components/aposta/**/*.tsx",
       "utils/datasSorteio.ts",
       "utils/comprovante.ts",
+      "utils/bilheteHelpers.ts",
+      "app/(tabs)/bilhetes.tsx",
+      "app/bilhete/[id].tsx",
       "utils/palpiteRegras.ts"
     ],
     "coverageThreshold": {

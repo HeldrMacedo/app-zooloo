@@ -219,6 +219,33 @@ Impressão do pule na **térmica** da maquineta POS. Planejada para a Fase 3
 
 ---
 
+### 9. Pós-venda: bilhetes, 2ª via e cancelamento
+
+**Navegação (decisão de 2026-11-29):** nova aba **Bilhetes** em `app/(tabs)/bilhetes.tsx` (Home,
+Bilhetes, Ajustes) e o detalhe fica fora das abas, em `app/bilhete/[id].tsx` (Stack próprio, como
+`app/aposta/`). Sem atalho na Home: o acesso é só pela aba (decisão de 2026-11-29; a aba já
+abre em "Hoje", o que cobre as "Últimas transações" do legado).
+
+- **Lista:** filtros de período (Hoje / 7 dias / 30 dias, dia local do aparelho) e situação
+  (Todos / Ativos / Cancelados), paginação por rolagem e *pull to refresh*. Ao voltar à aba com o
+  mesmo filtro (ex.: depois de cancelar no detalhe), rebusca as páginas já em tela sem limpar a
+  lista nem perder a rolagem; trocar filtro recarrega do zero. Bilhete repetido entre páginas
+  (paginação por OFFSET) é descartado. Erro ao paginar ou atualizar com itens em tela aparece no
+  rodapé com "Tentar novamente". Filtro "Premiados" fora até o backend implementar (ver
+  `tech-debt.md`). "Hoje" usa o dia local do aparelho e o backend filtra por `DATE(data_hora)` no
+  fuso do servidor: os dois precisam estar no mesmo fuso.
+- **Detalhe:** só valores devolvidos por `BilheteRestService::detalhe`. Item com `sorteado = 'S'`
+  mostra "PREMIADO" com `sorteado_valor` como veio. Ações escondidas em bilhete cancelado. Id
+  inválido na rota mostra erro sem "Tentar novamente".
+- **Reimprimir:** o botão fica desativado do primeiro toque até a resposta (ou até desistir), para
+  um toque duplo não gastar duas reimpressões. Confirmação (`Alert` no nativo, `confirm` do
+  navegador no web), depois `detalhe` com `reimprimir=1` (o backend conta e pode recusar); a
+  resposta atualiza o contador de reimpressões do detalhe e abre `PuleTermica` com `segundaVia` (marca `*** 2ª VIA ***` na tela, na impressão térmica e na
+  imagem compartilhada).
+- **Cancelar:** modal com motivo obrigatório (até 200 caracteres, tamanho de
+  `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
+  aparece no modal e nada muda localmente; sucesso relê o bilhete.
+
 ## Telas / componentes reaproveitáveis
 
 - **Tela inicial** (escolha de jogo)

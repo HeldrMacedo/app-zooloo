@@ -94,8 +94,9 @@ export interface BilheteRegistroResponse {
   data_hora: string;
   vendedor_nome: string;
   area_descricao?: string;
-  nome_cliente?: string;
-  fone_cliente?: string;
+  /** O backend devolve `null` quando a venda não informou cliente. */
+  nome_cliente?: string | null;
+  fone_cliente?: string | null;
   terminal_id?: number | string;
   sorteios?: SorteioDetalhe[];
 }
@@ -130,3 +131,39 @@ export type PremiosRouteParams = PalpitesRouteParams & {
   /** Array de palpites serializado como JSON. */
   palpites: string | string[];
 };
+
+/** Situação aceita por `BilheteRestService::lista`. `premiados` o backend ainda ignora (tech-debt). */
+export type SituacaoBilhete = 'todos' | 'ativos' | 'cancelados';
+
+/** Item de `BilheteRestService::lista` (`cancelado`: 'S' | 'N'). */
+export interface BilheteResumo {
+  jb_id: number;
+  bilhete_numero: number;
+  data_hora: string;
+  total_bilhete: number;
+  comissao_valor: number;
+  cancelado: 'S' | 'N';
+  string_autorizacao: string;
+  sorteios_ids: string | null;
+  nome_cliente: string | null;
+}
+
+export interface BilheteListaResponse {
+  total: number;
+  pagina: number;
+  por_pagina: number;
+  bilhetes: BilheteResumo[];
+}
+
+/** Resposta de `BilheteRestService::detalhe` (mesmo formato do `registrar`, mais situação). */
+export interface BilheteDetalheResponse extends BilheteRegistroResponse {
+  cancelado: 'S' | 'N';
+  /** Quantas vezes o bilhete já foi reimpresso (já inclui esta, se `reimprimir=1`). */
+  reimpressao: number;
+}
+
+export interface BilheteCancelamentoResponse {
+  jb_id: number;
+  cancelado: boolean;
+  data_cancelamento: string;
+}
