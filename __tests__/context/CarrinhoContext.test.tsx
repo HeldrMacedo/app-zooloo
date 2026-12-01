@@ -106,4 +106,89 @@ describe('CarrinhoContext', () => {
       });
     }).toThrow('Limite máximo de 150 apostas atingido.');
   });
+
+  describe('um jogo por carrinho', () => {
+    const cartela = {
+      ...mockItem,
+      filtro_banca: 2,
+      modalidade: { id: 5, nome: 'Quininha 13', sigla: 'QUI', digitos: 2 },
+      palpites: ['01', '02'],
+      colocacao_final: 1,
+      total_item: 2,
+    };
+
+    it('jogo é o filtro_banca dos itens; item sem filtro_banca é Jogo do Bicho', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      expect(result.current.jogo).toBeNull();
+
+      act(() => {
+        result.current.adicionarItem(mockItem);
+      });
+      expect(result.current.jogo).toBe(1);
+
+      act(() => {
+        result.current.limparCarrinho();
+      });
+      act(() => {
+        result.current.adicionarItem(cartela);
+      });
+      expect(result.current.jogo).toBe(2);
+    });
+
+    it('recusa item de outro jogo', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItem(cartela);
+      });
+      expect(() => {
+        act(() => {
+          result.current.adicionarItem(mockItem);
+        });
+      }).toThrow('O carrinho já tem apostas de outro jogo.');
+      expect(result.current.itens).toHaveLength(1);
+    });
+
+    it('adicionarItens põe o lote inteiro', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens([cartela, cartela, cartela]);
+      });
+      expect(result.current.itens).toHaveLength(3);
+      expect(new Set(result.current.itens.map((i) => i.id_interno)).size).toBe(3);
+      expect(result.current.getTotalEstimado()).toBe(6);
+    });
+
+    it('adicionarItens que passa de 150 não adiciona nada', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens(Array.from({ length: 149 }, () => cartela));
+      });
+      expect(() => {
+        act(() => {
+          result.current.adicionarItens([cartela, cartela]);
+        });
+      }).toThrow('Limite máximo de 150 apostas atingido.');
+      expect(result.current.itens).toHaveLength(149);
+    });
+
+    it('adicionarItens recusa lote de outro jogo', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItem(mockItem);
+      });
+      expect(() => {
+        act(() => {
+          result.current.adicionarItens([cartela]);
+        });
+      }).toThrow('O carrinho já tem apostas de outro jogo.');
+    });
+
+    it('adicionarItens vazio não faz nada', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens([]);
+      });
+      expect(result.current.itens).toHaveLength(0);
+    });
+  });
 });

@@ -147,6 +147,7 @@ export default function PremiosScreen() {
     try {
       intervalos.forEach((intervalo) => {
         adicionarItem({
+          filtro_banca: 1,
           modalidade: {
             id: modalidadeId,
             nome: modalidadeNome,
