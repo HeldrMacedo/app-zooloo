@@ -35,7 +35,6 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-resultados](active/2026-11-26-resultados.md) — resultados das extrações
 - [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (bloqueado: SDK)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
-- [2026-11-26-conta-operador](active/2026-11-26-conta-operador.md) — troca de senha, perfil, circulares
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
 
 Fora do escopo por ora (existem no legado, sem plano): apostas esportivas, rifa, show de
@@ -44,6 +43,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-conta-operador](completed/2026-11-26-conta-operador.md) — troca de senha e Meu perfil (circulares adiadas)
 - [2026-11-26-coleta-lancamentos](completed/2026-11-26-coleta-lancamentos.md) — saldo e lançamentos do coletor (validar em aparelho e preencher `coleta_data_inicio` antes de publicar)
 - [2026-11-26-caixa-relatorios](completed/2026-11-26-caixa-relatorios.md) — caixa, movimento do dia, comissão, fechamento do dia e menu hambúrguer
 - [2026-11-26-bilhetes-consulta-cancelamento](completed/2026-11-26-bilhetes-consulta-cancelamento.md) — lista, detalhe, 2ª via e cancelamento de bilhetes

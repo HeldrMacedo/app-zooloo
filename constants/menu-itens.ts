@@ -23,6 +23,23 @@ export type MenuSecao = {
  */
 export const MENU_SECOES: MenuSecao[] = [
   {
+    titulo: 'Conta',
+    itens: [
+      {
+        id: 'perfil',
+        titulo: 'Meu perfil',
+        icone: 'person-circle-outline',
+        rota: '/conta/perfil',
+      },
+      {
+        id: 'trocar-senha',
+        titulo: 'Trocar senha',
+        icone: 'key-outline',
+        rota: '/conta/senha',
+      },
+    ],
+  },
+  {
     titulo: 'Coleta',
     somenteColetor: true,
     itens: [
