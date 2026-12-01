@@ -55,9 +55,9 @@ flowchart TD
     Premio -->|OK| AddCarrinho
 
     %% Quininha / Seninha / Lotinha
-    Qui --> GradeQ[Grade 80 dezenas<br/>escolher até 13]
-    Sen --> GradeS[Grade de dezenas ❓]
-    Lot --> GradeL[Grade de dezenas ❓]
+    Qui --> GradeQ[Cartela de dezenas<br/>modalidade + valor]
+    Sen --> GradeS[Cartela de dezenas<br/>modalidade + valor]
+    Lot --> GradeL[Cartela de dezenas<br/>modalidade + valor]
     GradeQ -->|valor + OK| AddCarrinho
     GradeS -->|valor + OK| AddCarrinho
     GradeL -->|valor + OK| AddCarrinho
@@ -105,7 +105,13 @@ O vendedor escolhe entre:
 - **Seninha**
 - **Lotinha**
 
-❓ _A confirmar:_ lista fixa ou filtrada pelas `permissoes` do vendedor (já retornadas no login)?
+✔️ **Decidido (2026-12-01):** a lista vem de `ModalidadeRestService::jogos` e vale para a banca
+toda (não depende das `permissoes` do vendedor): jogo com modalidade ativa e ligado em
+`cfg_parametros`. Sem resposta do backend, a Home mostra só o JB.
+
+**Um jogo por carrinho.** Com apostas no carrinho, tocar em outro jogo pergunta "Trocar de
+jogo?" e, confirmando, esvazia o carrinho. Com venda não confirmada (ADR-001), a troca fica
+bloqueada até resolver a venda no carrinho.
 
 ---
 
@@ -152,27 +158,28 @@ clica em **Concluir** ou no **carrinho** para finalizar.
 
 ### 4. Fluxo da Quininha
 
-**4.1 — Grade de dezenas.** Abre uma grade com **80 dezenas**, onde o vendedor escolhe
-**até 13 números**.
-❓ _Confirmar a quantidade mínima de números (1? 5?) e se há faixas com valores diferentes._
+Tela única `app/aposta/dezenas.tsx` (`filtroBanca` na rota), aberta direto da Home:
 
-**4.2 — Valor.** Informa o valor e clica em **OK**.
+**4.1 — Modalidade.** Opções no topo ("13 dezenas · paga 4.000x"), da menor para a maior. A
+modalidade define quantas dezenas marcar e o tamanho da cartela. Trocar de modalidade mantém as
+dezenas que cabem na nova.
 
-**4.3 — Carrinho.** A aposta vai para o carrinho. O vendedor pode adicionar mais apostas
-ou ir ao carrinho escolher a extração e encerrar.
+**4.2 — Valor e possível retorno.** Valor da cartela; ao lado, o possível retorno
+(valor × prêmio máximo da modalidade).
+
+**4.3 — Cartela.** Marca exatamente a quantidade da modalidade (contador "Faltam N"); cheia, só
+desmarca. **Surpresa** marca dezenas aleatórias, **Limpar** esvazia, **Lote** abre o modal
+(modalidade, valor, quantidade 1–99) e põe N cartelas aleatórias no carrinho.
+
+**4.4 — Carrinho.** "Adicionar ao carrinho" (só com a cartela completa) põe a cartela no
+carrinho e limpa a cartela, mantendo modalidade e valor.
 
 ---
 
 ### 5. Fluxo da Seninha e da Lotinha
 
-Seguem o **mesmo fluxo da Quininha**: grade de dezenas → escolher números → valor → OK →
-carrinho.
-
-❓ _A confirmar para cada uma (ver `lotinha_quininha_senhinha.sql` + `regraJogos.md`):_
-
-- Quantas dezenas tem a grade? (Quininha = 80; Seninha = ❓; Lotinha = ❓)
-- Quantos números o vendedor pode escolher? (Quininha = até 13; Seninha = ❓; Lotinha = ❓)
-- Mínimo de números por aposta?
+Mesma tela e mesmo fluxo da Quininha. Quantidade de dezenas e tamanho da cartela vêm de cada
+modalidade (ver [[regras-jogo]] § Cartela de dezenas).
 
 ---
 
@@ -293,10 +300,10 @@ ou total fica no app — o total exibido vem do backend.
   Duque/terno têm colocações fixas da modalidade (ex.: DG1/5 = 1º ao 5º) e não usam o
   switch "Por Cada"/"Rateado".
 - ✔️ **JB Prêmios:** Intervalo contíguo via `colocacao_inicial` e `colocacao_final`. Switch "Por Cada" vs "Rateado" controla a multiplicação.
-- ❓ Quininha — mínimo de números (máx confirmado = 13 de 80) — *Fase Futura*
-- ❓ Seninha / Lotinha — tamanho da grade e quantidade de números escolhíveis — *Fase Futura*
+- ✔️ Quininha / Seninha / Lotinha — quantidade exata de dezenas e tamanho da cartela vêm da
+  modalidade (`qtd_dezenas`, `qtd_dezenas_grade`).
 - ✔️ **Carrinho:** Permite remover itens. Não possui edição direta (deve remover e reinserir).
-- ❓ Lista de jogos: fixa ou filtrada por `permissoes`? (MVP: fixo com JB ativo)
+- ✔️ Lista de jogos: `ModalidadeRestService::jogos`, para a banca toda.
 - ✔️ **Formato do `palpites`:** Para o Milhar, palpites são enviados como array no JSON e processados no backend.
 
 ## Referências
