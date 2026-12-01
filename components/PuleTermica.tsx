@@ -5,9 +5,12 @@ import {
   DIVISOR,
   DIVISOR_APOSTAS,
   MARCA_SEGUNDA_VIA,
+  ehCartelaDezenas,
   gerarLinhasComprovante,
   getSiglaModalidade,
+  linhaColocacao,
   linhaSorteio,
+  quebrarDezenas,
 } from '@/utils/comprovante';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -160,21 +163,27 @@ export default function PuleTermica({ data, onFechar, segundaVia = false }: Pule
             data.sorteios.map((s, index) => {
               const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
               const sigla = getSiglaModalidade(s.modalidade_apresentacao, s.modalidade_sigla);
-              const coloc =
-                s.colocao_inicial === s.colocao_final
-                  ? `${sigla} ${s.colocao_inicial}`
-                  : `${sigla} ${s.colocao_inicial} ao ${s.colocao_final}`;
+              const coloc = linhaColocacao(s, sigla);
+              const cartela = ehCartelaDezenas(sigla) && Array.isArray(s.palpites);
 
               return (
                 <View key={s.jb_sorteio_id || index} style={styles.apostaGroup}>
                   <Text style={[styles.mono, styles.lineBold]}>{linhaSorteio(s)}</Text>
                   <Text style={[styles.mono, styles.modTitle]}>{(s.modalidade_apresentacao || 'APOSTA').toUpperCase()}</Text>
-                  <Text style={[styles.mono, styles.palpiteText]}>
-                    {palpitesStr}
-                    <Text style={styles.dotsText} numberOfLines={1}>
-                      {PONTILHADO}
+                  {cartela ? (
+                    quebrarDezenas(s.palpites).map((linha) => (
+                      <Text key={linha} style={[styles.mono, styles.palpiteText]}>
+                        {linha}
+                      </Text>
+                    ))
+                  ) : (
+                    <Text style={[styles.mono, styles.palpiteText]}>
+                      {palpitesStr}
+                      <Text style={styles.dotsText} numberOfLines={1}>
+                        {PONTILHADO}
+                      </Text>
                     </Text>
-                  </Text>
+                  )}
                   <Text style={[styles.mono, styles.line]}>{coloc}</Text>
                   <Text style={[styles.mono, styles.valorText]}>R$ {s.total_sorteio.toFixed(2).replace('.', ',')}</Text>
                 </View>

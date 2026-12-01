@@ -129,7 +129,7 @@ describe('PreviewScreen — data do sorteio', () => {
   it('ao abrir busca datas e carrega extrações de hoje quando hoje está disponível', async () => {
     const { findByText, getByTestId } = renderPreview();
     expect(await findByText('Extração PT 10:40')).toBeTruthy();
-    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE);
+    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE, 1);
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('15/11/2026', { exact: false });
   });
 
@@ -137,7 +137,7 @@ describe('PreviewScreen — data do sorteio', () => {
     svc.listarDatasSorteio.mockResolvedValue(['2026-11-20', '2026-11-18', '2026-11-20']);
     const { findByText } = renderPreview();
     await findByText('Extração PT 10:40');
-    expect(svc.listarExtracoes).toHaveBeenCalledWith('2026-11-18');
+    expect(svc.listarExtracoes).toHaveBeenCalledWith('2026-11-18', 1);
     expect(svc.listarExtracoes).toHaveBeenCalledTimes(1);
   });
 
@@ -146,7 +146,7 @@ describe('PreviewScreen — data do sorteio', () => {
     svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
-    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE);
+    expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE, 1);
     fireEvent.press(getByTestId('botao-data-sorteio'));
     expect(JSON.parse(getByTestId('seletor-props').props.children)).toEqual({
       datas: [HOJE, '2026-11-17'],
@@ -187,7 +187,7 @@ describe('PreviewScreen — data do sorteio', () => {
 
     expect(queryByTestId('seletor-mock')).toBeNull();
     expect(await findByText('Extração CM')).toBeTruthy();
-    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17', 1);
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
     expect(queryByTestId('extracao-12-check')).toBeNull();
   });
@@ -257,7 +257,7 @@ describe('PreviewScreen — data do sorteio', () => {
       .mockImplementationOnce(() => new Promise((r) => { resolverHoje = r; }))
       .mockResolvedValueOnce([EXT_B]);
     const { findByText, getByTestId, queryByText } = renderPreview();
-    await waitFor(() => expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE));
+    await waitFor(() => expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE, 1));
 
     fireEvent.press(getByTestId('botao-data-sorteio'));
     fireEvent.press(getByTestId('escolher-2026-11-17'));
@@ -423,7 +423,7 @@ describe('PreviewScreen — confirmar', () => {
     expect(queryByText('Extração PT 10:40')).toBeNull();
     expect(svc.listarDatasSorteio).toHaveBeenCalledTimes(2);
     expect(svc.listarExtracoes).toHaveBeenCalledTimes(2);
-    expect(svc.listarExtracoes).toHaveBeenLastCalledWith(HOJE);
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith(HOJE, 1);
     // o sorteio 11 encerrou: sai da seleção; nada é marcado sozinho no lugar
     expect(queryByTestId('selecionado-11')).toBeNull();
     expect(queryByTestId('extracao-12-check')).toBeNull();
@@ -443,7 +443,7 @@ describe('PreviewScreen — confirmar', () => {
     });
 
     expect(await findByText('Extração CM')).toBeTruthy();
-    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17');
+    expect(svc.listarExtracoes).toHaveBeenLastCalledWith('2026-11-17', 1);
     expect(getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
   });
 
@@ -621,5 +621,35 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
       'Não foi possível conectar ao servidor. A venda continua pendente.',
     );
     expect(getByTestId('venda-pendente')).toBeTruthy();
+  });
+});
+
+describe('PreviewScreen — cartela de dezenas', () => {
+  const CARTELA = {
+    id_interno: 'q1',
+    filtro_banca: 2,
+    modalidade: { id: 5, nome: 'Quininha 13', sigla: 'QUI', digitos: 2 },
+    palpites: ['01', '05', '09', '13', '22', '31', '40', '44', '51', '60', '66', '71', '80'],
+    colocacao_inicial: 1,
+    colocacao_final: 1,
+    valor_palpite: 2,
+    bitT_rateado: true,
+    total_item: 2,
+  };
+
+  it('busca datas e extrações do jogo do carrinho', async () => {
+    mockCarrinho.itens = [CARTELA];
+    renderPreview();
+    await waitFor(() => expect(svc.listarExtracoes).toHaveBeenCalledWith(HOJE, 2));
+    expect(svc.listarDatasSorteio).toHaveBeenCalledWith(2);
+  });
+
+  it('mostra a cartela com a quantidade de dezenas, sem colocação nem rateio', async () => {
+    mockCarrinho.itens = [CARTELA];
+    const { findByText, queryByText, getByText } = renderPreview();
+    expect(await findByText('13 dezenas')).toBeTruthy();
+    expect(getByText('01 05 09 13 22 31 40 44 51 60 66 71 80')).toBeTruthy();
+    expect(queryByText(/Rateado/)).toBeNull();
+    expect(queryByText(/1º ao 1º/)).toBeNull();
   });
 });

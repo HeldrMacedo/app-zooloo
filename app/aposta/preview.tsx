@@ -9,6 +9,7 @@ import AuthService from '@/services/auth';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
+import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import {
   escolherDataInicial,
   filtrarDatasFuturas,
@@ -36,6 +37,8 @@ type SorteioSelecionado = { sorteio_id: number; data_sorteio: string; descricao:
 
 export default function PreviewScreen() {
   const { itens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
+  // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
+  const filtroBanca = itens[0]?.filtro_banca ?? 1;
   const { terminal } = useAuth();
 
   // O calendário (só dias com sorteio aberto, >= hoje) troca a lista de extrações exibida; as
@@ -72,7 +75,7 @@ export default function PreviewScreen() {
   const carregarDatas = useCallback(async () => {
     setLoading(true);
     try {
-      const recebidas = await ApostaService.listarDatasSorteio();
+      const recebidas = await ApostaService.listarDatasSorteio(filtroBanca);
       const referencia = referenciaHoje(recebidas, hojeAparelho);
       const datas = filtrarDatasFuturas(recebidas, referencia);
       setHoje(referencia);
@@ -88,7 +91,7 @@ export default function PreviewScreen() {
     } finally {
       setLoading(false);
     }
-  }, [hojeAparelho]);
+  }, [hojeAparelho, filtroBanca]);
 
   useEffect(() => {
     carregarDatas();
@@ -105,7 +108,7 @@ export default function PreviewScreen() {
     setLoading(true);
     (async () => {
       try {
-        const data = await ApostaService.listarExtracoes(dataSorteio);
+        const data = await ApostaService.listarExtracoes(dataSorteio, filtroBanca);
         if (!atual) return;
         const lista = data || [];
         setExtracoes(lista);
@@ -130,7 +133,7 @@ export default function PreviewScreen() {
     return () => {
       atual = false;
     };
-  }, [dataSorteio, versaoExtracoes]);
+  }, [dataSorteio, versaoExtracoes, filtroBanca]);
 
   const handleSelecionarData = (data: string) => {
     setSeletorAberto(false);
@@ -325,19 +328,27 @@ export default function PreviewScreen() {
         ) : (
           itens.map((item) => (
             <View key={item.id_interno} style={styles.itemCard}>
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemTitle}>
-                  {item.modalidade.nome}{' '}
-                  <Text style={styles.itemMeta}>
-                    ({item.colocacao_inicial}º ao {item.colocacao_final}º)
+              {ehJogoDezenas(item.filtro_banca ?? 1) ? (
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemTitle}>{item.modalidade.nome}</Text>
+                  <Text style={styles.itemMeta}>{item.palpites.length} dezenas</Text>
+                  <Text style={styles.itemPalpites}>{item.palpites.join(' ')}</Text>
+                </View>
+              ) : (
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemTitle}>
+                    {item.modalidade.nome}{' '}
+                    <Text style={styles.itemMeta}>
+                      ({item.colocacao_inicial}º ao {item.colocacao_final}º)
+                    </Text>
                   </Text>
-                </Text>
-                <Text style={styles.itemPalpites}>{item.palpites.join(', ')}</Text>
-                <Text style={styles.itemDetail}>
-                  {item.bitT_rateado ? 'Rateado' : 'Por Cada'} • R${' '}
-                  {item.valor_palpite.toFixed(2).replace('.', ',')}
-                </Text>
-              </View>
+                  <Text style={styles.itemPalpites}>{item.palpites.join(', ')}</Text>
+                  <Text style={styles.itemDetail}>
+                    {item.bitT_rateado ? 'Rateado' : 'Por Cada'} • R${' '}
+                    {item.valor_palpite.toFixed(2).replace('.', ',')}
+                  </Text>
+                </View>
+              )}
               <View style={styles.itemRight}>
                 <TouchableOpacity
                   onPress={() => removerItem(item.id_interno)}

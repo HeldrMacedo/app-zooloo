@@ -49,6 +49,36 @@ export function getSiglaModalidade(nome: string, sigla?: string): string {
   return 'J';
 }
 
+const SIGLAS_CARTELA = ['QUI', 'SEN', 'LOT'];
+
+/** Quininha/Seninha/Lotinha: a aposta é uma cartela de dezenas. */
+export const ehCartelaDezenas = (sigla: string): boolean => SIGLAS_CARTELA.includes(sigla);
+
+/** Dezenas separadas por espaço, quebradas em linhas de até `colunas` caracteres. */
+export function quebrarDezenas(dezenas: string[], colunas: number = COLUNAS_CUPOM): string[] {
+  const linhas: string[] = [];
+  let atual = '';
+  dezenas.forEach((d) => {
+    const proxima = atual ? `${atual} ${d}` : d;
+    if (proxima.length > colunas) {
+      linhas.push(atual);
+      atual = d;
+    } else {
+      atual = proxima;
+    }
+  });
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+/** Linha de jogo do item: "M 1 ao 5" ou, na cartela, "QUI 13 dezenas". */
+export function linhaColocacao(s: SorteioDetalhe, sigla: string): string {
+  if (ehCartelaDezenas(sigla)) return `${sigla} ${s.palpites.length} dezenas`;
+  return s.colocao_inicial === s.colocao_final
+    ? `${sigla} ${s.colocao_inicial}`
+    : `${sigla} ${s.colocao_inicial} ao ${s.colocao_final}`;
+}
+
 /** Marca impressa/exibida só em reimpressões, para o pule não passar pelo original. */
 export const MARCA_SEGUNDA_VIA = '*** 2ª VIA ***';
 
@@ -96,15 +126,16 @@ export function gerarLinhasComprovante(
     data.sorteios.forEach((s) => {
       lines.push(linhaSorteio(s));
       lines.push((s.modalidade_apresentacao || 'APOSTA').toUpperCase());
-      const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
-      const dots = '.'.repeat(Math.max(2, 45 - palpitesStr.length));
-      lines.push(`${palpitesStr}${dots}`);
-
       const sigla = getSiglaModalidade(s.modalidade_apresentacao, s.modalidade_sigla);
-      const coloc =
-        s.colocao_inicial === s.colocao_final
-          ? `${sigla} ${s.colocao_inicial}`
-          : `${sigla} ${s.colocao_inicial} ao ${s.colocao_final}`;
+      if (ehCartelaDezenas(sigla) && Array.isArray(s.palpites)) {
+        lines.push(...quebrarDezenas(s.palpites));
+      } else {
+        const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
+        const dots = '.'.repeat(Math.max(2, 45 - palpitesStr.length));
+        lines.push(`${palpitesStr}${dots}`);
+      }
+
+      const coloc = linhaColocacao(s, sigla);
 
       const valor = `R$ ${s.total_sorteio.toFixed(2).replace('.', ',')}`;
       lines.push(coloc);
