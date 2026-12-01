@@ -27,6 +27,10 @@ export default function ApostaLayout() {
         options={{ title: 'Prêmios e Valor', headerBackTitle: 'Voltar' }}
       />
       <Stack.Screen
+        name="dezenas"
+        options={{ title: 'Cartela', headerBackTitle: 'Voltar' }}
+      />
+      <Stack.Screen
         name="preview"
         options={{ title: 'Carrinho', headerBackTitle: 'Voltar' }}
       />
