@@ -111,10 +111,11 @@ describe('MenuPrincipal', () => {
   it('itens padrão já saem em ordem alfabética', () => {
     const { getAllByTestId } = render(<MenuPrincipal visivel onFechar={jest.fn()} />);
     const ids = getAllByTestId(/^menu-item-/).map((n) => n.props.testID.replace('menu-item-', ''));
-    const titulos = secoesVisiveis(MENU_SECOES, false).flatMap((s) => s.itens).map((i) => [i.id, i.titulo]);
-    const esperado = [...titulos]
-      .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
-      .map((t) => t[0]);
+    const porTitulo = (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR');
+    // Seções em ordem alfabética e, dentro de cada uma, itens em ordem alfabética.
+    const esperado = [...secoesVisiveis(MENU_SECOES, false)]
+      .sort(porTitulo)
+      .flatMap((s) => [...s.itens].sort(porTitulo).map((i) => i.id));
     expect(ids).toEqual(esperado);
   });
 

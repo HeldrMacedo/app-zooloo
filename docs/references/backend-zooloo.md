@@ -12,7 +12,8 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 
 | Classe | Método | Chamado em |
 |---|---|---|
-| `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout` | `services/auth.ts` |
+| `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout`, `trocarSenha` | `services/auth.ts` |
+| `VendedorRestService` | `me` | `services/contaService.ts` |
 | `ModalidadeRestService` | `listar` | `services/apostaService.ts` |
 | `BilheteRestService` | `registrar` | `services/apostaService.ts` |
 | `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
@@ -65,6 +66,23 @@ tela de palpites. Nos compostos (`MC`, `MCD`, `CD`, `MI`, `CI`, `MCI`) vêm os c
 Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (backend antigo)
 é ignorado nessas modalidades. `BilheteRestService::registrar` recusa `PS` sem sufixo e
 `DDCOMB` (sem apuração no sorteio).
+
+## Conta do operador (`trocarSenha`, `VendedorRestService::me`)
+
+- `ApplicationAuthenticationRestService::trocarSenha` (Bearer) com `senha_atual` e `nova_senha`.
+  Só funciona com token de login mobile (com terminal). Regra do backend: 4 a 72 caracteres,
+  diferente da atual (sem exigir senha forte). Erros chegam como 422 com a mensagem
+  (`Senha atual incorreta.` etc.); muitas tentativas erradas = 429. No sucesso, o backend revoga
+  **todas** as sessões do usuário e devolve `token` + `refresh_token` novos: `AuthService.trocarSenha`
+  grava o par e este aparelho segue logado; os outros recebem 401 e voltam ao login. A confirmação
+  da nova senha é só da tela (`utils/contaHelpers.ts`). Sem resposta do servidor, a troca pode ter
+  sido gravada: a tela avisa para entrar com a senha nova se o app pedir login.
+- `VendedorRestService::me` → perfil do vendedor ativo (`nome`, `area_descricao`, `comissao`,
+  `limite_venda`, flags `pode_*`, `exibe_comissao`, `treinamento`). Usuário sem vendedor ativo
+  (ex.: coletor) recebe 422 `Este usuário não tem cadastro de vendedor ativo.`. Tipo: `types/conta.ts`.
+
+Telas: `app/conta/perfil.tsx` (Meu perfil) e `app/conta/senha.tsx` (Trocar senha), no menu,
+seção **Conta**. Circulares do legado: fora por ora (ver `tech-debt.md` do backend).
 
 ## Relatórios do vendedor (`CaixaRestService::resumo`)
 
@@ -127,7 +145,6 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 ## Disponível no backend, ainda não usado pelo app
 
 - `ModalidadeRestService::disponiveis`
-- `VendedorRestService::me`
 - `TerminalRestService::registrar`
 - `ResultadoRestService::recentes`
 - `VendasJbRestService` (relatórios de vendas JB) — **não usar no app**: não escopa por vendedor (ver `tech-debt` do backend)
@@ -138,4 +155,4 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-11-29.
+Última verificação contra o código do backend: 2026-11-30.

@@ -22,7 +22,7 @@ kanban-plugin: board
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
 - [x] Coleta: saldo e lançamentos [[2026-11-26-coleta-lancamentos]] #fase/5
 - [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
-- [ ] Troca de senha, perfil e circulares [[2026-11-26-conta-operador]] #fase/6
+- [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares adiadas)
 - [ ] Crash report, conectividade e atualização do app [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 

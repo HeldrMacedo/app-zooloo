@@ -193,6 +193,37 @@ class AuthService {
     return null;
   }
 
+  /**
+   * Troca a senha do usuário logado. O backend valida tudo (senha atual, regra da nova), revoga
+   * todas as sessões e devolve um par novo para este aparelho, que fica salvo aqui.
+   * Erro de validação chega com a mensagem do backend (422).
+   */
+  async trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+    let data: LoginResponse;
+    try {
+      data = await apiCall<LoginResponse>({
+        class: 'ApplicationAuthenticationRestService',
+        method: 'trocarSenha',
+        senha_atual: senhaAtual,
+        nova_senha: novaSenha,
+      });
+    } catch (e) {
+      if (e instanceof ApiError && e.httpStatus === 0) {
+        // Sem resposta: a troca pode ter sido gravada (e as sessões revogadas) mesmo assim.
+        throw new Error(
+          `${e.message} Se a senha tiver sido trocada, entre de novo usando a senha nova.`,
+        );
+      }
+      if (e instanceof Error) throw e;
+      throw new Error('Não foi possível trocar a senha.');
+    }
+    if (!data?.success || !data.token || !data.refresh_token) {
+      throw new Error(data?.message || 'Não foi possível trocar a senha.');
+    }
+    await saveToken(data.token);
+    await saveRefreshToken(data.refresh_token);
+  }
+
   async logout(): Promise<void> {
     const token = await getToken();
     const refresh = await getRefreshToken();

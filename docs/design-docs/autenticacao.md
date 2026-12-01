@@ -68,6 +68,7 @@ Todos via `POST /rest.php` com body JSON Adianti `{ class, method, ...data }`.
 | `validateToken` | Sim¹    | `{token}` (ou Bearer)                                | `{success, user, expires_at}`                                           |
 | `logout`        | Sim     | `{token, refresh_token}`                             | `{success}`                                                             |
 | `logoutAll`     | Sim     | `{}`                                                 | `{success}` — revoga todos os tokens ativos do usuário                  |
+| `trocarSenha`   | Sim     | `{senha_atual, nova_senha}`                          | `{success, token, refresh_token, expires_at, refresh_expires_at}` — revoga **todos** os tokens do usuário (`password_change`) e emite par novo com o mesmo terminal; exige token de login mobile |
 
 **Validação de terminal no login** (`cad_terminal` via `TerminalAuthHelper`):
 

@@ -277,3 +277,55 @@ describe('AuthService.isAuthenticated', () => {
     expect(await AuthService.isAuthenticated()).toBe(true);
   });
 });
+
+describe('AuthService.trocarSenha', () => {
+  const ok = (data) => ({ status: 200, json: async () => ({ status: 'success', data }) });
+
+  it('envia senha atual e nova com Bearer e grava o par novo devolvido', async () => {
+    const antigo = makeJwt(900);
+    await saveToken(antigo);
+    await saveRefreshToken('refresh-antigo');
+    const novoAccess = makeJwt(900, { jti: 'novo' });
+    (global.fetch as jest.Mock).mockResolvedValueOnce(
+      ok({ success: true, message: 'ok', token: novoAccess, refresh_token: 'refresh-novo' }),
+    );
+
+    await AuthService.trocarSenha('1234', '9876');
+
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(init.headers.Authorization).toBe(`Bearer ${antigo}`);
+    expect(JSON.parse(init.body)).toEqual({
+      class: 'ApplicationAuthenticationRestService',
+      method: 'trocarSenha',
+      senha_atual: '1234',
+      nova_senha: '9876',
+    });
+    expect(await getToken()).toBe(novoAccess);
+    expect(await getRefreshToken()).toBe('refresh-novo');
+  });
+
+  it('erro de validação (422) chega com a mensagem do backend e não mexe nos tokens', async () => {
+    const antigo = makeJwt(900);
+    await saveToken(antigo);
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      status: 422,
+      json: async () => ({ status: 'error', data: 'Senha atual incorreta.' }),
+    });
+    await expect(AuthService.trocarSenha('0000', '9876')).rejects.toThrow('Senha atual incorreta.');
+    expect(await getToken()).toBe(antigo);
+  });
+
+  it('sem resposta do servidor avisa que a senha pode ter sido trocada', async () => {
+    await saveToken(makeJwt(900));
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await expect(AuthService.trocarSenha('1234', '9876')).rejects.toThrow(
+      'entre de novo usando a senha nova',
+    );
+  });
+
+  it('resposta sem tokens é tratada como falha', async () => {
+    await saveToken(makeJwt(900));
+    (global.fetch as jest.Mock).mockResolvedValueOnce(ok({ success: true, message: 'ok' }));
+    await expect(AuthService.trocarSenha('1234', '9876')).rejects.toThrow('ok');
+  });
+});

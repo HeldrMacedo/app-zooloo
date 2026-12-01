@@ -68,6 +68,7 @@ function RootLayoutNav() {
       <Stack.Screen name="bilhete" />
       <Stack.Screen name="coleta" />
       <Stack.Screen name="relatorios" />
+      <Stack.Screen name="conta" />
     </Stack>
   );
 }
