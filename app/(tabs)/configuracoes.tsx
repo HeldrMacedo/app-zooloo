@@ -11,8 +11,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
-import { PreferredPrinter, PrinterService } from '@/services/PrinterService';
+import {
+  PreferenciaImpressora,
+  PreferredPrinter,
+  PrinterService,
+} from '@/services/PrinterService';
 import { BluetoothDevice } from '@/modules/zooloo-printer';
+
+const ESCOLHAS: { valor: PreferenciaImpressora; rotulo: string }[] = [
+  { valor: 'auto', rotulo: 'Automática' },
+  { valor: 'internal', rotulo: 'Interna' },
+  { valor: 'bluetooth', rotulo: 'Bluetooth' },
+];
 
 export default function ConfiguracoesScreen() {
   const [devices, setDevices] = useState<BluetoothDevice[]>([]);
@@ -22,12 +32,14 @@ export default function ConfiguracoesScreen() {
   const [preferred, setPreferred] = useState<PreferredPrinter | null>(null);
   const [printing, setPrinting] = useState(false);
   const [internalAvailable, setInternalAvailable] = useState(false);
+  const [preferencia, setPreferencia] = useState<PreferenciaImpressora>('auto');
 
   const loadDevices = useCallback(async () => {
     setLoading(true);
     try {
       const internal = await PrinterService.isInternalPrinterAvailable();
       setInternalAvailable(internal);
+      setPreferencia(await PrinterService.getPreferenciaImpressora());
 
       const ok = await PrinterService.ensureBluetoothPermissions();
       if (!ok) {
@@ -106,36 +118,31 @@ export default function ConfiguracoesScreen() {
     setPreferred(null);
   };
 
+  const handleEscolherImpressora = async (escolha: PreferenciaImpressora) => {
+    setPreferencia(escolha);
+    await PrinterService.setPreferenciaImpressora(escolha);
+  };
+
   const handleTestPrint = async () => {
     setPrinting(true);
     try {
-      const connected = await PrinterService.ensureConnected();
-      if (!connected) {
-        Alert.alert('Atenção', 'Conecte-se a uma impressora primeiro.');
-        return;
-      }
-
-      if (preferred) {
-        setConnectedDevice(preferred.macAddress);
-      }
-
-      const success = await PrinterService.printReceipt([
+      const r = await PrinterService.imprimir([
         'ZOOLOO BET - TESTE DE IMPRESSÃO',
         '===============================',
         'Data: ' + new Date().toLocaleString(),
-        'Terminal: CAIXA-01',
-        '',
-        'A conexão Bluetooth e os',
-        'comandos nativos ESC/POS',
-        'estão funcionando perfeitamente!',
+        'Acentuação: ÁÉÍÓÚ ÂÊÔ ÃÕ Ç',
+        '0123456789012345678901234567890123456789012345 6',
         '===============================',
         'Obrigado por utilizar o Zooloo',
       ]);
 
-      if (success) {
+      if (r.ok) {
         Alert.alert('Sucesso', 'Cupom de teste enviado para a impressora.');
       } else {
-        Alert.alert('Erro', 'Falha ao imprimir o teste. Verifique a conexão e tente novamente.');
+        Alert.alert('Erro', r.mensagem);
+      }
+      if (preferred && (await PrinterService.isConnected())) {
+        setConnectedDevice(preferred.macAddress);
       }
     } finally {
       setPrinting(false);
@@ -211,18 +218,33 @@ export default function ConfiguracoesScreen() {
         </View>
       )}
 
-      <View style={styles.internalBanner}>
-        <Ionicons
-          name={internalAvailable ? 'hardware-chip-outline' : 'information-circle-outline'}
-          size={16}
-          color={internalAvailable ? colors.green[600] : colors.gray[500]}
-        />
-        <Text style={styles.internalBannerText}>
-          {internalAvailable
-            ? 'Impressora interna da maquininha disponível neste dispositivo.'
-            : 'Impressora interna (CloudPOS) indisponível neste build. Use Bluetooth.'}
-        </Text>
-      </View>
+      {internalAvailable ? (
+        <View style={styles.internalBanner} testID="escolha-impressora">
+          <Text style={styles.internalBannerText}>
+            Esta maquineta tem impressora interna. Onde imprimir:
+          </Text>
+          <View style={styles.escolhas}>
+            {ESCOLHAS.map((e) => (
+              <TouchableOpacity
+                key={e.valor}
+                testID={`impressora-${e.valor}`}
+                style={[styles.escolha, preferencia === e.valor && styles.escolhaAtiva]}
+                onPress={() => handleEscolherImpressora(e.valor)}
+              >
+                <Text style={[styles.escolhaTexto, preferencia === e.valor && styles.textWhite]}>
+                  {e.rotulo}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.internalBanner}>
+          <Text style={styles.internalBannerText}>
+            Este aparelho não tem impressora interna. Use uma impressora Bluetooth.
+          </Text>
+        </View>
+      )}
 
       {loading ? (
         <View style={styles.centerContainer}>
@@ -248,7 +270,7 @@ export default function ConfiguracoesScreen() {
         />
       )}
 
-      {(connectedDevice || preferred) && (
+      {(connectedDevice || preferred || internalAvailable) && (
         <View style={styles.footer}>
           {connectedDevice && (
             <TouchableOpacity style={styles.disconnectButton} onPress={handleDisconnect}>
@@ -333,8 +355,6 @@ const styles = StyleSheet.create({
     color: colors.blue[600],
   },
   internalBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -342,8 +362,29 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border.light,
   },
-  internalBannerText: {
+  escolhas: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  escolha: {
     flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    backgroundColor: colors.white,
+  },
+  escolhaAtiva: {
+    backgroundColor: colors.blue[600],
+    borderColor: colors.blue[600],
+  },
+  escolhaTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.gray[700],
+  },
+  internalBannerText: {
     fontSize: 12,
     lineHeight: 18,
     color: colors.gray[600],

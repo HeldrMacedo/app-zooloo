@@ -41,3 +41,17 @@ android {
     abortOnError false
   }
 }
+
+// CloudPOS SDK oficial (WizarPOS) para a impressora interna da maquineta. O fabricante publica
+// só o .aar, que fica num repositório Maven local (libs/README.md). O repositório é registrado
+// no android/build.gradle pelo config plugin plugins/withCloudPosMavenRepo.js: com
+// --configure-on-demand o app resolve a dependência antes de este arquivo rodar.
+def CLOUDPOS_SDK_VERSION = '1.8.4.18'
+
+dependencies {
+  implementation "com.wizarpos:cloudpossdk:${CLOUDPOS_SDK_VERSION}"
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}

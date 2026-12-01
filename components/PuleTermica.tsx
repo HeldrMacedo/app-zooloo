@@ -85,29 +85,12 @@ export default function PuleTermica({ data, onFechar, segundaVia = false }: Pule
 
     setPrinting(true);
     try {
-      const connected = await PrinterService.ensureConnected();
-      if (!connected) {
+      const r = await PrinterService.imprimir(lines);
+      if (!r.ok) {
+        const semImpressora = r.motivo === 'sem-impressora';
         Alert.alert(
-          'Impressora não conectada',
-          'Configure uma impressora em Ajustes ou compartilhe o comprovante.',
-          [
-            {
-              text: 'Compartilhar',
-              onPress: () => {
-                compartilharImagem();
-              },
-            },
-            { text: 'OK', style: 'cancel' },
-          ],
-        );
-        return;
-      }
-
-      const ok = await PrinterService.printReceipt(lines);
-      if (!ok) {
-        Alert.alert(
-          'Erro',
-          'Falha ao imprimir. Verifique a impressora e tente novamente.',
+          semImpressora ? 'Impressora não conectada' : 'Erro',
+          semImpressora ? 'Configure uma impressora em Ajustes ou compartilhe o comprovante.' : r.mensagem,
           [
             {
               text: 'Compartilhar',

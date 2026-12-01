@@ -32,7 +32,7 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-leitor-qrcode-pule](active/2026-11-26-leitor-qrcode-pule.md) — QR no pule e leitura por câmera
 - [2026-11-26-pagamento-premio](active/2026-11-26-pagamento-premio.md) — consulta e pagamento de premiado
 - [2026-11-26-resultados](active/2026-11-26-resultados.md) — resultados das extrações
-- [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (bloqueado: SDK)
+- [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (SDK integrado; falta smoke na maquineta)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
 

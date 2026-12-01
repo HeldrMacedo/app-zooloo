@@ -37,7 +37,9 @@ class ZoolooPrinterModule extends NativeModule<ZoolooPrinterModuleEvents> {
   }
 
   async printInternal(_lines: string[]): Promise<boolean> {
-    return false;
+    throw Object.assign(new Error('Este aparelho não tem impressora interna.'), {
+      code: 'ERR_IMPRESSORA_INDISPONIVEL',
+    });
   }
 }
 

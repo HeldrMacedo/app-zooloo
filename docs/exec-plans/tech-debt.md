@@ -47,6 +47,18 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
       descartada, como `mov_coleta_chave_excluida` faz na coleta.
 - [ ] Validar no aparelho (maquineta) com a rede caindo no meio da venda.
 
+## Impressora interna (CloudPOS)
+
+- [ ] O AAR da WizarPOS traz +16 MB de libs nativas (EMV, biometria, pinpad...) nas duas ABIs
+      (aumento aceito em 2026-12-01; o corte é opcional).
+      Depois do smoke na maquineta, testar excluir as que a impressora não usa
+      (`packaging.jniLibs.excludes` no app via config plugin); manter `libjni_cloudpos_printer*`
+      e `libjni_cloudpos_sdkconstant`.
+- [ ] Fonte da interna (`FONTE` em `CloudPosPrinter.kt`) escolhida sem aparelho: conferir se as
+      47 colunas de `COLUNAS_CUPOM` cabem numa linha.
+- [ ] Coleta (`coletaRecibos`) ainda usa `printReceipt` (só `boolean`): a tela não mostra o
+      motivo da falha da impressora.
+
 ## Pós-venda (bilhetes)
 
 - [ ] **Filtro "Premiados":** `BilheteRestService::lista` aceita `situacao=premiados` no

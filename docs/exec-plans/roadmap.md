@@ -6,7 +6,7 @@ kanban-plugin: board
 
 ## 🔴 Bloqueado
 
-- [ ] Impressão térmica (CloudPOS interno maquininha) — falta SDK do fabricante [[2026-11-26-impressora-cloudpos]] #fase/5
+- [ ] Impressão térmica (CloudPOS interno maquininha) — SDK integrado, falta smoke na maquineta [[2026-11-26-impressora-cloudpos]] #fase/5
 
 
 ## 🟡 A Fazer

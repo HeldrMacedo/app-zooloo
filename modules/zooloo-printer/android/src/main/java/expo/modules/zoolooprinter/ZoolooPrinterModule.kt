@@ -1,10 +1,14 @@
 package expo.modules.zoolooprinter
 
+import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class ZoolooPrinterModule : Module() {
   private val printerManager = PrinterManager()
+  private val cloudPosPrinter by lazy {
+    CloudPosPrinter(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
+  }
 
   override fun definition() = ModuleDefinition {
     Name("ZoolooPrinter")
@@ -39,13 +43,15 @@ class ZoolooPrinterModule : Module() {
       printerManager.printLines(lines)
     }
 
-    // CloudPOS internal printer — stubs until official SDK is integrated
+    // Impressora interna da maquineta CloudPOS (SDK oficial WizarPOS).
     AsyncFunction("isInternalPrinterAvailable") {
-      printerManager.isInternalPrinterAvailable()
+      cloudPosPrinter.isAvailable()
     }
 
+    // Lança CodedException (ERR_IMPRESSORA_SEM_PAPEL, ...) em vez de devolver false.
     AsyncFunction("printInternal") { lines: List<String> ->
-      printerManager.printInternal(lines)
+      cloudPosPrinter.print(lines)
+      true
     }
   }
 }

@@ -10,7 +10,7 @@ jest.mock('@/services/relatorioService', () => ({
   RelatorioService: { situacaoFechamento: jest.fn(), fecharDia: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { printReceipt: jest.fn() },
+  PrinterService: { imprimir: jest.fn() },
 }));
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -50,7 +50,7 @@ describe('FechamentoScreen', () => {
     jest.clearAllMocks();
     RelatorioService.situacaoFechamento.mockResolvedValue(aberto);
     RelatorioService.fecharDia.mockResolvedValue({ ...fechado, resumo });
-    PrinterService.printReceipt.mockResolvedValue(true);
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
 
@@ -83,14 +83,14 @@ describe('FechamentoScreen', () => {
     const { findByText } = render(<FechamentoScreen />);
     fireEvent.press(await findByText('Fechar dia'));
     confirmar('Fechar dia');
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
-    const texto = PrinterService.printReceipt.mock.calls[0][0].join('\n');
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    const texto = PrinterService.imprimir.mock.calls[0][0].join('\n');
     expect(texto).toContain('FECHAMENTO DO DIA');
     expect(texto).toContain('R$ 130,00');
   });
 
   it('falha de impressão não desfaz o fechamento e avisa; dá para reimprimir', async () => {
-    PrinterService.printReceipt.mockResolvedValueOnce(false);
+    PrinterService.imprimir.mockResolvedValueOnce({ ok: false, motivo: 'sem-impressora', mensagem: 'Nenhuma impressora disponível. Configure uma em Ajustes.' });
     const { findByText } = render(<FechamentoScreen />);
     fireEvent.press(await findByText('Fechar dia'));
     confirmar('Fechar dia');
@@ -100,7 +100,7 @@ describe('FechamentoScreen', () => {
     );
     RelatorioService.situacaoFechamento.mockResolvedValue({ ...fechado, ja_fechado: true, resumo });
     fireEvent.press(await findByText('Imprimir comprovante'));
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(2));
     expect(RelatorioService.fecharDia).toHaveBeenCalledTimes(1);
   });
 
@@ -118,9 +118,9 @@ describe('FechamentoScreen', () => {
     expect(queryByText('Fechar dia')).toBeNull();
 
     fireEvent.press(await findByText('Imprimir comprovante'));
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
     expect(RelatorioService.fecharDia).not.toHaveBeenCalled();
-    const texto = PrinterService.printReceipt.mock.calls[0][0].join('\n');
+    const texto = PrinterService.imprimir.mock.calls[0][0].join('\n');
     expect(texto).toContain('*** 2ª VIA ***');
     expect(texto).toContain('Reimpresso em:');
     expect(texto).toContain('Fechado em: 29/11/2026 18:05');
@@ -137,7 +137,7 @@ describe('FechamentoScreen', () => {
     await findByText('Dia 29/11/2026 aberto');
     expect(Alert.alert).toHaveBeenCalledWith('Fechamento do dia', expect.stringContaining('O dia mudou'));
     expect(RelatorioService.fecharDia).not.toHaveBeenCalled();
-    expect(PrinterService.printReceipt).not.toHaveBeenCalled();
+    expect(PrinterService.imprimir).not.toHaveBeenCalled();
   });
 
   it('dia fechado por outro aparelho: avisa e imprime como 2ª via', async () => {
@@ -145,9 +145,9 @@ describe('FechamentoScreen', () => {
     const { findByText } = render(<FechamentoScreen />);
     fireEvent.press(await findByText('Fechar dia'));
     confirmar('Fechar dia');
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
     expect(Alert.alert).toHaveBeenCalledWith('Fechamento do dia', expect.stringContaining('outro aparelho'));
-    expect(PrinterService.printReceipt.mock.calls[0][0].join('\n')).toContain('*** 2ª VIA ***');
+    expect(PrinterService.imprimir.mock.calls[0][0].join('\n')).toContain('*** 2ª VIA ***');
   });
 
   it('resposta sem resumo avisa em vez de não imprimir em silêncio', async () => {
@@ -158,7 +158,7 @@ describe('FechamentoScreen', () => {
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('resumo')),
     );
-    expect(PrinterService.printReceipt).not.toHaveBeenCalled();
+    expect(PrinterService.imprimir).not.toHaveBeenCalled();
   });
 
   it('dois toques rápidos em reimprimir imprimem uma vez só', async () => {
@@ -167,7 +167,7 @@ describe('FechamentoScreen', () => {
     await findByText('Imprimir comprovante');
     fireEvent.press(getByText('Imprimir comprovante'));
     fireEvent.press(getByText('Imprimir comprovante'));
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
     // 1 na montagem + 1 da reimpressão
     expect(RelatorioService.situacaoFechamento).toHaveBeenCalledTimes(2);
   });
