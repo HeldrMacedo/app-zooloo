@@ -4,9 +4,10 @@ import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
-import { ApostaService } from '@/services/apostaService';
+import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import AuthService from '@/services/auth';
-import { Extracao } from '@/types/aposta';
+import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
+import { ApostaItem, Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import {
   escolherDataInicial,
@@ -34,7 +35,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 type SorteioSelecionado = { sorteio_id: number; data_sorteio: string; descricao: string };
 
 export default function PreviewScreen() {
-  const { itens, removerItem, limparCarrinho, getTotalEstimado } = useCarrinho();
+  const { itens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
   const { terminal } = useAuth();
 
   // O calendário (só dias com sorteio aberto, >= hoje) troca a lista de extrações exibida; as
@@ -54,6 +55,18 @@ export default function PreviewScreen() {
   const [loading, setLoading] = useState(false);
 
   const [reciboData, setReciboData] = useState<any>(null);
+  // Venda enviada sem resposta definitiva (ADR-001). Enquanto existir, não se começa outra.
+  const [pendente, setPendente] = useState<VendaPendente | null>(null);
+
+  useEffect(() => {
+    let atual = true;
+    carregarVendaPendente().then((v) => {
+      if (atual) setPendente(v);
+    });
+    return () => {
+      atual = false;
+    };
+  }, []);
 
   // Mantém a data escolhida se ela ainda tiver sorteio aberto; senão vai para a primeira disponível.
   const carregarDatas = useCallback(async () => {
@@ -181,20 +194,73 @@ export default function PreviewScreen() {
         },
       };
 
-      const response = await ApostaService.registrarBilhete(payload);
-      setReciboData(response);
-      limparCarrinho();
+      await tratarResultado(await ApostaService.iniciarVenda(payload, itens), itens);
     } catch (e: any) {
       Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Carrinho atual = itens da venda (mesma sessão)? Itens novos, de depois de um reinício, ficam. */
+  const carrinhoEhDaVenda = (daVenda: ApostaItem[]) =>
+    itens.length === daVenda.length && itens.every((i, n) => i.id_interno === daVenda[n].id_interno);
+
+  const mostrarRecibo = (bilhete: unknown, daVenda: ApostaItem[]) => {
+    setPendente(null);
+    setReciboData(bilhete);
+    if (carrinhoEhDaVenda(daVenda)) limparCarrinho();
+  };
+
+  const tratarResultado = async (r: ResultadoVenda, daVenda: ApostaItem[]) => {
+    if (r.status === 'confirmada') {
+      mostrarRecibo(r.bilhete, daVenda);
+    } else if (r.status === 'pendente') {
+      setPendente(r.venda);
+      Alert.alert('Venda não confirmada', r.mensagem);
+    } else {
+      setPendente(null);
+      restaurarItens(daVenda);
+      Alert.alert('Erro ao Registrar', r.mensagem);
       // O sorteio pode ter encerrado enquanto o vendedor revisava: relê datas e extrações.
       await carregarDatas();
+    }
+  };
+
+  const handleReenviar = async () => {
+    if (!pendente) return;
+    setLoading(true);
+    try {
+      await tratarResultado(await ApostaService.enviarVenda(pendente), pendente.itens);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerificarPendente = async () => {
+    if (!pendente) return;
+    setLoading(true);
+    try {
+      const r = await ApostaService.resolverPendente(pendente);
+      if (r.status === 'confirmada') {
+        mostrarRecibo(r.bilhete, pendente.itens);
+      } else if (r.status === 'nao-registrada') {
+        setPendente(null);
+        restaurarItens(r.venda.itens);
+        Alert.alert(
+          'Venda não registrada',
+          'O servidor não recebeu esta venda. As apostas continuam no carrinho.',
+        );
+      } else {
+        Alert.alert('Sem conexão', `${r.mensagem} A venda continua pendente.`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const confirmDisabled =
-    loading || itens.length === 0 || extracoesSelecionadas.length === 0;
+    loading || !!pendente || itens.length === 0 || extracoesSelecionadas.length === 0;
 
   if (reciboData) {
     return (
@@ -219,6 +285,38 @@ export default function PreviewScreen() {
     <Screen safe="withHeader" contentStyle={styles.screenContent}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.pageTitle}>Revisar Apostas</Text>
+
+        {pendente && (
+          <View style={styles.pendenteCard} testID="venda-pendente">
+            <View style={styles.pendenteTituloRow}>
+              <Ionicons name="cloud-offline-outline" size={22} color={colors.danger.DEFAULT} />
+              <Text style={styles.pendenteTitulo}>Venda não confirmada</Text>
+            </View>
+            <Text style={styles.pendenteTexto}>
+              {`A última venda (R$ ${totalPendente(pendente).toFixed(2).replace('.', ',')}) ficou sem ` +
+                'resposta do servidor e pode ter sido registrada. Reenviar não duplica o bilhete. ' +
+                'Nova venda só depois de resolver esta.'}
+            </Text>
+            <View style={styles.pendenteBotoes}>
+              <TouchableOpacity
+                testID="reenviar-venda"
+                onPress={handleReenviar}
+                disabled={loading}
+                style={[styles.pendenteBotao, styles.buttonGreen]}
+              >
+                <Text style={styles.pendenteBotaoTexto}>Reenviar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="verificar-venda"
+                onPress={handleVerificarPendente}
+                disabled={loading}
+                style={[styles.pendenteBotao, styles.pendenteBotaoSecundario]}
+              >
+                <Text style={styles.pendenteBotaoSecundarioTexto}>Verificar e descartar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {itens.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -428,6 +526,55 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.gray[800],
     marginBottom: 16,
+  },
+  pendenteCard: {
+    backgroundColor: colors.yellow[50],
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.danger.DEFAULT,
+    marginBottom: 16,
+  },
+  pendenteTituloRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  pendenteTitulo: {
+    fontWeight: '700',
+    fontSize: 16,
+    color: colors.gray[800],
+  },
+  pendenteTexto: {
+    color: colors.gray[700],
+    marginBottom: 12,
+  },
+  pendenteBotoes: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  pendenteBotao: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  pendenteBotaoTexto: {
+    color: colors.white,
+    fontWeight: '700',
+  },
+  pendenteBotaoSecundario: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+  },
+  pendenteBotaoSecundarioTexto: {
+    color: colors.gray[700],
+    fontWeight: '700',
+    textAlign: 'center',
   },
   emptyCard: {
     backgroundColor: colors.white,
@@ -678,6 +825,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+/** Total estimado dos itens da venda pendente (só para identificá-la na tela). */
+function totalPendente(venda: VendaPendente): number {
+  return venda.itens.reduce((total, item) => total + item.total_item, 0);
+}
 
 function paraSelecionado(ext: Extracao, data: string): SorteioSelecionado {
   return { sorteio_id: ext.sorteio_id, data_sorteio: data, descricao: ext.descricao || ext.descricao_mobile };

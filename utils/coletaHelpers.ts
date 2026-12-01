@@ -20,10 +20,13 @@ export function parseValor(texto: string): number | null {
   return valor > 0 && valor <= VALOR_MAXIMO ? valor : null;
 }
 
-/** Id do lançamento para a idempotência (até 64 caracteres). Use `chaveDaTentativa` (services/coletaChaves). */
-export function gerarChave(): string {
+/**
+ * Chave de idempotência (até 64 caracteres, só letras, dígitos e `-`). Na coleta use
+ * `chaveDaTentativa` (services/coletaChaves); na venda o prefixo é `v`.
+ */
+export function gerarChave(prefixo = 'c'): string {
   const aleatorio = Array.from({ length: 3 }, () => Math.random().toString(36).slice(2, 10)).join('');
-  return `c-${Date.now().toString(36)}-${aleatorio}`.slice(0, 64);
+  return `${prefixo}-${Date.now().toString(36)}-${aleatorio}`.slice(0, 64);
 }
 
 export function rotuloTipo(tipo: TipoLancamento): string {

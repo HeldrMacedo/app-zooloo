@@ -1,5 +1,36 @@
-import { apiCall } from '@/services/apiClient';
-import { BilheteRegistroPayload, BilheteRegistroResponse, Extracao, Modalidade, PalpiteCotado } from '@/types/aposta';
+import { apiCall, podeTerSidoGravado } from '@/services/apiClient';
+import {
+  VendaPendente,
+  limparVendaPendente,
+  salvarVendaPendente,
+} from '@/services/vendaPendente';
+import {
+  ApostaItem,
+  BilheteRegistroPayload,
+  BilheteRegistroResponse,
+  Extracao,
+  Modalidade,
+  PalpiteCotado,
+} from '@/types/aposta';
+import { gerarChave } from '@/utils/coletaHelpers';
+
+/** Resultado de um envio de venda (ADR-001). */
+export type ResultadoVenda =
+  | { status: 'confirmada'; bilhete: BilheteRegistroResponse }
+  /** Sem resposta definitiva: a venda pode ter sido gravada. Fica pendente até reenviar ou checar. */
+  | { status: 'pendente'; venda: VendaPendente; mensagem: string }
+  /** O servidor recusou (4xx) e nada foi gravado. */
+  | { status: 'recusada'; mensagem: string };
+
+/** Resultado da checagem de uma venda pendente pelo servidor. */
+export type ResultadoPendencia =
+  | { status: 'confirmada'; bilhete: BilheteRegistroResponse }
+  /** O servidor não tem o bilhete: a pendência foi descartada e os itens podem voltar ao carrinho. */
+  | { status: 'nao-registrada'; venda: VendaPendente }
+  | { status: 'sem-resposta'; mensagem: string };
+
+export const AVISO_VENDA_PENDENTE =
+  'Sem resposta do servidor. A venda pode ter sido registrada. Reenviar não duplica o bilhete.';
 
 export class ApostaService {
   /**
@@ -80,6 +111,69 @@ export class ApostaService {
         data: payload.data,
       }
     );
+  }
+
+  /**
+   * Bilhete do vendedor gravado com a chave de idempotência, ou `null`.
+   * Chama a API `BilheteRestService::porChave`.
+   */
+  static async buscarBilhetePorChave(chave: string): Promise<BilheteRegistroResponse | null> {
+    const bilhete = await apiCall<BilheteRegistroResponse | null>({
+      class: 'BilheteRestService',
+      method: 'porChave',
+      chave_idempotencia: chave,
+    });
+    return bilhete ?? null;
+  }
+
+  /**
+   * Nova venda: gera a chave, grava a pendência e envia. Quem chama garante que não há outra
+   * venda pendente (uma chave nova com a antiga sem resposta poderia duplicar o bilhete).
+   */
+  static async iniciarVenda(
+    payload: BilheteRegistroPayload,
+    itens: ApostaItem[],
+    agora: number = Date.now(),
+  ): Promise<ResultadoVenda> {
+    const chave = gerarChave('v');
+    const venda: VendaPendente = {
+      chave,
+      payload: { data: { ...payload.data, chave_idempotencia: chave } },
+      itens,
+      em: agora,
+    };
+    await salvarVendaPendente(venda);
+    return ApostaService.enviarVenda(venda);
+  }
+
+  /** Envia (ou reenvia) a venda com a chave dela. A pendência só sai com resposta definitiva. */
+  static async enviarVenda(venda: VendaPendente): Promise<ResultadoVenda> {
+    try {
+      const bilhete = await ApostaService.registrarBilhete(venda.payload);
+      await limparVendaPendente();
+      return { status: 'confirmada', bilhete };
+    } catch (e) {
+      if (podeTerSidoGravado(e)) {
+        return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
+      }
+      await limparVendaPendente();
+      return { status: 'recusada', mensagem: (e as Error)?.message || 'Houve um erro.' };
+    }
+  }
+
+  /** Pergunta ao servidor se a venda pendente foi gravada, para descartá-la com segurança. */
+  static async resolverPendente(venda: VendaPendente): Promise<ResultadoPendencia> {
+    let bilhete: BilheteRegistroResponse | null;
+    try {
+      bilhete = await ApostaService.buscarBilhetePorChave(venda.chave);
+    } catch (e) {
+      return {
+        status: 'sem-resposta',
+        mensagem: (e as Error)?.message || 'Não foi possível conectar ao servidor.',
+      };
+    }
+    await limparVendaPendente();
+    return bilhete ? { status: 'confirmada', bilhete } : { status: 'nao-registrada', venda };
   }
 
   /**

@@ -61,6 +61,8 @@ export interface JogoPayload {
 export interface BilheteRegistroPayload {
   data: {
     terminal_id: number;
+    /** Uma por tentativa de venda: o reenvio com a mesma chave devolve o bilhete já gravado. */
+    chave_idempotencia?: string;
     nome_cliente?: string;
     fone_cliente?: string;
     jogos: JogoPayload[];
@@ -99,6 +101,8 @@ export interface BilheteRegistroResponse {
   fone_cliente?: string | null;
   terminal_id?: number | string;
   sorteios?: SorteioDetalhe[];
+  /** Só no `registrar`: `true` = a chave já tinha bilhete gravado (nada novo foi criado). */
+  reenvio?: boolean;
 }
 
 /**

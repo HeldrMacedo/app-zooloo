@@ -37,6 +37,16 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 - [ ] Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
 - [ ] Task 9 do printer-hardening (smoke no device) sem checklist reproduzível.
 
+## Venda (pendência sem resposta, ADR-001)
+
+- [ ] A pendência só aparece no Preview (Fazer aposta → carrinho). Se o vendedor não voltar a
+      vender, ela fica sem resolver. Avaliar um aviso na Home.
+- [ ] "Verificar e descartar" confia no `porChave`. Se a requisição original ainda estiver
+      presa no servidor quando o vendedor verifica, o servidor responde `null` e depois grava.
+      Na prática o timeout de 15 s cobre isso; um backend mais rígido poderia "queimar" a chave
+      descartada, como `mov_coleta_chave_excluida` faz na coleta.
+- [ ] Validar no aparelho (maquineta) com a rede caindo no meio da venda.
+
 ## Pós-venda (bilhetes)
 
 - [ ] **Filtro "Premiados":** `BilheteRestService::lista` aceita `situacao=premiados` no

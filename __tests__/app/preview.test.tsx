@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import PreviewScreen from '../../app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
 import AuthService from '@/services/auth';
+import { carregarVendaPendente } from '@/services/vendaPendente';
 
 const HOJE = '2026-11-15';
 
@@ -33,9 +34,13 @@ jest.mock('@/services/apostaService', () => ({
   ApostaService: {
     listarDatasSorteio: jest.fn(),
     listarExtracoes: jest.fn(),
-    registrarBilhete: jest.fn(),
+    iniciarVenda: jest.fn(),
+    enviarVenda: jest.fn(),
+    resolverPendente: jest.fn(),
   },
 }));
+
+jest.mock('@/services/vendaPendente', () => ({ carregarVendaPendente: jest.fn() }));
 
 jest.mock('@/services/auth', () => ({
   __esModule: true,
@@ -46,6 +51,7 @@ const mockCarrinho = {
   itens: [] as any[],
   removerItem: jest.fn(),
   limparCarrinho: jest.fn(),
+  restaurarItens: jest.fn(),
   getTotalEstimado: jest.fn(() => 10),
 };
 jest.mock('@/context/CarrinhoContext', () => ({ useCarrinho: () => mockCarrinho }));
@@ -113,6 +119,7 @@ beforeEach(() => {
   mockCarrinho.itens = [ITEM];
   mockCarrinho.getTotalEstimado.mockReturnValue(10);
   mockAuth.terminal = { terminal_id: 7 };
+  (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -228,7 +235,7 @@ describe('PreviewScreen — data do sorteio', () => {
 
   it('confirmar envia os sorteios de todas as datas escolhidas', async () => {
     svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
-    svc.registrarBilhete.mockResolvedValue({ jb_id: 5 });
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 5 } });
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     fireEvent.press(getByTestId('botao-data-sorteio'));
@@ -240,7 +247,7 @@ describe('PreviewScreen — data do sorteio', () => {
       fireEvent.press(getByTestId('confirmar-aposta'));
     });
 
-    const ids = svc.registrarBilhete.mock.calls[0][0].data.jogos.map((j: any) => j.sorteio_id);
+    const ids = svc.iniciarVenda.mock.calls[0][0].data.jogos.map((j: any) => j.sorteio_id);
     expect(ids).toEqual([11, 12]);
   });
 
@@ -325,13 +332,13 @@ describe('PreviewScreen — extrações e totais', () => {
     expect(await findByText('Nenhuma aposta no carrinho.')).toBeTruthy();
     await findByText('Extração PT 10:40');
     fireEvent.press(getByTestId('confirmar-aposta'));
-    expect(svc.registrarBilhete).not.toHaveBeenCalled();
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
   });
 });
 
 describe('PreviewScreen — confirmar', () => {
   it('registra o bilhete com o terminal e as extrações selecionadas e mostra a pule', async () => {
-    svc.registrarBilhete.mockResolvedValue({ jb_id: 99 });
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
 
@@ -339,22 +346,25 @@ describe('PreviewScreen — confirmar', () => {
       fireEvent.press(getByTestId('confirmar-aposta'));
     });
 
-    expect(svc.registrarBilhete).toHaveBeenCalledWith({
-      data: {
-        terminal_id: 7,
-        jogos: [
-          {
-            sorteio_id: 11,
-            modalidade_id: 2,
-            palpites: ['1234'],
-            colocacao_inicial: 1,
-            colocacao_final: 1,
-            valor_palpite: 10,
-            rateado: true,
-          },
-        ],
+    expect(svc.iniciarVenda).toHaveBeenCalledWith(
+      {
+        data: {
+          terminal_id: 7,
+          jogos: [
+            {
+              sorteio_id: 11,
+              modalidade_id: 2,
+              palpites: ['1234'],
+              colocacao_inicial: 1,
+              colocacao_final: 1,
+              valor_palpite: 10,
+              rateado: true,
+            },
+          ],
+        },
       },
-    });
+      [ITEM],
+    );
     expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
     expect(await findByText('PULE 99')).toBeTruthy();
 
@@ -365,13 +375,13 @@ describe('PreviewScreen — confirmar', () => {
   it('usa o terminal salvo quando o contexto não tem terminal', async () => {
     mockAuth.terminal = null;
     (AuthService.getStoredTerminal as jest.Mock).mockResolvedValue({ terminal_id: 8 });
-    svc.registrarBilhete.mockResolvedValue({ jb_id: 1 });
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 1 } });
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     await act(async () => {
       fireEvent.press(getByTestId('confirmar-aposta'));
     });
-    expect(svc.registrarBilhete.mock.calls[0][0].data.terminal_id).toBe(8);
+    expect(svc.iniciarVenda.mock.calls[0][0].data.terminal_id).toBe(8);
   });
 
   it('sem terminal avisa e não registra', async () => {
@@ -383,11 +393,11 @@ describe('PreviewScreen — confirmar', () => {
       fireEvent.press(getByTestId('confirmar-aposta'));
     });
     expect(Alert.alert).toHaveBeenCalledWith('Terminal não vinculado', expect.any(String));
-    expect(svc.registrarBilhete).not.toHaveBeenCalled();
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
   });
 
   it('erro ao registrar mostra a mensagem do backend', async () => {
-    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 11 não disponível para esta área ou já encerrado' });
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     await act(async () => {
@@ -400,7 +410,7 @@ describe('PreviewScreen — confirmar', () => {
   });
 
   it('erro ao registrar recarrega as extrações da mesma data', async () => {
-    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 11 não disponível para esta área ou já encerrado' });
     const { findByText, getByTestId, queryByText, queryByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     svc.listarExtracoes.mockResolvedValue([EXT_B]);
@@ -422,7 +432,7 @@ describe('PreviewScreen — confirmar', () => {
   });
 
   it('erro ao registrar com a data sem sorteio aberto muda para a próxima data', async () => {
-    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 11 não disponível para esta área ou já encerrado'));
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 11 não disponível para esta área ou já encerrado' });
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     svc.listarDatasSorteio.mockResolvedValue(['2026-11-17']);
@@ -439,7 +449,7 @@ describe('PreviewScreen — confirmar', () => {
 
   it('erro ao registrar tira da seleção sorteios de datas que não estão mais disponíveis', async () => {
     svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
-    svc.registrarBilhete.mockRejectedValue(new Error('Sorteio 12 não disponível para esta área ou já encerrado'));
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 12 não disponível para esta área ou já encerrado' });
     const { findByText, getByTestId, queryByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     fireEvent.press(getByTestId('botao-data-sorteio'));
@@ -460,12 +470,156 @@ describe('PreviewScreen — confirmar', () => {
   });
 
   it('erro sem mensagem ao registrar mostra texto padrão', async () => {
-    svc.registrarBilhete.mockRejectedValue({});
+    svc.iniciarVenda.mockRejectedValue({});
     const { findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     await act(async () => {
       fireEvent.press(getByTestId('confirmar-aposta'));
     });
     expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Houve um erro.');
+  });
+});
+
+describe('PreviewScreen — venda pendente (ADR-001)', () => {
+  const PENDENTE = {
+    chave: 'v-abc-123456',
+    payload: { data: { terminal_id: 7, chave_idempotencia: 'v-abc-123456', jogos: [] } },
+    itens: [ITEM],
+    em: 1,
+  };
+
+  async function confirmar(getByTestId: any) {
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+  }
+
+  it('sem resposta do servidor: avisa, mantém o carrinho e bloqueia nova venda', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'pendente', venda: PENDENTE, mensagem: 'Sem resposta do servidor.' });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await confirmar(getByTestId);
+
+    expect(Alert.alert).toHaveBeenCalledWith('Venda não confirmada', 'Sem resposta do servidor.');
+    expect(mockCarrinho.limparCarrinho).not.toHaveBeenCalled();
+    expect(getByTestId('venda-pendente')).toHaveTextContent(/R\$ 10,00/);
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('pendência salva de antes (reinício do app) aparece ao abrir e bloqueia nova venda', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    const { findByTestId, findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    expect(await findByTestId('venda-pendente')).toBeTruthy();
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('reenviar manda a venda pendente e, confirmada, mostra a pule e limpa o carrinho dela', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77, reenvio: true } });
+    const { findByTestId, findByText, queryByTestId } = renderPreview();
+    const botao = await findByTestId('reenviar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(svc.enviarVenda).toHaveBeenCalledWith(PENDENTE);
+    expect(await findByText('PULE 77')).toBeTruthy();
+    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(queryByTestId('venda-pendente')).toBeNull();
+  });
+
+  it('venda confirmada depois de um reinício não apaga apostas novas do carrinho', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ ...PENDENTE, itens: [{ ...ITEM, id_interno: 'antigo' }] });
+    svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77 } });
+    const { findByTestId, findByText } = renderPreview();
+    const botao = await findByTestId('reenviar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(await findByText('PULE 77')).toBeTruthy();
+    expect(mockCarrinho.limparCarrinho).not.toHaveBeenCalled();
+  });
+
+  it('reenviar ainda sem rede mantém a pendência', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.enviarVenda.mockResolvedValue({ status: 'pendente', venda: PENDENTE, mensagem: 'Sem resposta do servidor.' });
+    const { findByTestId, getByTestId } = renderPreview();
+    const botao = await findByTestId('reenviar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith('Venda não confirmada', 'Sem resposta do servidor.');
+    expect(getByTestId('venda-pendente')).toBeTruthy();
+  });
+
+  it('reenvio recusado pelo servidor descarta a pendência e devolve os itens ao carrinho', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.enviarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 11 não disponível para esta área ou já encerrado' });
+    const { findByTestId, queryByTestId } = renderPreview();
+    const botao = await findByTestId('reenviar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Sorteio 11 não disponível para esta área ou já encerrado');
+    expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([ITEM]);
+    expect(queryByTestId('venda-pendente')).toBeNull();
+  });
+
+  it('verificar: bilhete gravado no servidor mostra a pule', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.resolverPendente.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 78 } });
+    const { findByTestId, findByText } = renderPreview();
+    const botao = await findByTestId('verificar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(svc.resolverPendente).toHaveBeenCalledWith(PENDENTE);
+    expect(await findByText('PULE 78')).toBeTruthy();
+  });
+
+  it('verificar: venda não registrada descarta a pendência, devolve os itens e libera nova venda', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: PENDENTE });
+    const { findByTestId, findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    const botao = await findByTestId('verificar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([ITEM]);
+    expect(Alert.alert).toHaveBeenCalledWith('Venda não registrada', expect.any(String));
+    expect(queryByTestId('venda-pendente')).toBeNull();
+    expect(getByTestId('confirmar-aposta')).not.toBeDisabled();
+  });
+
+  it('verificar sem rede avisa e mantém a pendência', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc.resolverPendente.mockResolvedValue({ status: 'sem-resposta', mensagem: 'Não foi possível conectar ao servidor.' });
+    const { findByTestId, getByTestId } = renderPreview();
+    const botao = await findByTestId('verificar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Sem conexão',
+      'Não foi possível conectar ao servidor. A venda continua pendente.',
+    );
+    expect(getByTestId('venda-pendente')).toBeTruthy();
   });
 });
