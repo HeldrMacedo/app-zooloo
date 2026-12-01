@@ -17,6 +17,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * `true` quando a escrita pode ter sido gravada apesar do erro (sem conexão, tempo esgotado,
+ * erro do servidor). Erro 4xx (regra de negócio, sessão) = o servidor recusou e desfez tudo.
+ */
+export function podeTerSidoGravado(e: unknown): boolean {
+  return !(e instanceof ApiError && e.httpStatus >= 400 && e.httpStatus < 500);
+}
+
 interface JwtPayload {
   exp?: number;
   expires?: number;

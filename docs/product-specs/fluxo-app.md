@@ -197,10 +197,18 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 ### 7. Finalização e pule
 
 Ao finalizar, o app envia o carrinho via `apiCall` (Bearer + refresh + retry já cuidados
-pelo `apiClient`). Em erro, `ApiError` é exibido e o Preview relê datas e extrações (o sorteio
-pode ter passado da hora limite enquanto o vendedor revisava): mantém a data escolhida se ainda
-houver sorteio aberto nela, senão vai para a primeira disponível. Extrações marcadas que não
-estão mais abertas saem da seleção. O vendedor confere e tenta de novo.
+pelo `apiClient`). Quando o servidor recusa (4xx), `ApiError` é exibido e o Preview relê datas e
+extrações (o sorteio pode ter passado da hora limite enquanto o vendedor revisava): mantém a data
+escolhida se ainda houver sorteio aberto nela, senão vai para a primeira disponível. Extrações
+marcadas que não estão mais abertas saem da seleção. O vendedor confere e tenta de novo.
+
+Sem resposta (sem conexão, tempo esgotado, 5xx), a venda **não** é vendida offline
+([ADR-001](../design-docs/adr/ADR-001-venda-sem-offline.md)): fica **pendente** e o carrinho é
+mantido. O Preview mostra o cartão "Venda não confirmada" e bloqueia nova venda até resolver.
+**Reenviar** manda a mesma venda com a mesma `chave_idempotencia`; se o servidor já tinha gravado,
+devolve o mesmo bilhete. **Verificar e descartar** pergunta ao servidor (`porChave`): se o bilhete
+existe, mostra o pule; se não existe, descarta a pendência e devolve as apostas ao carrinho. A
+pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Preview pelo carrinho.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 

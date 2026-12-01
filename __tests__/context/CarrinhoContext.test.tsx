@@ -73,6 +73,21 @@ describe('CarrinhoContext', () => {
     expect(result.current.getTotalEstimado()).toBe(0);
   });
 
+  it('restaurarItens devolve os itens só ao carrinho vazio', () => {
+    const { result } = renderHook(() => useCarrinho(), { wrapper });
+    const daVenda = [{ ...mockItem, id_interno: 'v1' }];
+
+    act(() => {
+      result.current.restaurarItens(daVenda);
+    });
+    expect(result.current.itens).toEqual(daVenda);
+
+    act(() => {
+      result.current.restaurarItens([{ ...mockItem, id_interno: 'v2' }]);
+    });
+    expect(result.current.itens).toEqual(daVenda);
+  });
+
   it('deve respeitar o limite de 150 itens', () => {
     const { result } = renderHook(() => useCarrinho(), { wrapper });
     

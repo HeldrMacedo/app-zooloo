@@ -332,6 +332,10 @@ Expo Router (já adotado). Stack para fluxos de aposta, Tabs para áreas princip
 
 ### 5.5 Offline, fila e antiduplicação
 
+> **Decidido em [ADR-001](adr/ADR-001-venda-sem-offline.md):** sem venda offline e sem fila.
+> Fica a chave de idempotência por tentativa e o reenvio com a mesma chave. A pendência vai para
+> o AsyncStorage, não para SQLite. O texto abaixo é o plano original.
+
 - **Banco local:** `expo-sqlite` (ou `op-sqlite`) com tabelas `fila_apostas`, `cache_modalidades`, `cache_sorteios`.
 - Cada aposta recebe `idempotency_key` (UUID) **antes** de qualquer tentativa de envio.
 - Fluxo: grava local `PENDENTE` → tenta enviar → on-success marca `ENVIADO` e guarda comprovante; on-falha mantém `PENDENTE` para reenvio (com a **mesma** key).

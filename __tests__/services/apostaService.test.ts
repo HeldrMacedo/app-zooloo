@@ -1,7 +1,10 @@
-import { ApostaService } from '../../services/apostaService';
-import { apiCall } from '../../services/apiClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AVISO_VENDA_PENDENTE, ApostaService } from '../../services/apostaService';
+import { ApiError, apiCall } from '../../services/apiClient';
+import { carregarVendaPendente } from '../../services/vendaPendente';
 
 jest.mock('../../services/apiClient', () => ({
+  ...jest.requireActual('../../services/apiClient'),
   apiCall: jest.fn(),
 }));
 
@@ -317,6 +320,154 @@ describe('ApostaService', () => {
       const result = await ApostaService.listarExtracoes(mockDataSorteio);
 
       expect(result).toEqual(mockResponseData);
+    });
+  });
+  describe('venda idempotente (ADR-001)', () => {
+    const payload = {
+      data: {
+        terminal_id: 7,
+        jogos: [
+          { sorteio_id: 10, modalidade_id: 2, palpites: ['1234'], colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 2, rateado: true },
+        ],
+      },
+    };
+    const itens = [{ id_interno: 'a1', total_item: 2 }] as any;
+    const bilhete = { jb_id: 50, bilhete_numero: 3, reenvio: false } as any;
+    const timeout = () => new ApiError(0, 'Tempo de conexão esgotado.');
+
+    beforeEach(async () => {
+      await AsyncStorage.clear();
+    });
+
+    it('iniciarVenda manda chave_idempotencia, confirma e apaga a pendência', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce(bilhete);
+
+      const r = await ApostaService.iniciarVenda(payload, itens, 1000);
+
+      expect(r).toEqual({ status: 'confirmada', bilhete });
+      const enviado = (apiCall as jest.Mock).mock.calls[0][0];
+      expect(enviado).toEqual(expect.objectContaining({ class: 'BilheteRestService', method: 'registrar' }));
+      expect(enviado.data.chave_idempotencia).toMatch(/^v-[A-Za-z0-9-]{6,62}$/);
+      expect(enviado.data.jogos).toEqual(payload.data.jogos);
+      expect(await carregarVendaPendente()).toBeNull();
+    });
+
+    it('cada venda nova usa uma chave diferente', async () => {
+      (apiCall as jest.Mock).mockResolvedValue(bilhete);
+      await ApostaService.iniciarVenda(payload, itens);
+      await ApostaService.iniciarVenda(payload, itens);
+      const [a, b] = (apiCall as jest.Mock).mock.calls.map((c) => c[0].data.chave_idempotencia);
+      expect(a).not.toBe(b);
+    });
+
+    it('timeout deixa a venda pendente no storage, com chave, payload e itens', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(timeout());
+
+      const r = await ApostaService.iniciarVenda(payload, itens, 1000);
+
+      expect(r.status).toBe('pendente');
+      if (r.status !== 'pendente') return;
+      expect(r.mensagem).toBe(AVISO_VENDA_PENDENTE);
+      const salva = await carregarVendaPendente();
+      expect(salva).toEqual(r.venda);
+      expect(salva?.itens).toEqual(itens);
+      expect(salva?.em).toBe(1000);
+      expect(salva?.payload.data.chave_idempotencia).toBe(salva?.chave);
+    });
+
+    it('erro 5xx também deixa pendente (o servidor pode ter gravado antes de falhar)', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(new ApiError(502, 'Bad Gateway'));
+      const r = await ApostaService.iniciarVenda(payload, itens);
+      expect(r.status).toBe('pendente');
+    });
+
+    it('reenvio após timeout manda o mesmo payload e a mesma chave (o servidor não duplica)', async () => {
+      (apiCall as jest.Mock)
+        .mockRejectedValueOnce(timeout())
+        .mockResolvedValueOnce({ ...bilhete, reenvio: true });
+
+      const r1 = await ApostaService.iniciarVenda(payload, itens);
+      if (r1.status !== 'pendente') throw new Error('esperava pendente');
+      const r2 = await ApostaService.enviarVenda(r1.venda);
+
+      expect(r2).toEqual({ status: 'confirmada', bilhete: { ...bilhete, reenvio: true } });
+      const [primeiro, segundo] = (apiCall as jest.Mock).mock.calls.map((c) => c[0]);
+      expect(segundo).toEqual(primeiro);
+      expect(await carregarVendaPendente()).toBeNull();
+    });
+
+    it('reenvio que continua sem rede mantém a pendência', async () => {
+      (apiCall as jest.Mock).mockRejectedValue(timeout());
+      const r1 = await ApostaService.iniciarVenda(payload, itens);
+      if (r1.status !== 'pendente') throw new Error('esperava pendente');
+
+      const r2 = await ApostaService.enviarVenda(r1.venda);
+
+      expect(r2.status).toBe('pendente');
+      expect((await carregarVendaPendente())?.chave).toBe(r1.venda.chave);
+    });
+
+    it('recusa do servidor (4xx) descarta a pendência e devolve a mensagem', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(
+        new ApiError(422, 'Dia fechado. Novas vendas só a partir do próximo dia.'),
+      );
+
+      const r = await ApostaService.iniciarVenda(payload, itens);
+
+      expect(r).toEqual({ status: 'recusada', mensagem: 'Dia fechado. Novas vendas só a partir do próximo dia.' });
+      expect(await carregarVendaPendente()).toBeNull();
+    });
+
+    it('sem storage não envia (a chave se perderia num reinício)', async () => {
+      // O mock do AsyncStorage já é jest.fn: `spyOn(...).mockRestore()` apagaria a implementação dele.
+      (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error('disco cheio'));
+      await expect(ApostaService.iniciarVenda(payload, itens)).rejects.toThrow('disco cheio');
+      expect(apiCall).not.toHaveBeenCalled();
+    });
+
+    describe('resolverPendente', () => {
+      const pendente = async () => {
+        (apiCall as jest.Mock).mockRejectedValueOnce(timeout());
+        const r = await ApostaService.iniciarVenda(payload, itens);
+        if (r.status !== 'pendente') throw new Error('esperava pendente');
+        (apiCall as jest.Mock).mockReset();
+        return r.venda;
+      };
+
+      it('bilhete gravado: devolve o bilhete e apaga a pendência', async () => {
+        const venda = await pendente();
+        (apiCall as jest.Mock).mockResolvedValueOnce(bilhete);
+
+        const r = await ApostaService.resolverPendente(venda);
+
+        expect(apiCall).toHaveBeenCalledWith({
+          class: 'BilheteRestService',
+          method: 'porChave',
+          chave_idempotencia: venda.chave,
+        });
+        expect(r).toEqual({ status: 'confirmada', bilhete });
+        expect(await carregarVendaPendente()).toBeNull();
+      });
+
+      it('bilhete não gravado: descarta e devolve a venda (itens voltam ao carrinho)', async () => {
+        const venda = await pendente();
+        (apiCall as jest.Mock).mockResolvedValueOnce(null);
+
+        const r = await ApostaService.resolverPendente(venda);
+
+        expect(r).toEqual({ status: 'nao-registrada', venda });
+        expect(await carregarVendaPendente()).toBeNull();
+      });
+
+      it('sem rede: não descarta nada', async () => {
+        const venda = await pendente();
+        (apiCall as jest.Mock).mockRejectedValueOnce(new ApiError(0, 'Não foi possível conectar ao servidor.'));
+
+        const r = await ApostaService.resolverPendente(venda);
+
+        expect(r).toEqual({ status: 'sem-resposta', mensagem: 'Não foi possível conectar ao servidor.' });
+        expect((await carregarVendaPendente())?.chave).toBe(venda.chave);
+      });
     });
   });
 });

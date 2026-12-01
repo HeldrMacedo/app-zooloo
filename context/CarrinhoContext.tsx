@@ -6,6 +6,8 @@ interface CarrinhoContextData {
   adicionarItem: (item: Omit<ApostaItem, 'id_interno'>) => void;
   removerItem: (id_interno: string) => void;
   limparCarrinho: () => void;
+  /** Devolve ao carrinho vazio os itens de uma venda que não foi registrada. */
+  restaurarItens: (itens: ApostaItem[]) => void;
   getTotalEstimado: () => number;
   itensQuantidade: number;
 }
@@ -34,6 +36,10 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
     setItens([]);
   };
 
+  const restaurarItens = (restaurados: ApostaItem[]) => {
+    setItens((prev) => (prev.length === 0 ? restaurados : prev));
+  };
+
   const getTotalEstimado = () => {
     return itens.reduce((total, item) => total + item.total_item, 0);
   };
@@ -45,6 +51,7 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
         adicionarItem,
         removerItem,
         limparCarrinho,
+        restaurarItens,
         getTotalEstimado,
         itensQuantidade: itens.length,
       }}

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ApiError } from '@/services/apiClient';
+import { podeTerSidoGravado } from '@/services/apiClient';
 import type { TipoLancamento } from '@/types/coleta';
 import { gerarChave } from '@/utils/coletaHelpers';
 
@@ -74,13 +74,7 @@ export async function limparChavesPendentes(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
 
-/**
- * `true` quando o lançamento pode ter sido gravado apesar do erro (sem conexão, tempo esgotado,
- * erro do servidor). Erro 4xx (regra de negócio, sessão) = o servidor recusou e desfez tudo.
- */
-export function podeTerSidoGravado(e: unknown): boolean {
-  return !(e instanceof ApiError && e.httpStatus >= 400 && e.httpStatus < 500);
-}
+export { podeTerSidoGravado };
 
 export const AVISO_TALVEZ_GRAVADO =
   'O lançamento pode ter sido gravado. Confira em Lançamentos do dia antes de mudar o valor. ' +

@@ -15,7 +15,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout`, `trocarSenha` | `services/auth.ts` |
 | `VendedorRestService` | `me` | `services/contaService.ts` |
 | `ModalidadeRestService` | `listar` | `services/apostaService.ts` |
-| `BilheteRestService` | `registrar` | `services/apostaService.ts` |
+| `BilheteRestService` | `registrar`, `porChave` | `services/apostaService.ts` |
 | `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
@@ -56,6 +56,21 @@ carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"). 
 em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". A resposta traz
 `modalidade_sigla` (`int_jogo.abreviacao`) e os `palpites` brutos por item; na pule, o valor do
 item é `total_sorteio`, não `valor_palpites`.
+
+**Idempotência ([ADR-001](../design-docs/adr/ADR-001-venda-sem-offline.md)).** O body leva
+`chave_idempotencia` (`gerarChave('v')`, uma por tentativa; o backend aceita `[A-Za-z0-9-]{8,64}`).
+Se o vendedor já tem bilhete com a chave, o backend devolve esse bilhete sem gravar outro e sem
+revalidar hora limite, limites e dia fechado. A resposta traz `reenvio` (`true` = já existia).
+Quem orquestra é `ApostaService.iniciarVenda` / `enviarVenda`. A pendência fica em
+`services/vendaPendente.ts` até haver resposta definitiva. Sem conexão, timeout ou 5xx deixam a
+venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
+
+### `BilheteRestService::porChave`
+
+Body `{ chave_idempotencia }`. Devolve o bilhete do vendedor gravado com a chave (formato de
+`detalhe`) ou `null`. Usado por `ApostaService.resolverPendente` antes de descartar uma venda
+pendente: se o bilhete existe, a tela mostra a pule. Se não existe, os itens voltam ao carrinho.
+Erros 422: `chave_idempotencia é obrigatória` e `chave_idempotencia inválida`.
 
 ### `ModalidadeRestService::listar`
 
