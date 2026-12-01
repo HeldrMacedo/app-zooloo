@@ -2,10 +2,10 @@
 created: 2026-11-26
 updated: 2026-12-01
 fase: Fase 4
-status: em-andamento
+status: concluido
 branch: feat/jogos-dezenas
-backend: ../zooloo/docs/exec-plans/active/2026-12-01-jogos-dezenas.md
-tags: [tarefa, status/em-andamento, venda]
+backend: ../zooloo/docs/exec-plans/completed/2026-12-01-jogos-dezenas.md
+tags: [tarefa, status/concluido, venda]
 ---
 
 # Quininha, Seninha e Lotinha (cartela de dezenas) + home com os 4 jogos
@@ -166,3 +166,8 @@ fundo `colors.brand.system` e texto branco; completa a cartela → não marcadas
 - 2026-12-01: levantamento no `jb` e nas triggers (sem amostras reais de venda; quantidade =
   `multiplicador`; colocações apuradas 1–3 / 1). Decisões com o usuário registradas acima.
   Backend ganha plano próprio em `../zooloo`.
+- 2026-12-01: Tasks 1–7 feitas (cartela, surpresa, lote, carrinho de um jogo, Home pelos jogos do
+  backend, Preview por jogo, pule com dezenas quebradas, docs). Revisão final sem críticos; menores
+  em `tech-debt.md` § Jogos de dezenas. `npm run check`: lint, typecheck e docs verdes; testes com
+  1 a 8 timeouts de cache frio por rodada, todos passam isolados. Falta validar no aparelho
+  (cartela de 80 numa POS e impressão térmica do pule com 45 dezenas).
