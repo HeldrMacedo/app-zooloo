@@ -1,8 +1,11 @@
 // @ts-nocheck
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import HomeScreen from '../../app/(tabs)/index';
+import { ApostaService } from '@/services/apostaService';
+import { carregarVendaPendente } from '@/services/vendaPendente';
 
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ logout: jest.fn(), isLoading: false }),
@@ -16,12 +19,135 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: (props) => React.createElement(Text, null, props.name) };
 });
 
-describe('HomeScreen', () => {
-  beforeEach(() => jest.clearAllMocks());
+jest.mock('@/services/apostaService', () => ({
+  ApostaService: { listarJogos: jest.fn() },
+}));
 
-  it('abre o fluxo de aposta do Jogo do Bicho', () => {
-    const { getByText } = render(<HomeScreen />);
-    fireEvent.press(getByText('Jogo do Bicho'));
+jest.mock('@/services/vendaPendente', () => ({
+  carregarVendaPendente: jest.fn(() => Promise.resolve(null)),
+}));
+
+const carrinho = { jogo: null, itensQuantidade: 0, limparCarrinho: jest.fn() };
+jest.mock('@/context/CarrinhoContext', () => ({
+  useCarrinho: () => mockCarrinho(),
+}));
+function mockCarrinho() {
+  return carrinho;
+}
+
+const JOGOS = [
+  { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+  { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
+  { filtro_banca: 3, sigla: 'SEN', nome: 'Seninha' },
+  { filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' },
+];
+
+/** Aperta o botão do Alert com o texto informado. */
+function tocarNoAlerta(texto: string) {
+  const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
+  botoes.find((b) => b.text === texto).onPress?.();
+}
+
+describe('HomeScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    carrinho.jogo = null;
+    carrinho.itensQuantidade = 0;
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS);
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('mostra os jogos ligados no backend', async () => {
+    const { findByText, getByText } = render(<HomeScreen />);
+    expect(await findByText('Quininha')).toBeTruthy();
+    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(getByText('Seninha')).toBeTruthy();
+    expect(getByText('Lotinha')).toBeTruthy();
+  });
+
+  it('esconde o jogo que o backend não devolve', async () => {
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([JOGOS[0], JOGOS[2]]);
+    const { findByText, queryByText } = render(<HomeScreen />);
+    expect(await findByText('Seninha')).toBeTruthy();
+    expect(queryByText('Quininha')).toBeNull();
+  });
+
+  it('sem resposta do backend mostra só o Jogo do Bicho', async () => {
+    (ApostaService.listarJogos as jest.Mock).mockRejectedValue(new Error('offline'));
+    const { getByText, queryByText } = render(<HomeScreen />);
+    await waitFor(() => expect(ApostaService.listarJogos).toHaveBeenCalled());
+    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(queryByText('Quininha')).toBeNull();
+  });
+
+  it('abre o fluxo de aposta do Jogo do Bicho', async () => {
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Jogo do Bicho'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/modalidades'));
+  });
+
+  it('abre a cartela do jogo de dezenas', async () => {
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Seninha'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/aposta/dezenas', params: { filtroBanca: '3' } }),
+    );
+  });
+
+  it('mesmo jogo do carrinho entra direto', async () => {
+    carrinho.jogo = 2;
+    carrinho.itensQuantidade = 3;
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Quininha'));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('trocar de jogo com carrinho cheio pede confirmação e esvazia', async () => {
+    carrinho.jogo = 2;
+    carrinho.itensQuantidade = 3;
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Jogo do Bicho'));
+
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    const [titulo, mensagem] = (Alert.alert as jest.Mock).mock.calls[0];
+    expect(titulo).toBe('Trocar de jogo?');
+    expect(mensagem).toBe('O carrinho tem 3 apostas de Quininha. Trocar de jogo esvazia o carrinho.');
+    expect(router.push).not.toHaveBeenCalled();
+
+    tocarNoAlerta('Esvaziar e trocar');
+    expect(carrinho.limparCarrinho).toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith('/aposta/modalidades');
+  });
+
+  it('cancelar a troca mantém o carrinho', async () => {
+    carrinho.jogo = 1;
+    carrinho.itensQuantidade = 1;
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Lotinha'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    expect((Alert.alert as jest.Mock).mock.calls[0][1]).toBe(
+      'O carrinho tem 1 aposta de Jogo do Bicho. Trocar de jogo esvazia o carrinho.',
+    );
+    tocarNoAlerta('Cancelar');
+    expect(carrinho.limparCarrinho).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('com venda não confirmada não deixa trocar de jogo', async () => {
+    carrinho.jogo = 2;
+    carrinho.itensQuantidade = 2;
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1' });
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Seninha'));
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Venda não confirmada',
+        'Resolva a venda não confirmada no carrinho antes de trocar de jogo.',
+      ),
+    );
+    expect(carrinho.limparCarrinho).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
