@@ -6,7 +6,6 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import java.io.IOException
 import java.io.OutputStream
-import java.nio.charset.Charset
 import java.util.UUID
 
 class PrinterManager {
@@ -16,13 +15,6 @@ class PrinterManager {
 
     // Standard SPP UUID
     private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-
-    private val textCharset: Charset =
-        try {
-            Charset.forName("ISO-8859-1")
-        } catch (_: Exception) {
-            Charsets.UTF_8
-        }
 
     @SuppressLint("MissingPermission")
     fun getPairedDevices(): List<Map<String, String>> {
@@ -81,10 +73,11 @@ class PrinterManager {
         }
     }
 
+    /** Texto em PC850, com o cabeçalho que escolhe a tabela (ver [TextoEscPos]). */
     fun printText(text: String): Boolean {
         return try {
             if (outputStream == null) return false
-            outputStream?.write(text.toByteArray(textCharset))
+            outputStream?.write(TextoEscPos.CABECALHO + TextoEscPos.codificar(text))
             outputStream?.flush()
             true
         } catch (e: IOException) {
@@ -120,16 +113,4 @@ class PrinterManager {
         printCommand(byteArrayOf(0x1D, 0x56, 0x00))
         return true
     }
-
-    /**
-     * Impressora embutida CloudPOS.
-     * Stub: false até integrar SDK oficial do fabricante (sem SO/classes decompilados).
-     * Ver docs/superpowers/specs/2026-08-04-cloudpos-printer.md
-     */
-    fun isInternalPrinterAvailable(): Boolean = false
-
-    /**
-     * Impressão na embutida. Stub até SDK oficial.
-     */
-    fun printInternal(lines: List<String>): Boolean = false
 }

@@ -48,7 +48,8 @@
       ],
       "expo-web-browser",
       "expo-secure-store",
-      "./plugins/withZoolooAndroidTheme"
+      "./plugins/withZoolooAndroidTheme",
+      "./plugins/withCloudPosMavenRepo"
     ],
     "experiments": {
       "typedRoutes": true,

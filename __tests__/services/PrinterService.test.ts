@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { PrinterService } from '../../services/PrinterService';
+import { MSG_FALHA_IMPRESSAO, MSG_SEM_IMPRESSORA, PrinterService } from '../../services/PrinterService';
 import ZoolooPrinterModule from '../../modules/zooloo-printer';
 
 jest.mock('../../modules/zooloo-printer', () => ({
@@ -50,7 +50,9 @@ describe('PrinterService', () => {
       (ZoolooPrinterModule as unknown as { printLines: jest.Mock }).printLines = jest.fn();
     }
     (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(false);
-    (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(false);
+    (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
+    // Caminho Bluetooth: impressora já conectada, salvo quando o teste diz o contrário.
+    (ZoolooPrinterModule.isConnected as jest.Mock).mockResolvedValue(true);
   });
 
   it('deve retornar a lista de dispositivos pareados', async () => {
@@ -195,42 +197,144 @@ describe('PrinterService', () => {
     ]);
   });
 
-  it('printReceipt backend=internal usa printInternal e não Bluetooth', async () => {
-    (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
-    (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
-
-    const ok = await PrinterService.printReceipt(['A'], { backend: 'internal' });
-    expect(ok).toBe(true);
-    expect(ZoolooPrinterModule.printInternal).toHaveBeenCalledWith(['A']);
-    expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
+  it('isInternalPrinterAvailable: erro do módulo nativo vira false', async () => {
+    (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockRejectedValue(new Error('sem SDK'));
+    await expect(PrinterService.isInternalPrinterAvailable()).resolves.toBe(false);
   });
 
-  it('printReceipt backend=internal retorna false se indisponível', async () => {
-    (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(false);
+  describe('preferência e escolha do backend', () => {
+    it('sem escolha salva é automática', async () => {
+      await expect(PrinterService.getPreferenciaImpressora()).resolves.toBe('auto');
+    });
 
-    const ok = await PrinterService.printReceipt(['A'], { backend: 'internal' });
-    expect(ok).toBe(false);
-    expect(ZoolooPrinterModule.printInternal).not.toHaveBeenCalled();
+    it('salva e lê a escolha; valor desconhecido volta para automática', async () => {
+      await PrinterService.setPreferenciaImpressora('bluetooth');
+      await expect(PrinterService.getPreferenciaImpressora()).resolves.toBe('bluetooth');
+      await AsyncStorage.setItem('@zooloo/printer.backend', 'impressora-x');
+      await expect(PrinterService.getPreferenciaImpressora()).resolves.toBe('auto');
+    });
+
+    it('automática: interna na maquineta, Bluetooth no celular', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      await expect(PrinterService.resolverBackend()).resolves.toBe('internal');
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(false);
+      await expect(PrinterService.resolverBackend()).resolves.toBe('bluetooth');
+    });
+
+    it('escolha salva em Ajustes vale mesmo na maquineta', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      await PrinterService.setPreferenciaImpressora('bluetooth');
+      await expect(PrinterService.resolverBackend()).resolves.toBe('bluetooth');
+      await expect(PrinterService.resolverBackend('internal')).resolves.toBe('internal');
+    });
   });
 
-  it('printReceipt auto usa internal quando disponível e bem-sucedido', async () => {
-    (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
-    (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
+  describe('imprimir', () => {
+    const erroNativo = (code: string, message: string) => Object.assign(new Error(message), { code });
 
-    const ok = await PrinterService.printReceipt(['A']);
-    expect(ok).toBe(true);
-    expect(ZoolooPrinterModule.printInternal).toHaveBeenCalledWith(['A']);
-    expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
-  });
+    it('maquineta: imprime na interna sem tocar no Bluetooth', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
 
-  it('printReceipt auto faz fallback Bluetooth se internal falhar', async () => {
-    (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
-    (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(false);
-    (ZoolooPrinterModule.printLines as jest.Mock).mockResolvedValue(true);
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({ ok: true });
+      expect(ZoolooPrinterModule.printInternal).toHaveBeenCalledWith(['A']);
+      expect(ZoolooPrinterModule.isConnected).not.toHaveBeenCalled();
+      expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
+    });
 
-    const ok = await PrinterService.printReceipt(['A']);
-    expect(ok).toBe(true);
-    expect(ZoolooPrinterModule.printInternal).toHaveBeenCalled();
-    expect(ZoolooPrinterModule.printLines).toHaveBeenCalledWith(['A']);
+    it('sem papel na interna: motivo sem-papel com a mensagem do nativo, sem cair para Bluetooth', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockRejectedValue(
+        erroNativo('ERR_IMPRESSORA_SEM_PAPEL', 'Impressora sem papel ou com a tampa aberta.'),
+      );
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({
+        ok: false,
+        motivo: 'sem-papel',
+        mensagem: 'Impressora sem papel ou com a tampa aberta.',
+      });
+      expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
+    });
+
+    it('outros erros do SDK: motivo erro com a mensagem do nativo', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockRejectedValue(
+        erroNativo('ERR_IMPRESSORA_OCUPADA', 'Impressora ocupada. Aguarde e tente de novo.'),
+      );
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({
+        ok: false,
+        motivo: 'erro',
+        mensagem: 'Impressora ocupada. Aguarde e tente de novo.',
+      });
+    });
+
+    it('interna escolhida em aparelho sem ela: sem-impressora', async () => {
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockRejectedValue(
+        erroNativo('ERR_IMPRESSORA_INDISPONIVEL', 'Este aparelho não tem impressora interna.'),
+      );
+
+      const r = await PrinterService.imprimir(['A'], { backend: 'internal' });
+      expect(r).toEqual({ ok: false, motivo: 'sem-impressora', mensagem: 'Este aparelho não tem impressora interna.' });
+    });
+
+    it('erro sem mensagem usa o texto padrão', async () => {
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockRejectedValue({});
+      const r = await PrinterService.imprimir(['A'], { backend: 'internal' });
+      expect(r).toEqual({ ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO });
+    });
+
+    it('celular sem impressora Bluetooth conectada: sem-impressora', async () => {
+      (ZoolooPrinterModule.isConnected as jest.Mock).mockResolvedValue(false);
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({
+        ok: false,
+        motivo: 'sem-impressora',
+        mensagem: MSG_SEM_IMPRESSORA,
+      });
+      expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
+    });
+
+    it('Bluetooth reconecta à preferida e imprime', async () => {
+      (ZoolooPrinterModule.isConnected as jest.Mock).mockResolvedValue(false);
+      (ZoolooPrinterModule.connect as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printLines as jest.Mock).mockResolvedValue(true);
+      await PrinterService.savePreferredPrinter({ name: 'BT', macAddress: 'AA:BB' });
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({ ok: true });
+      expect(ZoolooPrinterModule.connect).toHaveBeenCalledWith('AA:BB');
+    });
+
+    it('Bluetooth conectado mas a impressão falha: erro', async () => {
+      (ZoolooPrinterModule.isConnected as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printLines as jest.Mock).mockResolvedValue(false);
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({
+        ok: false,
+        motivo: 'erro',
+        mensagem: MSG_FALHA_IMPRESSAO,
+      });
+    });
+
+    it('exceção inesperada não escapa', async () => {
+      (ZoolooPrinterModule.isConnected as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printLines as jest.Mock).mockRejectedValue(new Error('socket'));
+      const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      await expect(PrinterService.imprimir(['A'])).resolves.toEqual({
+        ok: false,
+        motivo: 'erro',
+        mensagem: MSG_FALHA_IMPRESSAO,
+      });
+      spy.mockRestore();
+    });
+
+    it('printReceipt devolve só o ok', async () => {
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
+      await expect(PrinterService.printReceipt(['A'])).resolves.toBe(true);
+      (ZoolooPrinterModule.printInternal as jest.Mock).mockRejectedValue(erroNativo('ERR_IMPRESSORA', 'x'));
+      await expect(PrinterService.printReceipt(['A'])).resolves.toBe(false);
+    });
   });
 });

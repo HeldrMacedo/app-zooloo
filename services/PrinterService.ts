@@ -3,6 +3,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import ZoolooPrinterModule, { BluetoothDevice } from '../modules/zooloo-printer';
 
 const PREFERRED_PRINTER_KEY = '@zooloo/printer.preferred';
+const BACKEND_KEY = '@zooloo/printer.backend';
 
 export type PreferredPrinter = {
   name: string;
@@ -11,15 +12,31 @@ export type PreferredPrinter = {
 
 export type PrinterBackend = 'bluetooth' | 'internal';
 
+/** Escolha em Ajustes. `auto`: impressora interna quando o aparelho tem, senão Bluetooth. */
+export type PreferenciaImpressora = 'auto' | PrinterBackend;
+
 export type PrintReceiptOptions = {
-  /** auto: tenta internal se disponível, senão Bluetooth. Default: auto */
-  backend?: 'auto' | 'bluetooth' | 'internal';
+  /** Sobrepõe a escolha salva em Ajustes. */
+  backend?: PreferenciaImpressora;
+};
+
+export type ResultadoImpressao =
+  | { ok: true }
+  | { ok: false; motivo: 'sem-impressora' | 'sem-papel' | 'erro'; mensagem: string };
+
+export const MSG_SEM_IMPRESSORA = 'Nenhuma impressora disponível. Configure uma em Ajustes.';
+export const MSG_FALHA_IMPRESSAO = 'Falha ao imprimir. Verifique a impressora e tente novamente.';
+
+/** Códigos que o módulo nativo lança em `printInternal` (CloudPosPrinter.kt). */
+const MOTIVO_POR_CODIGO: Record<string, 'sem-impressora' | 'sem-papel'> = {
+  ERR_IMPRESSORA_INDISPONIVEL: 'sem-impressora',
+  ERR_IMPRESSORA_SEM_PAPEL: 'sem-papel',
 };
 
 export class PrinterService {
   /**
-   * Backends disponíveis neste build/device.
-   * Internal (CloudPOS) só aparece quando o adapter nativo reportar suporte.
+   * Backends disponíveis neste aparelho. `internal` só na maquineta CloudPOS
+   * (ver docs/design-docs/2026-08-04-cloudpos-printer.md).
    */
   static async getAvailableBackends(): Promise<PrinterBackend[]> {
     const backends: PrinterBackend[] = ['bluetooth'];
@@ -29,41 +46,33 @@ export class PrinterService {
     return backends;
   }
 
-  /**
-   * Impressora embutida da maquininha (CloudPOS).
-   * Stub: false até integração com SDK oficial (ver docs/design-docs/2026-08-04-cloudpos-printer.md).
-   */
+  /** Impressora interna da maquineta (CloudPOS). Nunca lança. */
   static async isInternalPrinterAvailable(): Promise<boolean> {
     try {
-      const mod = ZoolooPrinterModule as {
-        isInternalPrinterAvailable?: () => Promise<boolean>;
-      };
-      if (typeof mod.isInternalPrinterAvailable === 'function') {
-        return await mod.isInternalPrinterAvailable();
-      }
-      return false;
+      return await ZoolooPrinterModule.isInternalPrinterAvailable();
     } catch {
       return false;
     }
   }
 
-  /**
-   * Impressão via adapter nativo da maquininha (CloudPOS).
-   * Stub: false até SDK oficial.
-   */
-  static async printInternal(lines: string[]): Promise<boolean> {
+  static async getPreferenciaImpressora(): Promise<PreferenciaImpressora> {
     try {
-      const mod = ZoolooPrinterModule as {
-        printInternal?: (lines: string[]) => Promise<boolean>;
-      };
-      if (typeof mod.printInternal === 'function') {
-        return await mod.printInternal(lines);
-      }
-      return false;
-    } catch (error) {
-      console.error('Erro ao imprimir na impressora interna:', error);
-      return false;
+      const salva = await AsyncStorage.getItem(BACKEND_KEY);
+      return salva === 'bluetooth' || salva === 'internal' ? salva : 'auto';
+    } catch {
+      return 'auto';
     }
+  }
+
+  static async setPreferenciaImpressora(preferencia: PreferenciaImpressora): Promise<void> {
+    await AsyncStorage.setItem(BACKEND_KEY, preferencia);
+  }
+
+  /** Onde a impressão vai sair, pela escolha (ou pela de Ajustes) e pelo aparelho. */
+  static async resolverBackend(escolha?: PreferenciaImpressora): Promise<PrinterBackend> {
+    const preferencia = escolha ?? (await PrinterService.getPreferenciaImpressora());
+    if (preferencia !== 'auto') return preferencia;
+    return (await PrinterService.isInternalPrinterAvailable()) ? 'internal' : 'bluetooth';
   }
 
   /**
@@ -226,40 +235,43 @@ export class PrinterService {
   }
 
   /**
-   * Imprime um cupom (Bluetooth ESC/POS ou internal CloudPOS).
-   * Retorna false se qualquer passo nativo falhar.
-   *
-   * backend:
-   * - `auto` (default): tenta internal se disponível, senão Bluetooth
-   * - `bluetooth`: só Bluetooth preferido/conectado
-   * - `internal`: só impressora embutida (falha se indisponível)
+   * Imprime um cupom e diz por que falhou (sem impressora, sem papel, erro). Nunca lança.
+   * A interna não cai para o Bluetooth: sem papel na maquineta, o pule não pode sair em outra.
    */
-  static async printReceipt(
-    lines: string[],
-    options?: PrintReceiptOptions,
-  ): Promise<boolean> {
-    const backend = options?.backend ?? 'auto';
-
+  static async imprimir(lines: string[], options?: PrintReceiptOptions): Promise<ResultadoImpressao> {
     try {
+      const backend = await PrinterService.resolverBackend(options?.backend);
       if (backend === 'internal') {
-        if (!(await PrinterService.isInternalPrinterAvailable())) {
-          return false;
-        }
-        return await PrinterService.printInternal(lines);
+        return await PrinterService.imprimirInterna(lines);
       }
-
-      if (backend === 'auto' && (await PrinterService.isInternalPrinterAvailable())) {
-        const internalOk = await PrinterService.printInternal(lines);
-        if (internalOk) {
-          return true;
-        }
-        // fallback Bluetooth se internal falhar
+      if (!(await PrinterService.ensureConnected())) {
+        return { ok: false, motivo: 'sem-impressora', mensagem: MSG_SEM_IMPRESSORA };
       }
-
-      return await PrinterService.printBluetoothReceipt(lines);
+      return (await PrinterService.printBluetoothReceipt(lines))
+        ? { ok: true }
+        : { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };
     } catch (error) {
       console.error('Erro ao imprimir cupom:', error);
-      return false;
+      return { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };
+    }
+  }
+
+  /** Como `imprimir`, só com sucesso/falha. */
+  static async printReceipt(lines: string[], options?: PrintReceiptOptions): Promise<boolean> {
+    return (await PrinterService.imprimir(lines, options)).ok;
+  }
+
+  private static async imprimirInterna(lines: string[]): Promise<ResultadoImpressao> {
+    try {
+      await ZoolooPrinterModule.printInternal(lines);
+      return { ok: true };
+    } catch (error) {
+      const { code, message } = (error ?? {}) as { code?: string; message?: string };
+      return {
+        ok: false,
+        motivo: (code && MOTIVO_POR_CODIGO[code]) || 'erro',
+        mensagem: message || MSG_FALHA_IMPRESSAO,
+      };
     }
   }
 

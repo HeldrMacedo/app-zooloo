@@ -66,9 +66,9 @@ export function RelatorioBase({ tipo, children }: Props) {
     imprimindoRef.current = true;
     setImprimindo(true);
     try {
-      const ok = await PrinterService.printReceipt(gerarLinhasRelatorio(tipo, resumo));
-      if (!ok) {
-        Alert.alert('Impressão', 'Não foi possível imprimir. Verifique a impressora em Ajustes.');
+      const r = await PrinterService.imprimir(gerarLinhasRelatorio(tipo, resumo));
+      if (!r.ok) {
+        Alert.alert('Impressão', r.mensagem);
       }
     } finally {
       imprimindoRef.current = false;

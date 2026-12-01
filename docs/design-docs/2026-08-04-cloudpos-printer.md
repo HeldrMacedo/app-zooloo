@@ -1,7 +1,26 @@
 # Spike: impressora interna CloudPOS (maquininha)
 
 **Data:** 2026-08-04  
-**Status:** spike documentado + **contrato/stub no código** — **não integrado em produção** (sem SDK oficial)
+**Status:** atualizado em 2026-12-01 — integrado com o **SDK oficial** (ver "Atualização 2026-12-01").
+Falta o smoke em maquineta real.
+
+## Atualização 2026-12-01
+
+O bloqueio era "sem SDK oficial". A WizarPOS publica o CloudPOS SDK como AAR para download
+direto ([lista de versões](https://smartpossdk.gitbook.io/cloudpossdk/cloudpos-sdk/cloudpos-sdk-aar),
+[Javadoc](https://sdkwiki.wizarpos.com/wizarposapi/)), sem coordenada Maven. Usamos a
+`1.8.4.18` (2026-11-11), com `armeabi-v7a` e `arm64-v8a`, como repositório Maven local em
+`modules/zooloo-printer/android/libs/` (origem e SHA-256 no README de lá). Nada do APK
+decompilado do legado entra no app: ele só serviu para confirmar que a maquineta do legado é
+CloudPOS (`e2/s.java`, permissão `CLOUDPOS_PRINTER`).
+
+Decisão: **opção A** (AAR oficial). Implementação em `CloudPosPrinter.kt`, seguindo o
+[PrinterDemo oficial](https://github.com/SmartPOSSamples/PrinterDemo): `POSTerminal.getDevice` →
+`open` → `queryStatus` → `printText` → `close`. O módulo Expo roda `AsyncFunction` fora da main
+thread. O modelo exato da maquineta-alvo ainda não está confirmado: o legado recebia a impressora
+do próprio servidor (grupo `12`). Qualquer modelo com `ro.wp.product.model` (Q2, Q3...) é tratado.
+
+O texto abaixo é o spike original.
 
 Contrato já exposto:
 
@@ -81,10 +100,7 @@ fun printInternal(lines: List<String>): Boolean
 - ABI: builds arm64 modernos podem falhar se só houver `armeabi-v7a`
 - Threading: impressão bloqueante no main thread causa ANR
 
-## Próximos passos (fora deste hardening)
+## Próximos passos
 
-1. Identificar modelo da maquininha (WizarPOS, Newland, etc.) e baixar SDK oficial.
-2. Integrar AAR em `modules/zooloo-printer/android/libs/`.
-3. Implementar `CloudPosPrinter.kt` e registrar no module.
-4. UI em Ajustes: seletor Bluetooth vs Interna.
-5. Teste físico em terminal real (não emulador).
+Ver `docs/exec-plans/active/2026-11-26-impressora-cloudpos.md` (smoke em maquineta, colunas da
+fonte, tamanho do APK).

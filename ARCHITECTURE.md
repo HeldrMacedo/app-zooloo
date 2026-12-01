@@ -68,18 +68,29 @@ const dados = await apiCall<Tipo>({ class: 'XxxRestService', method: 'listar', d
 
 ## Impressão (Bluetooth + interna/CloudPOS)
 
-`PrinterService.printReceipt(lines, { backend })`:
+`PrinterService.imprimir(lines, { backend? })` devolve `{ ok: true }` ou
+`{ ok: false, motivo: 'sem-impressora' | 'sem-papel' | 'erro', mensagem }`. A tela mostra a
+`mensagem`. `printReceipt` é o mesmo caminho só com `boolean` (coleta). O backend sai da escolha
+em Ajustes (`getPreferenciaImpressora`, AsyncStorage), ou de `options.backend`:
 
-- `'auto'` (padrão): tenta a impressora interna se `isInternalPrinterAvailable()`; se falhar, Bluetooth.
-- `'internal'`: só interna; falha se indisponível.
-- `'bluetooth'`: sempre a impressora pareada/preferida.
+- `'auto'` (padrão): impressora interna se o aparelho é maquineta CloudPOS, senão Bluetooth. Se
+  a interna falhar (sem papel, ocupada), **não** cai para o Bluetooth.
+- `'internal'`: só a interna.
+- `'bluetooth'`: impressora pareada/preferida; reconecta (`ensureConnected`) antes de imprimir.
 
-O caminho interno (`isInternalPrinterAvailable` / `printInternal`) ainda é stub (retorna
-`false`/no-op) até o módulo nativo integrar o SDK real — contrato em
-`docs/design-docs/2026-08-04-cloudpos-printer.md`, execução em
-`docs/exec-plans/active/2026-08-04-printer-hardening.md`.
-Bluetooth prefere o `printLines` nativo em lote; sem ele, cai no loop por linha com init
+**Interna (CloudPOS / WizarPOS):** `CloudPosPrinter.kt` usa o SDK oficial (AAR em
+`modules/zooloo-printer/android/libs/`, ver o README de lá). Reconhece a maquineta por
+`ro.wp.product.model` + `POSTerminal.isDeviceExist`. Em celular comum o SDK nem é carregado.
+Imprime em modo texto (`open` → `queryStatus` → `printText` → `close`). Erros do SDK viram
+`CodedException` (`ERR_IMPRESSORA_SEM_PAPEL`, `_OCUPADA`, `_INDISPONIVEL`, `ERR_IMPRESSORA`) com
+mensagem em português. Permissão `android.permission.CLOUDPOS_PRINTER` no manifesto do módulo.
+Spike e decisão: `docs/design-docs/2026-08-04-cloudpos-printer.md`.
+
+**Bluetooth:** prefere o `printLines` nativo em lote; sem ele, cai no loop por linha com init
 ESC/POS manual (`0x1b 0x40`). Permissões BLUETOOTH_CONNECT/SCAN só no Android API 31+.
+Texto sai na tabela PC850 (`TextoEscPos.kt`): cada `printText` manda antes `FS .` (desliga o
+modo chinês das térmicas genéricas) e `ESC t 2`. Caractere fora da tabela perde o acento ou vira
+`?`. Teste JVM do codificador: `npm run test:native` (precisa do JDK 17+ e da pasta `android/`).
 
 ## Testes
 

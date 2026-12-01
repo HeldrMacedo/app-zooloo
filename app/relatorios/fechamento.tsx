@@ -65,14 +65,14 @@ export default function FechamentoScreen() {
       Alert.alert('Impressão', 'O servidor não devolveu o resumo do fechamento. Tente reimprimir.');
       return;
     }
-    const ok = await PrinterService.printReceipt(
+    const r = await PrinterService.imprimir(
       gerarLinhasRelatorio('fechamento', f.resumo, {
         fechadoEm: f.fechado_em,
         reimpressaoEm: reimpressao ? agoraLocal() : undefined,
       }),
     );
-    if (!ok) {
-      Alert.alert('Impressão', 'Não foi possível imprimir. Verifique a impressora em Ajustes.');
+    if (!r.ok) {
+      Alert.alert('Impressão', r.mensagem);
     }
   };
 

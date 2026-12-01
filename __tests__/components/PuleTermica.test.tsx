@@ -10,7 +10,7 @@ jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { ensureConnected: jest.fn(), printReceipt: jest.fn() },
+  PrinterService: { imprimir: jest.fn() },
 }));
 
 jest.mock('@expo/vector-icons', () => {
@@ -90,8 +90,7 @@ describe('PuleTermica — 2ª via', () => {
   });
 
   it('mostra a marca na tela e imprime as linhas com a marca', async () => {
-    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(true);
-    (PrinterService.printReceipt as jest.Mock).mockResolvedValue(true);
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({ ok: true });
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
     const { getByText } = render(<PuleTermica data={data} segundaVia onFechar={jest.fn()} />);
@@ -101,7 +100,7 @@ describe('PuleTermica — 2ª via', () => {
       fireEvent.press(getByText('Imprimir Comprovante'));
     });
 
-    const linhas = (PrinterService.printReceipt as jest.Mock).mock.calls[0][0] as string[];
+    const linhas = (PrinterService.imprimir as jest.Mock).mock.calls[0][0] as string[];
     expect(linhas[1]).toBe('*** 2ª VIA ***');
   });
 });
@@ -164,11 +163,20 @@ describe('PuleTermica — compartilhar comprovante', () => {
   });
 
   it('impressora desconectada: "Compartilhar" envia a imagem, não texto', async () => {
-    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(false);
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({
+      ok: false,
+      motivo: 'sem-impressora',
+      mensagem: 'Nenhuma impressora disponível. Configure uma em Ajustes.',
+    });
     const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
     await act(async () => {
       fireEvent.press(getByText('Imprimir Comprovante'));
     });
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Impressora não conectada',
+      'Configure uma impressora em Ajustes ou compartilhe o comprovante.',
+      expect.any(Array),
+    );
     const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
     await act(async () => {
       botoes.find((b: any) => b.text === 'Compartilhar').onPress();
@@ -178,12 +186,21 @@ describe('PuleTermica — compartilhar comprovante', () => {
   });
 
   it('falha ao imprimir: "Compartilhar" envia a imagem, não texto', async () => {
-    (PrinterService.ensureConnected as jest.Mock).mockResolvedValue(true);
-    (PrinterService.printReceipt as jest.Mock).mockResolvedValue(false);
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({
+      ok: false,
+      motivo: 'sem-papel',
+      mensagem: 'Impressora sem papel ou com a tampa aberta.',
+    });
     const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
     await act(async () => {
       fireEvent.press(getByText('Imprimir Comprovante'));
     });
+    // A mensagem da impressora (ex.: sem papel na maquineta) chega ao vendedor.
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Erro',
+      'Impressora sem papel ou com a tampa aberta.',
+      expect.any(Array),
+    );
     const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
     await act(async () => {
       botoes.find((b: any) => b.text === 'Compartilhar').onPress();

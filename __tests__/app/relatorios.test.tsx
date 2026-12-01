@@ -12,7 +12,7 @@ jest.mock('@/services/relatorioService', () => ({
   RelatorioService: { resumo: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { printReceipt: jest.fn() },
+  PrinterService: { imprimir: jest.fn() },
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@expo/vector-icons', () => {
@@ -51,7 +51,7 @@ describe('relatórios do vendedor', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     RelatorioService.resumo.mockResolvedValue(resumo());
-    PrinterService.printReceipt.mockResolvedValue(true);
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
 
@@ -91,17 +91,17 @@ describe('relatórios do vendedor', () => {
   it('imprime as linhas do relatório na térmica', async () => {
     const { findByText } = render(<CaixaScreen />);
     fireEvent.press(await findByText('Imprimir'));
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
-    const linhas = PrinterService.printReceipt.mock.calls[0][0];
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    const linhas = PrinterService.imprimir.mock.calls[0][0];
     expect(linhas.join('\n')).toContain('ZOOLOO - CAIXA');
   });
 
-  it('falha ao imprimir avisa o vendedor', async () => {
-    PrinterService.printReceipt.mockResolvedValue(false);
+  it('falha ao imprimir mostra o motivo que a impressora deu', async () => {
+    PrinterService.imprimir.mockResolvedValue({ ok: false, motivo: 'sem-papel', mensagem: 'Impressora sem papel ou com a tampa aberta.' });
     const { findByText } = render(<CaixaScreen />);
     fireEvent.press(await findByText('Imprimir'));
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('impressora')),
+      expect(Alert.alert).toHaveBeenCalledWith('Impressão', 'Impressora sem papel ou com a tampa aberta.'),
     );
   });
 
@@ -126,13 +126,13 @@ describe('relatórios do vendedor', () => {
 
   it('dois toques rápidos em Imprimir imprimem uma vez só', async () => {
     let soltar;
-    PrinterService.printReceipt.mockImplementationOnce(() => new Promise((r) => (soltar = r)));
+    PrinterService.imprimir.mockImplementationOnce(() => new Promise((r) => (soltar = r)));
     const { findByText, getByText } = render(<CaixaScreen />);
     await findByText('R$ 130,00');
     fireEvent.press(getByText('Imprimir'));
     fireEvent.press(getByText('Imprimir'));
-    soltar(true);
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
+    soltar({ ok: true });
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
   });
 
   it('comissão mostra total e aviso quando não habilitada', async () => {
