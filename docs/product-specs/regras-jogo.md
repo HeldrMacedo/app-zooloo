@@ -74,13 +74,14 @@ contra as triggers (`func_trg_mv_jb_sorteio_atualiza_palpites`, `func_trg_mv_sor
 `func_trg_mv_sorteio_lotinha`); o `jb` não tem nenhuma venda desses jogos para amostra.
 
 - Cada modalidade diz **quantas dezenas marcar** (`qtd_dezenas` = `cad_modalidade.multiplicador`;
-  "Quininha 13" = 13) e o **tamanho da cartela** (`qtd_dezenas_grade`, padrão 80, editável por
-  modalidade no admin). Mesmo numa cartela de 80, a Quininha 13 aceita só 13 dezenas: com a
-  cartela cheia, só dá para desmarcar.
+  "Quininha 13" = 13) e o **tamanho da cartela** (`qtd_dezenas_grade`, editável por modalidade
+  no admin: Quininha e Seninha 80, Lotinha 25). Mesmo numa cartela de 80, a Quininha 13 aceita
+  só 13 dezenas: com a cartela cheia, só dá para desmarcar. Lotinha tem modalidades de 17 a 23.
 - `palpites` = as dezenas com 2 dígitos (`["01","05",...]`); o backend grava em ordem, num único
   palpite, e recusa quantidade diferente, dezena fora da cartela, repetida ou sem 2 dígitos.
 - Colocações e rateio não são do vendedor: o backend fixa 1º ao 3º (Quininha/Seninha: todas,
-  todas menos 1, todas menos 2) ou só o 1º (Lotinha). A cartela é cobrada uma vez.
+  todas menos 1, todas menos 2) ou só o 1º (Lotinha). A cartela é cobrada uma vez em cada
+  extração: o Preview não oferece "Ratear entre extrações" para cartelas.
 - Sorteadas por concurso: Quininha 5, Seninha 6, Lotinha 15.
 - **Surpresa** sorteia as dezenas da cartela; **Lote** gera N cartelas aleatórias distintas
   (1 a 99) com o mesmo valor.

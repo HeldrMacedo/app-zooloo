@@ -3,6 +3,7 @@ import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import type { PremiosRouteParams } from '@/types/aposta';
 import { calcularTotalAposta } from '@/utils/apostaHelpers';
+import { limparValorDigitado } from '@/utils/bilheteHelpers';
 import { regraDaModalidade } from '@/utils/palpiteRegras';
 import { jsonArrayParam, numberParam, stringParam } from '@/utils/routeParams';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +36,7 @@ interface IntervaloAdicionado {
 
 export default function PremiosScreen() {
   const params = useLocalSearchParams<PremiosRouteParams>();
-  const { adicionarItem } = useCarrinho();
+  const { adicionarItens } = useCarrinho();
 
   const modalidadeId = numberParam(params.modalidadeId, 2);
   const modalidadeNome = stringParam(params.modalidadeNome, 'MILHAR');
@@ -145,8 +146,9 @@ export default function PremiosScreen() {
     }
 
     try {
-      intervalos.forEach((intervalo) => {
-        adicionarItem({
+      // Todos os intervalos ou nenhum: o carrinho checa o limite de 150 no lote inteiro.
+      adicionarItens(
+        intervalos.map((intervalo) => ({
           filtro_banca: 1,
           modalidade: {
             id: modalidadeId,
@@ -161,8 +163,8 @@ export default function PremiosScreen() {
           valor_palpite: intervalo.valorDecimal,
           total_item: intervalo.total,
           bitT_rateado: intervalo.rateado,
-        });
-      });
+        })),
+      );
 
       // dismissAll() ja volta para modalidades (primeira rota do stack);
       // um push aqui empilhava uma segunda copia identica da mesma tela.
@@ -289,7 +291,7 @@ export default function PremiosScreen() {
               style={styles.valorInput}
               keyboardType="numeric"
               value={valorStr}
-              onChangeText={(t) => setValorStr(t.replace(/[^0-9,.]/g, '').replace('.', ','))}
+              onChangeText={(t) => setValorStr(limparValorDigitado(t))}
               placeholder="0,00"
               placeholderTextColor={colors.text.placeholder}
             />

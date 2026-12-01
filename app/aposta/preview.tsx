@@ -3,7 +3,7 @@ import PuleTermica from '@/components/PuleTermica';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
-import { useCarrinho } from '@/context/CarrinhoContext';
+import { LIMITE_ITENS_CARRINHO, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import AuthService from '@/services/auth';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
@@ -39,6 +39,8 @@ export default function PreviewScreen() {
   const { itens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
   // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
   const filtroBanca = itens[0]?.filtro_banca ?? 1;
+  // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
+  const podeRatear = !ehJogoDezenas(filtroBanca);
   const { terminal } = useAuth();
 
   // O calendário (só dias com sorteio aberto, >= hoje) troca a lista de extrações exibida; as
@@ -55,6 +57,7 @@ export default function PreviewScreen() {
   // A primeira extração só é marcada sozinha na primeira carga da tela; trocar de data não marca nada.
   const marcouInicial = useRef(false);
   const [ratearExtracoes, setRatearExtracoes] = useState(false);
+  const ratear = podeRatear && ratearExtracoes;
   const [loading, setLoading] = useState(false);
 
   const [reciboData, setReciboData] = useState<any>(null);
@@ -162,7 +165,7 @@ export default function PreviewScreen() {
   const calcularTotalFinal = () => {
     const qtde = Math.max(1, extracoesSelecionadas.length);
     const subTotal = getTotalEstimado();
-    return ratearExtracoes ? subTotal : subTotal * qtde;
+    return ratear ? subTotal : subTotal * qtde;
   };
 
   const handleConfirmar = async () => {
@@ -188,7 +191,7 @@ export default function PreviewScreen() {
         return;
       }
 
-      const jogosPayload = montarJogosPayload(itens, extracoesSelecionadas, ratearExtracoes);
+      const jogosPayload = montarJogosPayload(itens, extracoesSelecionadas, ratear);
 
       const payload = {
         data: {
@@ -249,10 +252,12 @@ export default function PreviewScreen() {
         mostrarRecibo(r.bilhete, pendente.itens);
       } else if (r.status === 'nao-registrada') {
         setPendente(null);
-        restaurarItens(r.venda.itens);
         Alert.alert(
           'Venda não registrada',
-          'O servidor não recebeu esta venda. As apostas continuam no carrinho.',
+          restaurarItens(r.venda.itens)
+            ? 'O servidor não recebeu esta venda. As apostas continuam no carrinho.'
+            : 'O servidor não recebeu esta venda, e as apostas dela não cabem no carrinho atual ' +
+                `(outro jogo ou limite de ${LIMITE_ITENS_CARRINHO}). Refaça as apostas.`,
         );
       } else {
         Alert.alert('Sem conexão', `${r.mensagem} A venda continua pendente.`);
@@ -447,7 +452,7 @@ export default function PreviewScreen() {
             </View>
           )}
 
-          {extracoesSelecionadas.length > 1 && (
+          {podeRatear && extracoesSelecionadas.length > 1 && (
             <View style={styles.ratearRow}>
               <Text style={styles.ratearLabel}>
                 Ratear Valor (Dividir entre as extrações?)
@@ -471,7 +476,7 @@ export default function PreviewScreen() {
           <View style={[styles.totalRow, styles.totalRowSpaced]}>
             <Text style={styles.totalMuted}>Multiplicador</Text>
             <Text style={styles.totalMutedBold}>
-              x {ratearExtracoes ? 1 : Math.max(1, extracoesSelecionadas.length)} extração(ões)
+              x {ratear ? 1 : Math.max(1, extracoesSelecionadas.length)} extração(ões)
             </Text>
           </View>
           <View style={styles.totalFinalRow}>

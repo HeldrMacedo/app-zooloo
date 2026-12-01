@@ -1,6 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import SeletorModalidadeDezenas from '@/components/aposta/SeletorModalidadeDezenas';
 import type { Modalidade } from '@/types/aposta';
+import { limparValorDigitado } from '@/utils/bilheteHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Alert, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -68,7 +69,7 @@ export default function LoteDezenasModal({
               placeholder="0,00"
               placeholderTextColor={colors.text.placeholder}
               value={valorStr}
-              onChangeText={(t) => setValorStr(t.replace(/[^0-9,.]/g, '').replace('.', ','))}
+              onChangeText={(t) => setValorStr(limparValorDigitado(t))}
             />
           </View>
 

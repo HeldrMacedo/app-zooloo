@@ -37,6 +37,12 @@ export function formatarMoeda(valor: number): string {
   return `${negativo ? '-' : ''}R$ ${milhares},${centavos}`;
 }
 
+/** Campo de valor em reais: só dígitos e uma vírgula, até 2 casas ("1.555" -> "1,55"). */
+export function limparValorDigitado(texto: string): string {
+  const [inteiro, ...resto] = texto.replace(/[^0-9,.]/g, '').replace(/\./g, ',').split(',');
+  return resto.length === 0 ? inteiro : `${inteiro},${resto.join('').slice(0, 2)}`;
+}
+
 /** "2026-11-29 10:05:33" -> "29/11/2026 10:05". Formato desconhecido volta como veio. */
 export function formatarDataHora(valor: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(valor);

@@ -29,6 +29,7 @@ jest.mock('@/services/vendaPendente', () => ({
 
 const carrinho = { jogo: null, itensQuantidade: 0, limparCarrinho: jest.fn() };
 jest.mock('@/context/CarrinhoContext', () => ({
+  ...jest.requireActual('@/context/CarrinhoContext'),
   useCarrinho: () => mockCarrinho(),
 }));
 function mockCarrinho() {
@@ -149,5 +150,46 @@ describe('HomeScreen', () => {
     );
     expect(carrinho.limparCarrinho).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    carrinho.jogo = null;
+    carrinho.itensQuantidade = 0;
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('não abre outro jogo antes de resolver a venda (ex.: depois de reiniciar o app)', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{ filtro_banca: 2 }] });
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Jogo do Bicho'));
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Venda não confirmada',
+        'A última venda, de Quininha, ficou sem confirmação. Abra Quininha e resolva no carrinho antes de vender outro jogo.',
+      ),
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('abre o mesmo jogo da venda não confirmada', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{ filtro_banca: 2 }] });
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Quininha'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/aposta/dezenas', params: { filtroBanca: '2' } }),
+    );
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('venda antiga sem filtro_banca conta como Jogo do Bicho', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{}] });
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Lotinha'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('A última venda, de Jogo do Bicho');
   });
 });

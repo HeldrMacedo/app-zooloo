@@ -73,19 +73,30 @@ describe('CarrinhoContext', () => {
     expect(result.current.getTotalEstimado()).toBe(0);
   });
 
-  it('restaurarItens devolve os itens só ao carrinho vazio', () => {
+  it('restaurarItens devolve os itens ao carrinho e junta com os novos do mesmo jogo', () => {
     const { result } = renderHook(() => useCarrinho(), { wrapper });
     const daVenda = [{ ...mockItem, id_interno: 'v1' }];
+    let voltaram: boolean | undefined;
 
     act(() => {
-      result.current.restaurarItens(daVenda);
+      voltaram = result.current.restaurarItens(daVenda);
     });
+    expect(voltaram).toBe(true);
     expect(result.current.itens).toEqual(daVenda);
 
+    // Mesmos itens (venda recusada com o carrinho intacto): nada duplica.
     act(() => {
-      result.current.restaurarItens([{ ...mockItem, id_interno: 'v2' }]);
+      voltaram = result.current.restaurarItens(daVenda);
     });
+    expect(voltaram).toBe(true);
     expect(result.current.itens).toEqual(daVenda);
+
+    // Pendência de antes de um reinício: as apostas antigas voltam antes das novas.
+    act(() => {
+      voltaram = result.current.restaurarItens([{ ...mockItem, id_interno: 'v0' }]);
+    });
+    expect(voltaram).toBe(true);
+    expect(result.current.itens.map((i) => i.id_interno)).toEqual(['v0', 'v1']);
   });
 
   it('deve respeitar o limite de 150 itens', () => {
@@ -167,7 +178,45 @@ describe('CarrinhoContext', () => {
         act(() => {
           result.current.adicionarItens([cartela, cartela]);
         });
-      }).toThrow('Limite máximo de 150 apostas atingido.');
+      }).toThrow('Cabe só mais 1 aposta no carrinho (limite de 150).');
+      expect(result.current.itens).toHaveLength(149);
+    });
+
+    it('lote maior que o espaço diz quantas apostas ainda cabem', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens(Array.from({ length: 140 }, () => cartela));
+      });
+      expect(() => {
+        act(() => {
+          result.current.adicionarItens(Array.from({ length: 20 }, () => cartela));
+        });
+      }).toThrow('Cabem só mais 10 apostas no carrinho (limite de 150).');
+      expect(result.current.itens).toHaveLength(140);
+    });
+
+    it('restaurarItens não mistura jogos nem passa de 150', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      let voltaram: boolean | undefined;
+      act(() => {
+        result.current.adicionarItem(cartela);
+      });
+      act(() => {
+        voltaram = result.current.restaurarItens([{ ...mockItem, id_interno: 'jb' }]);
+      });
+      expect(voltaram).toBe(false);
+      expect(result.current.itens).toHaveLength(1);
+
+      act(() => {
+        result.current.adicionarItens(Array.from({ length: 148 }, () => cartela));
+      });
+      act(() => {
+        voltaram = result.current.restaurarItens([
+          { ...cartela, id_interno: 'q1' },
+          { ...cartela, id_interno: 'q2' },
+        ]);
+      });
+      expect(voltaram).toBe(false);
       expect(result.current.itens).toHaveLength(149);
     });
 

@@ -1,5 +1,6 @@
 import {
   acrescentarSemRepetir,
+  limparValorDigitado,
   formatarMoeda,
   formatarDataHora,
   intervaloDoPeriodo,
@@ -71,5 +72,19 @@ describe('acrescentarSemRepetir', () => {
     const atual = [{ jb_id: 1 }];
     acrescentarSemRepetir(atual, [{ jb_id: 2 }]);
     expect(atual).toEqual([{ jb_id: 1 }]);
+  });
+});
+
+describe('limparValorDigitado', () => {
+  it.each([
+    ['2', '2'],
+    ['2,5', '2,5'],
+    ['1.555', '1,55'],
+    ['1,2,3', '1,23'],
+    ['R$ 10,00', '10,00'],
+    [',5', ',5'],
+    ['', ''],
+  ])('%p vira %p', (digitado, esperado) => {
+    expect(limparValorDigitado(digitado)).toBe(esperado);
   });
 });

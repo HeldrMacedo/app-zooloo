@@ -110,8 +110,8 @@ toda (não depende das `permissoes` do vendedor): jogo com modalidade ativa e li
 `cfg_parametros`. Sem resposta do backend, a Home mostra só o JB.
 
 **Um jogo por carrinho.** Com apostas no carrinho, tocar em outro jogo pergunta "Trocar de
-jogo?" e, confirmando, esvazia o carrinho. Com venda não confirmada (ADR-001), a troca fica
-bloqueada até resolver a venda no carrinho.
+jogo?" e, confirmando, esvazia o carrinho. Com venda não confirmada (ADR-001), só abre o jogo
+dessa venda até resolvê-la no carrinho, mesmo com o carrinho vazio depois de reiniciar o app.
 
 ---
 
@@ -164,22 +164,23 @@ Tela única `app/aposta/dezenas.tsx` (`filtroBanca` na rota), aberta direto da H
 modalidade define quantas dezenas marcar e o tamanho da cartela. Trocar de modalidade mantém as
 dezenas que cabem na nova.
 
-**4.2 — Valor e possível retorno.** Valor da cartela; ao lado, o possível retorno
-(valor × prêmio máximo da modalidade).
+**4.2 — Valor e possível retorno.** Valor da cartela (até 2 casas decimais); ao lado, o possível
+retorno (valor × prêmio máximo da modalidade).
 
 **4.3 — Cartela.** Marca exatamente a quantidade da modalidade (contador "Faltam N"); cheia, só
 desmarca. **Surpresa** marca dezenas aleatórias, **Limpar** esvazia, **Lote** abre o modal
 (modalidade, valor, quantidade 1–99) e põe N cartelas aleatórias no carrinho.
 
-**4.4 — Carrinho.** "Adicionar ao carrinho" (só com a cartela completa) põe a cartela no
-carrinho e limpa a cartela, mantendo modalidade e valor.
+**4.4 — Carrinho.** "Adicionar ao carrinho" (só com a cartela completa e valor digitado; sem
+valor, o botão pede "Digite o valor da cartela") põe a cartela no carrinho e limpa a cartela,
+mantendo modalidade e valor. Lote que não cabe no carrinho diz quantas apostas ainda cabem.
 
 ---
 
 ### 5. Fluxo da Seninha e da Lotinha
 
 Mesma tela e mesmo fluxo da Quininha. Quantidade de dezenas e tamanho da cartela vêm de cada
-modalidade (ver [[regras-jogo]] § Cartela de dezenas).
+modalidade (ver [[regras-jogo]] § Cartela de dezenas): a Lotinha usa cartela de 25.
 
 ---
 
@@ -196,7 +197,7 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   Abre em hoje se houver sorteio hoje; senão na primeira data disponível. "Hoje" é a menor data
   entre o relógio do aparelho e a lista do servidor: aparelho adiantado não esconde o dia de hoje
   (o servidor só devolve datas ainda vendáveis e é quem recusa data passada).
-- Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado).
+- Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações.
 - **Finaliza** (enviando para o backend, que recalcula oficialmente).
 
 ✔️ **Confirmado:** A lista de extrações disponíveis é carregada do backend via `SorteioRestService::abertos` para a data selecionada (venda antecipada: cada extração mantém 7 sorteios abertos no backend). O app realiza a multiplicação de cada item do carrinho para cada extração no payload final.
@@ -214,7 +215,9 @@ Sem resposta (sem conexão, tempo esgotado, 5xx), a venda **não** é vendida of
 mantido. O Preview mostra o cartão "Venda não confirmada" e bloqueia nova venda até resolver.
 **Reenviar** manda a mesma venda com a mesma `chave_idempotencia`; se o servidor já tinha gravado,
 devolve o mesmo bilhete. **Verificar e descartar** pergunta ao servidor (`porChave`): se o bilhete
-existe, mostra o pule; se não existe, descarta a pendência e devolve as apostas ao carrinho. A
+existe, mostra o pule; se não existe, descarta a pendência e devolve as apostas ao carrinho (antes
+das que o vendedor já tiver posto; se não couberem, por outro jogo ou pelo limite de 150, avisa
+para refazê-las). A
 pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Preview pelo carrinho.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].

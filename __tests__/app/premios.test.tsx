@@ -15,13 +15,13 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(() => ({})),
 }));
 
-const adicionarItem = jest.fn();
+const adicionarItens = jest.fn();
 jest.mock('@/context/CarrinhoContext', () => ({
-  useCarrinho: () => ({ adicionarItem: mockAdicionarItem() }),
+  useCarrinho: () => ({ adicionarItens: mockAdicionarItens() }),
 }));
 // indireção para o mock enxergar a fn declarada acima
-function mockAdicionarItem() {
-  return adicionarItem;
+function mockAdicionarItens() {
+  return adicionarItens;
 }
 
 jest.mock('@expo/vector-icons', () => {
@@ -57,7 +57,7 @@ describe('PremiosScreen', () => {
     fireEvent.changeText(getByPlaceholderText('0,00'), '2,00');
     fireEvent.press(getByText('Adicionar ao Carrinho'));
 
-    expect(adicionarItem).toHaveBeenCalledWith(
+    expect(adicionarItens).toHaveBeenCalledWith([
       expect.objectContaining({
         palpites: ['12'],
         modalidade: expect.objectContaining({
@@ -67,7 +67,7 @@ describe('PremiosScreen', () => {
           digitos: 2,
         }),
       }),
-    );
+    ]);
   });
 
   it('nao quebra com palpites malformado e mostra estado de erro', () => {
@@ -118,7 +118,7 @@ describe('PremiosScreen', () => {
     expect(getByText('R$ 4,00')).toBeTruthy();
 
     fireEvent.press(getByText('Adicionar ao Carrinho'));
-    expect(adicionarItem).toHaveBeenCalledWith(
+    expect(adicionarItens).toHaveBeenCalledWith([
       expect.objectContaining({
         palpites: ['05x12', '01x02'],
         colocacao_inicial: 1,
@@ -127,7 +127,7 @@ describe('PremiosScreen', () => {
         total_item: 4,
         modalidade: expect.objectContaining({ sigla: 'DG1/5', qtd_colocacao_premio: 2 }),
       }),
-    );
+    ]);
   });
 
   it('janela fixa vem da sigla (DG1/2 = 1º ao 2º)', () => {
@@ -185,7 +185,7 @@ describe('PremiosScreen', () => {
       expect(getByText('R$ 2,00')).toBeTruthy();
     });
 
-    it('adiciona e remove intervalos e envia um item por intervalo', () => {
+    it('adiciona e remove intervalos e envia um item por intervalo, todos de uma vez', () => {
       setParams(milhar);
       const { getByText, getByPlaceholderText, getAllByTestId, queryByText } = render(
         <PremiosScreen />,
@@ -208,9 +208,11 @@ describe('PremiosScreen', () => {
       fireEvent.press(getByText('Adicionar Intervalo'));
 
       fireEvent.press(getByText('Adicionar ao Carrinho'));
-      expect(adicionarItem).toHaveBeenCalledTimes(2);
-      expect(adicionarItem).toHaveBeenNthCalledWith(
-        1,
+      // Um lote só: o carrinho aceita todos os intervalos ou nenhum (limite de 150).
+      expect(adicionarItens).toHaveBeenCalledTimes(1);
+      const itens = adicionarItens.mock.calls[0][0];
+      expect(itens).toHaveLength(2);
+      expect(itens[0]).toEqual(
         expect.objectContaining({ colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 1.5 }),
       );
       expect(queryByText('Intervalo obrigatório')).toBeNull();
@@ -219,7 +221,7 @@ describe('PremiosScreen', () => {
     it('mostra alerta quando o carrinho recusa o item', () => {
       setParams(milhar);
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-      adicionarItem.mockImplementationOnce(() => {
+      adicionarItens.mockImplementationOnce(() => {
         throw new Error('Limite máximo de 150 apostas atingido.');
       });
       const { getByText, getByPlaceholderText } = render(<PremiosScreen />);

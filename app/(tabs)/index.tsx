@@ -1,7 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
-import { useCarrinho } from '@/context/CarrinhoContext';
+import { jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
 import { carregarVendaPendente } from '@/services/vendaPendente';
 import type { JogoDisponivel } from '@/types/aposta';
@@ -47,11 +47,27 @@ export default function HomeScreen() {
 
   /** Um jogo por carrinho: trocar de jogo esvazia o carrinho, depois de confirmar. */
   const escolherJogo = async (jogo: JogoDisponivel) => {
-    if (jogoDoCarrinho === null || jogoDoCarrinho === jogo.filtro_banca) {
+    if (jogoDoCarrinho === jogo.filtro_banca) {
       abrirJogo(jogo.filtro_banca);
       return;
     }
-    if (await carregarVendaPendente()) {
+    const pendente = await carregarVendaPendente();
+    if (jogoDoCarrinho === null) {
+      // Carrinho vazio com venda não confirmada (ex.: app reiniciado): a venda volta ao carrinho
+      // se não tiver sido registrada, então só o jogo dela pode ser aberto.
+      const jogoPendente = pendente?.itens[0] ? jogoDoItem(pendente.itens[0]) : jogo.filtro_banca;
+      if (jogoPendente !== jogo.filtro_banca) {
+        const nome = jogos.find((j) => j.filtro_banca === jogoPendente)?.nome ?? 'outro jogo';
+        Alert.alert(
+          'Venda não confirmada',
+          `A última venda, de ${nome}, ficou sem confirmação. Abra ${nome} e resolva no carrinho antes de vender outro jogo.`,
+        );
+        return;
+      }
+      abrirJogo(jogo.filtro_banca);
+      return;
+    }
+    if (pendente) {
       Alert.alert('Venda não confirmada', 'Resolva a venda não confirmada no carrinho antes de trocar de jogo.');
       return;
     }
