@@ -16,7 +16,6 @@ kanban-plugin: board
 - [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4
 - [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4
 - [x] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
-- [ ] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] #fase/5
 - [ ] Consulta e pagamento de bilhete premiado [[2026-11-26-pagamento-premio]] #fase/5
 - [ ] Consulta de resultados [[2026-11-26-resultados]] #fase/5
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
@@ -29,10 +28,12 @@ kanban-plugin: board
 ## 🟢 Em Andamento
 
 - [ ] Fase 3 — Bluetooth ESC/POS hardening: falta smoke test no device [[2026-08-04-printer-hardening]] #fase/3
+- [ ] Versão mínima e atualização do app por APK [[2026-12-02-atualizacao-app]] #fase/6
 
 
 ## ✅ Concluído
 
+- [x] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] ✅ 2026-12-02
 - [x] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] ✅ 2026-11-29
 - [x] Venda antecipada: calendário de data do sorteio no Preview [[2026-11-15-sorteios-futuros-calendario]] ✅ 2026-11-15
 - [x] Fase 2 — Tela de aposta (Jogo do Bicho) #fase/2 ✅ 2026-05-27

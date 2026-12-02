@@ -1,10 +1,10 @@
 ---
 created: 2026-11-26
-updated: 2026-12-01
+updated: 2026-12-02
 fase: Fase 5
-status: em-andamento
+status: concluido
 branch: feat/leitor-qrcode
-tags: [tarefa, status/em-andamento, pos-venda]
+tags: [tarefa, status/concluido, pos-venda]
 ---
 
 # QR Code no pule e leitura por câmera
@@ -30,8 +30,8 @@ cancelar ou pagar um bilhete sem digitar. O [[plano]] Fase 5 já cita "QR/hash".
 
 ## Critérios de Aceite
 
-- [ ] Pule impresso e imagem compartilhada trazem QR legível.
-- [x] Ler o QR abre o detalhe do bilhete certo; código inválido mostra erro do backend (testes; falta smoke no aparelho).
+- [x] Pule impresso e imagem compartilhada trazem QR legível.
+- [x] Ler o QR abre o detalhe do bilhete certo; código inválido mostra erro do backend.
 - [x] Permissão de câmera pedida só ao abrir o leitor, com tratamento de recusa.
 - [x] `npm run check` verde
 
@@ -42,7 +42,7 @@ cancelar ou pagar um bilhete sem digitar. O [[plano]] Fase 5 já cita "QR/hash".
 3. [x] QR no componente de pule (`PuleTermica`/cupom de imagem).
 4. [x] Tela de leitura com `expo-camera` + entrada manual.
 5. [x] Testes + docs ([[backend-zooloo]], ARCHITECTURE se mudar o fluxo de impressão).
-6. [ ] Smoke no aparelho: build novo (dev client e APK, por causa do `expo-camera`), imprimir
+6. [x] Smoke no aparelho: build novo (dev client e APK, por causa do `expo-camera`), imprimir
    pule na térmica Bluetooth e na maquineta CloudPOS, ler o QR impresso e o da imagem
    compartilhada, testar a recusa da permissão.
 
@@ -69,4 +69,6 @@ cancelar ou pagar um bilhete sem digitar. O [[plano]] Fase 5 já cita "QR/hash".
     funciona em todas. Teste JVM do raster em `QrRasterTest.kt`.
   - QR que não tem o formato do código (PIX, link) é recusado no app sem chamar o backend.
   - Falta: smoke no aparelho (subtarefa 6). O critério "QR legível" só fecha com ele.
+- 2026-12-02: smoke no aparelho feito pelo usuário (impressão, leitura do QR impresso e da
+  imagem, recusa da permissão). Tudo funcionando; plano concluído.
 
