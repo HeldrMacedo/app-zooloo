@@ -10,6 +10,8 @@ jest.mock('../../context/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
 
+jest.mock('@/context/AppVersaoContext', () => ({ useAppVersao: () => ({ situacao: 'ok' }) }));
+
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});

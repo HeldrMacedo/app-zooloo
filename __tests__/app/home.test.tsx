@@ -27,6 +27,9 @@ jest.mock('@/services/vendaPendente', () => ({
   carregarVendaPendente: jest.fn(() => Promise.resolve(null)),
 }));
 
+const mockVersao = { situacao: 'ok' };
+jest.mock('@/context/AppVersaoContext', () => ({ useAppVersao: () => mockVersao }));
+
 const carrinho = { jogo: null, itensQuantidade: 0, limparCarrinho: jest.fn() };
 jest.mock('@/context/CarrinhoContext', () => ({
   ...jest.requireActual('@/context/CarrinhoContext'),
@@ -54,9 +57,18 @@ describe('HomeScreen', () => {
     jest.clearAllMocks();
     carrinho.jogo = null;
     carrinho.itensQuantidade = 0;
+    mockVersao.situacao = 'ok';
     (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS);
     (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('com atualização obrigatória, tocar num jogo abre a tela de atualização', async () => {
+    mockVersao.situacao = 'obrigatoria';
+    const { findByTestId } = render(<HomeScreen />);
+    fireEvent.press(await findByTestId('jogo-JB'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/atualizar'));
+    expect(router.push).not.toHaveBeenCalledWith('/aposta/modalidades');
   });
 
   it('mostra os jogos ligados no backend', async () => {
@@ -158,6 +170,7 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     jest.clearAllMocks();
     carrinho.jogo = null;
     carrinho.itensQuantidade = 0;
+    mockVersao.situacao = 'ok';
     (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS);
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });

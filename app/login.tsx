@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -51,6 +52,8 @@ export default function LoginScreen() {
           style={styles.flex}
         >
           <View style={styles.container}>
+            <AtualizacaoBanner />
+
             <View style={styles.header}>
               <Text style={styles.title}>Bem-vindo</Text>
               <Text style={styles.subtitle}>Faça login para continuar</Text>

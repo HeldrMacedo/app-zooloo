@@ -1,5 +1,7 @@
 import { colors } from '@/assets/styles/colors';
+import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
 import { Screen } from '@/components/ui/screen';
+import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
@@ -30,6 +32,7 @@ const abrirJogo = (filtroBanca: number) => {
 export default function HomeScreen() {
   const { logout, isLoading } = useAuth();
   const { jogo: jogoDoCarrinho, itensQuantidade, limparCarrinho } = useCarrinho();
+  const { situacao: situacaoVersao } = useAppVersao();
   // Sem resposta do backend, o Jogo do Bicho continua disponível.
   const [jogos, setJogos] = useState<JogoDisponivel[]>([JOGO_DO_BICHO]);
 
@@ -47,6 +50,11 @@ export default function HomeScreen() {
 
   /** Um jogo por carrinho: trocar de jogo esvazia o carrinho, depois de confirmar. */
   const escolherJogo = async (jogo: JogoDisponivel) => {
+    // Abaixo da versão mínima o backend recusa a venda: vai direto para a atualização.
+    if (situacaoVersao === 'obrigatoria') {
+      router.push('/atualizar');
+      return;
+    }
     if (jogoDoCarrinho === jogo.filtro_banca) {
       abrirJogo(jogo.filtro_banca);
       return;
@@ -123,6 +131,8 @@ export default function HomeScreen() {
             <Ionicons name="log-out-outline" size={24} color={colors.danger.DEFAULT} />
           </TouchableOpacity>
         </View>
+
+        <AtualizacaoBanner />
 
         <ScrollView style={styles.actions} contentContainerStyle={styles.actionsContent}>
           {jogos.map((jogo) => (

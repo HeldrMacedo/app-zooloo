@@ -1,3 +1,4 @@
+import { AppVersaoProvider } from '@/context/AppVersaoContext';
 import { AuthProvider, useAuth } from '@/context/AuthContext'; // Importar AuthProvider e useAuth
 import { CarrinhoProvider } from '@/context/CarrinhoContext';
 import { SYSTEM_BAR_COLOR } from '@/constants/system-bars';
@@ -13,15 +14,20 @@ SplashScreen.preventAutoHideAsync();
 /** Rotas acessíveis sem autenticação (login + serial do terminal). */
 const PUBLIC_ROUTES = new Set(['login', 'terminal']);
 
+/** Abertas logado ou não: sem redirecionamento. */
+const ROTAS_LIVRES = new Set(['atualizar']);
+
 export default function RootLayout() {
   // SafeAreaProvider no root garante insets corretos em todas as telas.
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <CarrinhoProvider>
-          <RootLayoutNav />
-        </CarrinhoProvider>
-      </AuthProvider>
+      <AppVersaoProvider>
+        <AuthProvider>
+          <CarrinhoProvider>
+            <RootLayoutNav />
+          </CarrinhoProvider>
+        </AuthProvider>
+      </AppVersaoProvider>
     </SafeAreaProvider>
   );
 }
@@ -37,6 +43,12 @@ function RootLayoutNav() {
     if (isLoading) return;
 
     const root = segments[0] as string | undefined;
+
+    if (root != null && ROTAS_LIVRES.has(root)) {
+      SplashScreen.hideAsync();
+      return;
+    }
+
     const onPublicRoute = root != null && PUBLIC_ROUTES.has(root);
 
     if (isAuthenticated) {
@@ -69,6 +81,7 @@ function RootLayoutNav() {
       <Stack.Screen name="coleta" />
       <Stack.Screen name="relatorios" />
       <Stack.Screen name="conta" />
+      <Stack.Screen name="atualizar" options={{ headerShown: true, title: 'Atualizar app' }} />
     </Stack>
   );
 }
