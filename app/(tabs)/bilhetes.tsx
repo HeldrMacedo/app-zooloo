@@ -169,7 +169,19 @@ export default function BilhetesScreen() {
 
   return (
     <Screen safe="withTabBar" contentStyle={styles.content}>
-      <Text style={styles.title}>Bilhetes</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Bilhetes</Text>
+        <TouchableOpacity
+          style={styles.lerQr}
+          onPress={() => router.push('/bilhete/ler')}
+          activeOpacity={0.8}
+          testID="abrir-leitor"
+          accessibilityLabel="Ler QR Code do bilhete"
+        >
+          <Ionicons name="qr-code-outline" size={20} color={colors.white} />
+          <Text style={styles.lerQrText}>Ler QR</Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.chips}>
         {PERIODOS.map((p) => (
@@ -243,7 +255,18 @@ export default function BilhetesScreen() {
 
 const styles = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.gray[900], marginBottom: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  title: { fontSize: 24, fontWeight: '700', color: colors.gray[900] },
+  lerQr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.blue[600],
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  lerQrText: { color: colors.white, fontWeight: '600' },
   chips: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   chip: {
     paddingVertical: 8,

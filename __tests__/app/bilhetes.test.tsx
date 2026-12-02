@@ -139,6 +139,15 @@ describe('BilhetesScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/bilhete/[id]', params: { id: '10' } });
   });
 
+  it('"Ler QR" abre o leitor de bilhete', async () => {
+    BilheteService.lista.mockResolvedValueOnce(resposta([]));
+    const { findByTestId } = render(<BilhetesScreen />);
+
+    fireEvent.press(await findByTestId('abrir-leitor'));
+
+    expect(router.push).toHaveBeenCalledWith('/bilhete/ler');
+  });
+
   it('mostra estado vazio', async () => {
     BilheteService.lista.mockResolvedValueOnce(resposta([]));
     const { findByText } = render(<BilhetesScreen />);

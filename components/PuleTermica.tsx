@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import QrCodeView from '@/components/QrCodeView';
 import { PrinterService } from '@/services/PrinterService';
 import { BilheteRegistroResponse } from '@/types/aposta';
 import {
@@ -12,9 +13,10 @@ import {
   linhaSorteio,
   quebrarDezenas,
 } from '@/utils/comprovante';
+import { conteudoQrPule, matrizQr } from '@/utils/qrCode';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -43,6 +45,9 @@ const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 export default function PuleTermica({ data, onFechar, segundaVia = false }: PuleTermicaProps) {
   const [printing, setPrinting] = useState(false);
   const ticketRef = useRef<View>(null);
+  // QR só com o código de autorização: quem lê consulta o backend (utils/qrCode.ts).
+  const qrConteudo = conteudoQrPule(data.string_autorizacao);
+  const qr = useMemo(() => (qrConteudo ? matrizQr(qrConteudo) : null), [qrConteudo]);
 
   // O comprovante sai do aparelho só como imagem do cupom: texto é fácil de editar e repassar
   // como bilhete falso. Sem imagem, não compartilha nada.
@@ -88,7 +93,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false }: Pule
 
     setPrinting(true);
     try {
-      const r = await PrinterService.imprimir(lines);
+      const r = await PrinterService.imprimir(lines, { qr });
       if (!r.ok) {
         const semImpressora = r.motivo === 'sem-impressora';
         Alert.alert(
@@ -226,6 +231,11 @@ export default function PuleTermica({ data, onFechar, segundaVia = false }: Pule
 
           <Text style={[styles.mono, styles.hashValue]}>{autorizacao}</Text>
           <Text style={[styles.mono, styles.hashValue]}>Bilhete: {bilheteNo}</Text>
+          {qr && (
+            <View style={styles.qr}>
+              <QrCodeView matriz={qr} testID="comprovante-qr" />
+            </View>
+          )}
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
             {DIVISOR}
@@ -384,6 +394,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
     marginTop: 4,
+  },
+  qr: {
+    marginTop: 8,
   },
   hashValue: {
     textAlign: 'center',

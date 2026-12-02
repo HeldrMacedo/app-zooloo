@@ -99,15 +99,20 @@ class PrinterManager {
     }
 
     /**
-     * Imprime várias linhas em um único fluxo: ESC @ + texto + feed + cut best-effort.
+     * Imprime várias linhas em um único fluxo: ESC @ + texto + QR (opcional) + feed + cut
+     * best-effort. `qr`: matriz do QR (ver [QrRaster]), impressa centralizada depois do texto.
      */
-    fun printLines(lines: List<String>): Boolean {
+    fun printLines(lines: List<String>, qr: List<String>? = null): Boolean {
         if (outputStream == null) return false
+        // Matriz inválida falha antes de sair papel.
+        val raster = qr?.let { QrRaster.escPos(it) }
         // ESC/POS initialize
         if (!printCommand(byteArrayOf(0x1B, 0x40))) return false
 
-        val body = lines.joinToString(separator = "\n", postfix = "\n\n\n")
+        val body = lines.joinToString(separator = "\n", postfix = "\n")
         if (!printText(body)) return false
+        if (raster != null && !printCommand(raster)) return false
+        if (!printText("\n\n")) return false
 
         // GS V 0 — partial cut (best-effort; many printers ignore unsupported cut)
         printCommand(byteArrayOf(0x1D, 0x56, 0x00))

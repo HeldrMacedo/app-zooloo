@@ -10,6 +10,20 @@ describe('BilheteService', () => {
     jest.clearAllMocks();
   });
 
+  describe('porAutorizacao', () => {
+    it('busca pelo código de autorização e devolve o detalhe', async () => {
+      const detalhe = { jb_id: 10, string_autorizacao: '261115D0EBBB' };
+      (apiCall as jest.Mock).mockResolvedValueOnce(detalhe);
+
+      await expect(BilheteService.porAutorizacao('261115D0EBBB')).resolves.toBe(detalhe);
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'BilheteRestService',
+        method: 'porAutorizacao',
+        autorizacao: '261115D0EBBB',
+      });
+    });
+  });
+
   describe('lista', () => {
     it('envia filtros e paginação ao backend e devolve a resposta', async () => {
       const resposta = {

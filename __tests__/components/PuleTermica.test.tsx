@@ -5,6 +5,7 @@ import { Alert, Linking, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import PuleTermica from '@/components/PuleTermica';
 import { PrinterService } from '@/services/PrinterService';
+import { matrizQr } from '@/utils/qrCode';
 
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -121,6 +122,43 @@ describe('PuleTermica — 2ª via', () => {
 
     const linhas = (PrinterService.imprimir as jest.Mock).mock.calls[0][0] as string[];
     expect(linhas[1]).toBe('*** 2ª VIA ***');
+  });
+});
+
+describe('PuleTermica — QR Code', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('mostra o QR dentro do cupom (vai junto na imagem compartilhada)', () => {
+    const { getByTestId } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    const ticket = getByTestId('comprovante-ticket');
+    expect(getByTestId('comprovante-qr')).toBeTruthy();
+    expect(ticket.findByProps({ testID: 'comprovante-qr' })).toBeTruthy();
+  });
+
+  it('imprime o QR do código de autorização junto com as linhas', async () => {
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({ ok: true });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+
+    const opcoes = (PrinterService.imprimir as jest.Mock).mock.calls[0][1];
+    expect(opcoes.qr).toEqual(matrizQr('AB12CD34'));
+  });
+
+  it('bilhete sem código de autorização não tem QR', async () => {
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({ ok: true });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const semCodigo = { ...data, string_autorizacao: '' };
+    const { getByText, queryByTestId } = render(<PuleTermica data={semCodigo} onFechar={jest.fn()} />);
+    expect(queryByTestId('comprovante-qr')).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    expect((PrinterService.imprimir as jest.Mock).mock.calls[0][1]).toEqual({ qr: null });
   });
 });
 

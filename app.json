@@ -48,6 +48,15 @@
       ],
       "expo-web-browser",
       "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Zooloo usa a câmera para ler o QR Code do bilhete.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
       "./plugins/withZoolooAndroidTheme",
       "./plugins/withCloudPosMavenRepo"
     ],

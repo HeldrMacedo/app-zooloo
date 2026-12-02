@@ -46,6 +46,18 @@ export class BilheteService {
     });
   }
 
+  /**
+   * Bilhete pelo código de autorização do pule (lido do QR Code ou digitado). O backend
+   * normaliza e responde 422 com a mensagem (`Bilhete não encontrado`, código inválido).
+   */
+  static async porAutorizacao(autorizacao: string): Promise<BilheteDetalheResponse> {
+    return apiCall<BilheteDetalheResponse>({
+      class: 'BilheteRestService',
+      method: 'porAutorizacao',
+      autorizacao,
+    });
+  }
+
   static async cancelar(bilheteId: number, motivo: string): Promise<BilheteCancelamentoResponse> {
     return apiCall<BilheteCancelamentoResponse>({
       class: 'BilheteRestService',
