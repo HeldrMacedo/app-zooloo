@@ -75,6 +75,11 @@ adb devices
 adb reverse tcp:8081 tcp:8081   # Metro bundler
 adb reverse tcp:8888 tcp:80     # backend: app.json usa apiBaseUrl http://localhost:8888
 
+#no pc eco
+#adb reverse tcp:8081 tcp:8081
+#adb reverse tcp:8888 tcp:8080
+#npx expo start --dev-client
+
 # 3. Compile e instale o app no celular (só na primeira vez ou após mudar código nativo/app.json)
 npx expo run:android
 
