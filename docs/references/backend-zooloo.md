@@ -16,7 +16,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `VendedorRestService` | `me` | `services/contaService.ts` |
 | `ModalidadeRestService` | `listar`, `jogos` | `services/apostaService.ts` |
 | `BilheteRestService` | `registrar`, `porChave` | `services/apostaService.ts` |
-| `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
+| `BilheteRestService` | `lista`, `detalhe`, `porAutorizacao`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
 
@@ -49,6 +49,17 @@ Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração
   tempo limite e quantidade diária; devolve `{ jb_id, cancelado, data_cancelamento }`. É cancelamento
   **direto** (não há fluxo de solicitação aprovada). O app nunca marca o bilhete como cancelado
   localmente: relê o `detalhe` depois do sucesso e exibe a mensagem do backend em caso de erro.
+
+### `BilheteRestService::porAutorizacao` (leitura do QR Code do pule)
+
+- Body `{ autorizacao }`: o `string_autorizacao` que o pule imprime como `Aut:` e que é **todo**
+  o conteúdo do QR Code (nada que permita forjar o bilhete; ver `utils/qrCode.ts`). Devolve o
+  mesmo formato de `detalhe`, só de bilhete do vendedor autenticado.
+- O backend normaliza (maiúsculas, sem espaços nas pontas) e responde 422 com `Informe o código
+  do bilhete`, `Código do bilhete inválido` (fora de `[A-Z0-9]{6,60}`) ou `Bilhete não
+  encontrado` (inclui bilhete de outro vendedor). O app mostra a mensagem como veio.
+- O app recusa antes de chamar o backend o QR que não tem esse formato (ex.: QR de PIX ou link),
+  com a mesma regra.
 
 ### `BilheteRestService::registrar`
 

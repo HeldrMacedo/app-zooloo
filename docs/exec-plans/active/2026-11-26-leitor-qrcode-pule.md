@@ -1,10 +1,10 @@
 ---
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-01
 fase: Fase 5
-status: a-fazer
+status: em-andamento
 branch: feat/leitor-qrcode
-tags: [tarefa, status/a-fazer, pos-venda]
+tags: [tarefa, status/em-andamento, pos-venda]
 ---
 
 # QR Code no pule e leitura por câmera
@@ -31,17 +31,20 @@ cancelar ou pagar um bilhete sem digitar. O [[plano]] Fase 5 já cita "QR/hash".
 ## Critérios de Aceite
 
 - [ ] Pule impresso e imagem compartilhada trazem QR legível.
-- [ ] Ler o QR abre o detalhe do bilhete certo; código inválido mostra erro do backend.
-- [ ] Permissão de câmera pedida só ao abrir o leitor, com tratamento de recusa.
-- [ ] `npm run check` verde
+- [x] Ler o QR abre o detalhe do bilhete certo; código inválido mostra erro do backend (testes; falta smoke no aparelho).
+- [x] Permissão de câmera pedida só ao abrir o leitor, com tratamento de recusa.
+- [x] `npm run check` verde
 
 ## Subtarefas
 
-1. [ ] Definir o conteúdo do QR com o backend (código de autorização, não payload).
-2. [ ] Comando ESC/POS de QR no módulo nativo + fallback em imagem.
-3. [ ] QR no componente de pule (`PuleTermica`/cupom de imagem).
-4. [ ] Tela de leitura com `expo-camera` + entrada manual.
-5. [ ] Testes + docs ([[backend-zooloo]], ARCHITECTURE se mudar o fluxo de impressão).
+1. [x] Definir o conteúdo do QR com o backend (código de autorização, não payload).
+2. [x] QR no módulo nativo: raster `GS v 0` no Bluetooth, `printBitmap` na CloudPOS (ver decisões).
+3. [x] QR no componente de pule (`PuleTermica`/cupom de imagem).
+4. [x] Tela de leitura com `expo-camera` + entrada manual.
+5. [x] Testes + docs ([[backend-zooloo]], ARCHITECTURE se mudar o fluxo de impressão).
+6. [ ] Smoke no aparelho: build novo (dev client e APK, por causa do `expo-camera`), imprimir
+   pule na térmica Bluetooth e na maquineta CloudPOS, ler o QR impresso e o da imagem
+   compartilhada, testar a recusa da permissão.
 
 ## Referências
 
@@ -53,3 +56,17 @@ cancelar ou pagar um bilhete sem digitar. O [[plano]] Fase 5 já cita "QR/hash".
 
 <!-- AAAA-MM-DD: o que foi feito, o que falta, decisões tomadas -->
 - 2026-11-26: plano criado a partir do levantamento de lacunas contra o app legado.
+- 2026-12-01: implementado nos dois repos (branch `feat/leitor-qrcode`). Decisões:
+  - Conteúdo do QR = só o `string_autorizacao` (o `Aut:` do pule). Backend ganhou
+    `BilheteRestService::porAutorizacao` (filtra pelo vendedor, mesmo formato de `detalhe`) e o
+    índice `idx_mov_jb_vendedor_autorizacao`. `VendasJbRestService::buscarNsu` não servia: é o
+    relatório legado, sem filtro de vendedor.
+  - Matriz gerada em JS (`qrcode-generator`, sem nativo) e usada na tela, na imagem e na
+    impressão, para os três mostrarem o mesmo QR. Na tela/imagem é desenhada com Views
+    (sem `react-native-svg`).
+  - Impressão como raster (`GS v 0` no Bluetooth, `printBitmap` na CloudPOS) em vez do comando
+    nativo `GS ( k` com fallback: muitas térmicas genéricas não têm o comando de QR, e o raster
+    funciona em todas. Teste JVM do raster em `QrRasterTest.kt`.
+  - QR que não tem o formato do código (PIX, link) é recusado no app sem chamar o backend.
+  - Falta: smoke no aparelho (subtarefa 6). O critério "QR legível" só fecha com ele.
+

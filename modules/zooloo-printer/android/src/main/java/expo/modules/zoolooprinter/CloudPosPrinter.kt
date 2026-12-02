@@ -2,6 +2,8 @@ package expo.modules.zoolooprinter
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.util.Log
 import com.cloudpos.DeviceException
 import com.cloudpos.POSTerminal
@@ -32,7 +34,9 @@ class CloudPosPrinter(private val context: Context) {
      * tela (sem papel, impressora ocupada etc.). Sincronizado: a impressora é um recurso único.
      */
     @Synchronized
-    fun print(lines: List<String>) {
+    fun print(lines: List<String>, qr: List<String>? = null) {
+        // Matriz inválida falha antes de sair papel.
+        val qrBitmap = qr?.let { qrBitmap(it) }
         if (!isAvailable()) {
             throw CodedException(ERR_INDISPONIVEL, "Este aparelho não tem impressora interna.", null)
         }
@@ -56,6 +60,10 @@ class CloudPosPrinter(private val context: Context) {
                 setParameter(Format.FORMAT_ALIGN, Format.FORMAT_ALIGN_LEFT)
             }
             printer.printText(format, lines.joinToString(separator = "\n", postfix = "\n"))
+            if (qrBitmap != null) {
+                val centro = Format().apply { setParameter(Format.FORMAT_ALIGN, Format.FORMAT_ALIGN_CENTER) }
+                printer.printBitmap(centro, qrBitmap)
+            }
             // Avanço para o pule sair inteiro da maquineta (não há guilhotina).
             printer.printText("\n\n\n")
         } catch (e: DeviceException) {
@@ -88,6 +96,20 @@ class CloudPosPrinter(private val context: Context) {
                 CodedException(ERR_IMPRESSORA, "O app não tem permissão para usar a impressora interna.", e)
             else -> CodedException(ERR_IMPRESSORA, "Falha na impressora interna (código ${e.code}).", e)
         }
+    }
+
+    /** Bitmap preto e branco do QR, na mesma escala do raster Bluetooth. */
+    private fun qrBitmap(qr: List<String>): Bitmap {
+        val grade = try {
+            QrRaster.pontos(qr, QrRaster.escala(qr.size))
+        } catch (e: IllegalArgumentException) {
+            throw CodedException(ERR_IMPRESSORA, "QR Code do comprovante inválido.", e)
+        }
+        val lado = grade.size
+        val pixels = IntArray(lado * lado) { i ->
+            if (grade[i / lado][i % lado]) Color.BLACK else Color.WHITE
+        }
+        return Bitmap.createBitmap(pixels, lado, lado, Bitmap.Config.ARGB_8888)
     }
 
     /** `ro.wp.product.model`: a mesma propriedade que o SDK usa para reconhecer o modelo. */

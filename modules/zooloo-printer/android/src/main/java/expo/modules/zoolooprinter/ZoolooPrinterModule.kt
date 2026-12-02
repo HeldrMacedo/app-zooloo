@@ -39,8 +39,9 @@ class ZoolooPrinterModule : Module() {
       printerManager.printCommand(bytes)
     }
 
-    AsyncFunction("printLines") { lines: List<String> ->
-      printerManager.printLines(lines)
+    // `qr`: matriz do QR Code do pule (linhas de 0/1, ver QrRaster), impressa depois do texto.
+    AsyncFunction("printLines") { lines: List<String>, qr: List<String>? ->
+      printerManager.printLines(lines, qr)
     }
 
     // Impressora interna da maquineta CloudPOS (SDK oficial WizarPOS).
@@ -49,8 +50,8 @@ class ZoolooPrinterModule : Module() {
     }
 
     // Lança CodedException (ERR_IMPRESSORA_SEM_PAPEL, ...) em vez de devolver false.
-    AsyncFunction("printInternal") { lines: List<String> ->
-      cloudPosPrinter.print(lines)
+    AsyncFunction("printInternal") { lines: List<String>, qr: List<String>? ->
+      cloudPosPrinter.print(lines, qr)
       true
     }
   }

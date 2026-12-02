@@ -18,6 +18,8 @@ export type PreferenciaImpressora = 'auto' | PrinterBackend;
 export type PrintReceiptOptions = {
   /** Sobrepõe a escolha salva em Ajustes. */
   backend?: PreferenciaImpressora;
+  /** Matriz do QR Code (`matrizQr` em utils/qrCode.ts), impressa depois das linhas. */
+  qr?: string[] | null;
 };
 
 export type ResultadoImpressao =
@@ -242,12 +244,12 @@ export class PrinterService {
     try {
       const backend = await PrinterService.resolverBackend(options?.backend);
       if (backend === 'internal') {
-        return await PrinterService.imprimirInterna(lines);
+        return await PrinterService.imprimirInterna(lines, options?.qr ?? null);
       }
       if (!(await PrinterService.ensureConnected())) {
         return { ok: false, motivo: 'sem-impressora', mensagem: MSG_SEM_IMPRESSORA };
       }
-      return (await PrinterService.printBluetoothReceipt(lines))
+      return (await PrinterService.printBluetoothReceipt(lines, options?.qr ?? null))
         ? { ok: true }
         : { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };
     } catch (error) {
@@ -261,9 +263,9 @@ export class PrinterService {
     return (await PrinterService.imprimir(lines, options)).ok;
   }
 
-  private static async imprimirInterna(lines: string[]): Promise<ResultadoImpressao> {
+  private static async imprimirInterna(lines: string[], qr: string[] | null): Promise<ResultadoImpressao> {
     try {
-      await ZoolooPrinterModule.printInternal(lines);
+      await ZoolooPrinterModule.printInternal(lines, qr);
       return { ok: true };
     } catch (error) {
       const { code, message } = (error ?? {}) as { code?: string; message?: string };
@@ -278,12 +280,12 @@ export class PrinterService {
   /**
    * Caminho Bluetooth ESC/POS (printLines nativo ou loop legado).
    */
-  private static async printBluetoothReceipt(lines: string[]): Promise<boolean> {
+  private static async printBluetoothReceipt(lines: string[], qr: string[] | null): Promise<boolean> {
     if (typeof ZoolooPrinterModule.printLines === 'function') {
-      return await ZoolooPrinterModule.printLines(lines);
+      return await ZoolooPrinterModule.printLines(lines, qr);
     }
 
-    // Fallback legado (um write por linha)
+    // Fallback legado (um write por linha, sem QR)
     if (!(await ZoolooPrinterModule.printCommand([0x1b, 0x40]))) {
       return false;
     }

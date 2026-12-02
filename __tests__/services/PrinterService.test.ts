@@ -143,7 +143,7 @@ describe('PrinterService', () => {
     const success = await PrinterService.printReceipt(lines);
 
     expect(success).toBe(true);
-    expect(ZoolooPrinterModule.printLines).toHaveBeenCalledWith(lines);
+    expect(ZoolooPrinterModule.printLines).toHaveBeenCalledWith(lines, null);
   });
 
   it('fallback legado: retorna false se printCommand falhar', async () => {
@@ -237,7 +237,7 @@ describe('PrinterService', () => {
       (ZoolooPrinterModule.printInternal as jest.Mock).mockResolvedValue(true);
 
       await expect(PrinterService.imprimir(['A'])).resolves.toEqual({ ok: true });
-      expect(ZoolooPrinterModule.printInternal).toHaveBeenCalledWith(['A']);
+      expect(ZoolooPrinterModule.printInternal).toHaveBeenCalledWith(['A'], null);
       expect(ZoolooPrinterModule.isConnected).not.toHaveBeenCalled();
       expect(ZoolooPrinterModule.printLines).not.toHaveBeenCalled();
     });
