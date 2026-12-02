@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import { REQUEST_TIMEOUT_MS, getApiBaseUrl } from './apiConfig';
 import { getToken } from './secureStorage';
 
@@ -124,6 +125,9 @@ export async function apiCall<T>(
     Accept: 'application/json',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
+
+  // Versão do APK (versionCode): o backend recusa a venda abaixo da versão mínima.
+  if (Application.nativeBuildVersion) headers['X-App-Version'] = Application.nativeBuildVersion;
 
   let res: Response;
   try {

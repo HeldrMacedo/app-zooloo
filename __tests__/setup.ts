@@ -63,6 +63,7 @@ jest.mock('expo-navigation-bar', () => ({
 jest.mock('expo-application', () => ({
   getAndroidId: jest.fn(() => 'android-test-serial-001'),
   getIosIdForVendorAsync: jest.fn(async () => 'ios-test-serial-001'),
+  nativeBuildVersion: '5',
 }));
 
 jest.mock('expo-clipboard', () => ({

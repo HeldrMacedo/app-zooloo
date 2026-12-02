@@ -162,6 +162,17 @@ describe('apiCall — refresh proativo e retry em 401', () => {
   });
 });
 
+describe('apiCall — versão do app', () => {
+  it('envia X-App-Version com o versionCode instalado', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      status: 200,
+      json: async () => ({ status: 'success', data: null }),
+    });
+    await apiCall({ class: 'X', method: 'y' }, { skipAuth: true });
+    expect((global.fetch as jest.Mock).mock.calls[0][1].headers['X-App-Version']).toBe('5');
+  });
+});
+
 describe('ApiError', () => {
   it('preserva name e payload', () => {
     const e = new ApiError(500, 'boom', { extra: true });
