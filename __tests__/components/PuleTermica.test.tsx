@@ -73,6 +73,25 @@ describe('PuleTermica', () => {
     expect(getByText(/6688, 8866/)).toBeTruthy();
   });
 
+  it('mostra a cartela de dezenas em linhas e a quantidade de dezenas', () => {
+    const cartela = {
+      ...data,
+      sorteios: [
+        {
+          jb_sorteio_id: 4, sorteio_id: 12, sorteio_numero: 6, data_sorteio: '2026-12-02',
+          extracao_descricao: 'HQUININHA', modalidade_id: 5, modalidade_apresentacao: 'Quininha 13',
+          modalidade_sigla: 'QUI',
+          palpites: ['01', '05', '09', '13', '22', '31', '40', '44', '51', '60', '66', '71', '80'],
+          colocao_inicial: 1, colocao_final: 3, valor_palpites: 2, total_sorteio: 2,
+        },
+      ],
+    } as any;
+    const { getByText, queryByText } = render(<PuleTermica data={cartela} onFechar={jest.fn()} />);
+    expect(getByText('QUI 13 dezenas')).toBeTruthy();
+    expect(getByText('01 05 09 13 22 31 40 44 51 60 66 71 80')).toBeTruthy();
+    expect(queryByText('QUI 1 ao 3')).toBeNull();
+  });
+
   it('fechar chama onFechar', () => {
     const onFechar = jest.fn();
     const { getByText } = render(<PuleTermica data={data} onFechar={onFechar} />);

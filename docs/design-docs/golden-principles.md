@@ -13,6 +13,10 @@ Prêmio, comissão, limite de aposta e validação de ganhador são calculados n
 - **Permitido:** total *estimado* do carrinho para UX (soma de valores apostados digitados
   pelo vendedor), formatação de moeda, máscaras de entrada. Fica em `utils/apostaHelpers.ts`
   e nunca vai para o comprovante como valor oficial.
+- **Exceção decidida (2026-12-01):** o "possível retorno" da cartela de Quininha/Seninha/Lotinha
+  é `valor × multiplicador_colocacao_01` (`utils/cartelaDezenas.ts`, `possivelRetorno`). Só na
+  tela da cartela; é o mesmo valor que a trigger grava como previsão nesses jogos e nunca vai
+  para o comprovante.
 - **Proibido:** multiplicar por cotação, aplicar comissão, decidir se uma aposta passa do
   limite, decidir ganhador. O comprovante usa só valores da resposta do backend.
 - **Verificação:** manual (revisão).

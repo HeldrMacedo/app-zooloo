@@ -14,7 +14,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 |---|---|---|
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout`, `trocarSenha` | `services/auth.ts` |
 | `VendedorRestService` | `me` | `services/contaService.ts` |
-| `ModalidadeRestService` | `listar` | `services/apostaService.ts` |
+| `ModalidadeRestService` | `listar`, `jogos` | `services/apostaService.ts` |
 | `BilheteRestService` | `registrar`, `porChave` | `services/apostaService.ts` |
 | `BilheteRestService` | `lista`, `detalhe`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
@@ -23,6 +23,9 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
 ### `SorteioRestService::datas` e `::abertos` (venda antecipada)
+
+- Os dois aceitam `filtro_banca` (1 = JB, 2 = Quininha, 3 = Seninha, 4 = Lotinha; padrão 1) e
+  devolvem só as extrações daquele jogo. O app manda o jogo do carrinho.
 
 - `datas` (sem body) devolve `string[]` `AAAA-MM-DD` com sorteio vendável na área do vendedor —
   são os dias habilitados no calendário do Preview.
@@ -171,3 +174,19 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
 Última verificação contra o código do backend: 2026-11-30.
+
+### Quininha, Seninha e Lotinha (cartela de dezenas)
+
+- `ModalidadeRestService::jogos` (sem body) → `[{ filtro_banca, sigla, nome }]`: jogos da Home
+  (JB, QUI, SEN, LOT, nessa ordem), ligados para a banca toda.
+- `ModalidadeRestService::listar` com `filtro_banca` 2/3/4 traz por modalidade `qtd_dezenas`
+  (quantas dezenas marcar), `qtd_dezenas_grade` (cartela de 01 até este número) e
+  `multiplicador_colocacao_01` (prêmio máximo por R$ 1: base do "possível retorno").
+- `BilheteRestService::registrar`: `palpites` = dezenas com 2 dígitos (`["01","05",...]`). O
+  backend recusa (422) quantidade diferente de `qtd_dezenas`, dezena fora de 01..`qtd_dezenas_grade`,
+  repetida ou sem 2 dígitos, extração de outro jogo (`A extração escolhida não é deste jogo.`),
+  jogo desligado no admin (`Quininha não está liberada para venda.`) e modalidade inativa.
+  Grava as dezenas em ordem, fixa as colocações (QUI/SEN 1º ao 3º, LOT 1º) e cobra a cartela uma
+  vez (`total_sorteio = valor_palpite`). `colocacao_*` e `rateado` enviados pelo app são ignorados.
+- Detalhes: `../zooloo/docs/references/api-contract.md` e `../zooloo/docs/product-specs/dominio.md`
+  § Cartela de dezenas.

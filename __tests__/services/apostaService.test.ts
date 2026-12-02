@@ -253,6 +253,53 @@ describe('ApostaService', () => {
     });
   });
 
+  describe('listarJogos', () => {
+    it('chama ModalidadeRestService::jogos e normaliza os campos', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: '2', sigla: 'QUI', nome: 'Quininha' },
+      ]);
+
+      const jogos = await ApostaService.listarJogos();
+
+      expect(apiCall).toHaveBeenCalledWith({ class: 'ModalidadeRestService', method: 'jogos' });
+      expect(jogos).toEqual([
+        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
+      ]);
+    });
+
+    it('aceita envelope { data } e envelope vazio', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce({ data: [{ filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' }] });
+      await expect(ApostaService.listarJogos()).resolves.toEqual([{ filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' }]);
+
+      (apiCall as jest.Mock).mockResolvedValueOnce({});
+      await expect(ApostaService.listarJogos()).resolves.toEqual([]);
+    });
+  });
+
+  describe('listarModalidades — cartela de dezenas', () => {
+    it('mapeia qtd_dezenas, qtd_dezenas_grade e o prêmio máximo', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        {
+          modalidade_id: 5, apresentacao: 'Quininha 13', abreviacao: 'QUI', tamanho_max: 2, ativo: 'S',
+          qtd_dezenas: 13, qtd_dezenas_grade: 80, multiplicador_colocacao_01: 4000,
+        },
+        { modalidade_id: 6, apresentacao: 'Sem campos', abreviacao: 'QUI', ativo: 'S' },
+      ]);
+
+      const [quininha, semCampos] = await ApostaService.listarModalidades(2);
+
+      expect(quininha.qtd_dezenas).toBe(13);
+      expect(quininha.qtd_dezenas_grade).toBe(80);
+      expect(quininha.multiplicador_colocacao_01).toBe(4000);
+      expect(quininha.filtro_banca).toBe(2);
+      expect(semCampos.qtd_dezenas).toBeUndefined();
+      expect(semCampos.qtd_dezenas_grade).toBeUndefined();
+      expect(semCampos.multiplicador_colocacao_01).toBeUndefined();
+    });
+  });
+
   describe('listarExtracoes — envelope vazio', () => {
     it('envelope sem data devolve lista vazia', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce({});
@@ -266,8 +313,24 @@ describe('ApostaService', () => {
 
       const result = await ApostaService.listarDatasSorteio();
 
-      expect(apiCall).toHaveBeenCalledWith({ class: 'SorteioRestService', method: 'datas' });
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'SorteioRestService',
+        method: 'datas',
+        data: { filtro_banca: 1 },
+      });
       expect(result).toEqual(['2026-11-15', '2026-11-16']);
+    });
+
+    it('manda o jogo do carrinho', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([]);
+
+      await ApostaService.listarDatasSorteio(3);
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'SorteioRestService',
+        method: 'datas',
+        data: { filtro_banca: 3 },
+      });
     });
 
     it('extrai as datas quando a api devolve envelope { data }', async () => {
@@ -304,9 +367,21 @@ describe('ApostaService', () => {
       expect(apiCall).toHaveBeenCalledWith({
         class: 'SorteioRestService',
         method: 'abertos',
-        data: { data_sorteio: mockDataSorteio },
+        data: { data_sorteio: mockDataSorteio, filtro_banca: 1 },
       });
       expect(result).toEqual(mockResponse);
+    });
+
+    it('manda o jogo do carrinho', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([]);
+
+      await ApostaService.listarExtracoes('2026-12-02', 2);
+
+      expect(apiCall).toHaveBeenCalledWith({
+        class: 'SorteioRestService',
+        method: 'abertos',
+        data: { data_sorteio: '2026-12-02', filtro_banca: 2 },
+      });
     });
 
     it('deve extrair data caso a api retorne num envelope', async () => {

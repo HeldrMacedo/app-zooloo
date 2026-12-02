@@ -26,10 +26,26 @@ export interface Modalidade {
   ordem?: number;
   ativo?: string | boolean;
   palpites_cotados?: PalpiteCotado[];
+  /** Quininha/Seninha/Lotinha: quantas dezenas marcar (`cad_modalidade.multiplicador`). */
+  qtd_dezenas?: number;
+  /** Quininha/Seninha/Lotinha: cartela de 01 até este número. */
+  qtd_dezenas_grade?: number;
+  /** Prêmio por R$ 1 ao acertar todas as sorteadas (base do "possível retorno"). */
+  multiplicador_colocacao_01?: number;
+}
+
+/** Jogo oferecido na Home (`ModalidadeRestService::jogos`). */
+export interface JogoDisponivel {
+  /** 1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha. */
+  filtro_banca: number;
+  sigla: string;
+  nome: string;
 }
 
 export interface ApostaItem {
   id_interno: string; // ID gerado localmente (ex: uuid) para controle no carrinho
+  /** Jogo do item (`filtro_banca`). Ausente = Jogo do Bicho (itens e vendas pendentes antigos). */
+  filtro_banca?: number;
   modalidade: Modalidade;
   palpites: string[]; // Array de strings com os palpites (ex: ['1234'])
   colocacao_inicial: number;

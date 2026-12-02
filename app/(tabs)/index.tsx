@@ -1,12 +1,74 @@
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
+import { useCarrinho } from '@/context/CarrinhoContext';
+import { ApostaService } from '@/services/apostaService';
+import { carregarVendaPendente } from '@/services/vendaPendente';
+import type { JogoDisponivel } from '@/types/aposta';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+const JOGO_DO_BICHO: JogoDisponivel = { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' };
+
+const SUBTITULOS: Record<number, string> = {
+  1: 'Milhar, centena, grupo e mais',
+  2: 'Cartela de dezenas',
+  3: 'Cartela de dezenas',
+  4: 'Cartela de dezenas',
+};
+
+const abrirJogo = (filtroBanca: number) => {
+  if (filtroBanca === 1) {
+    router.push('/aposta/modalidades');
+  } else {
+    router.push({ pathname: '/aposta/dezenas', params: { filtroBanca: String(filtroBanca) } });
+  }
+};
 
 export default function HomeScreen() {
   const { logout, isLoading } = useAuth();
+  const { jogo: jogoDoCarrinho, itensQuantidade, limparCarrinho } = useCarrinho();
+  // Sem resposta do backend, o Jogo do Bicho continua disponível.
+  const [jogos, setJogos] = useState<JogoDisponivel[]>([JOGO_DO_BICHO]);
+
+  useEffect(() => {
+    let ativo = true;
+    ApostaService.listarJogos()
+      .then((lista) => {
+        if (ativo && lista.length > 0) setJogos(lista);
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  /** Um jogo por carrinho: trocar de jogo esvazia o carrinho, depois de confirmar. */
+  const escolherJogo = async (jogo: JogoDisponivel) => {
+    if (jogoDoCarrinho === null || jogoDoCarrinho === jogo.filtro_banca) {
+      abrirJogo(jogo.filtro_banca);
+      return;
+    }
+    if (await carregarVendaPendente()) {
+      Alert.alert('Venda não confirmada', 'Resolva a venda não confirmada no carrinho antes de trocar de jogo.');
+      return;
+    }
+    const nomeAtual = jogos.find((j) => j.filtro_banca === jogoDoCarrinho)?.nome ?? 'outro jogo';
+    const apostas = itensQuantidade === 1 ? '1 aposta' : `${itensQuantidade} apostas`;
+    Alert.alert('Trocar de jogo?', `O carrinho tem ${apostas} de ${nomeAtual}. Trocar de jogo esvazia o carrinho.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Esvaziar e trocar',
+        style: 'destructive',
+        onPress: () => {
+          limparCarrinho();
+          abrirJogo(jogo.filtro_banca);
+        },
+      },
+    ]);
+  };
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Deseja realmente sair do aplicativo?', [
@@ -46,25 +108,33 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            onPress={() => router.push('/aposta/modalidades')}
-            style={styles.gameCard}
-            activeOpacity={0.85}
-          >
-            <View style={styles.gameInfo}>
-              <Text style={styles.gameTitle} numberOfLines={2}>
-                Jogo do Bicho
-              </Text>
-              <Text style={styles.gameSubtitle} numberOfLines={2}>
-                Faça sua aposta agora
-              </Text>
-            </View>
-            <View style={styles.gameIconWrap}>
-              <Ionicons name="dice-outline" size={32} color={colors.white} />
-            </View>
-          </TouchableOpacity>
-        </View>
+        <ScrollView style={styles.actions} contentContainerStyle={styles.actionsContent}>
+          {jogos.map((jogo) => (
+            <TouchableOpacity
+              key={jogo.filtro_banca}
+              onPress={() => escolherJogo(jogo)}
+              style={[styles.gameCard, jogo.filtro_banca !== 1 && styles.gameCardDezenas]}
+              activeOpacity={0.85}
+              testID={`jogo-${jogo.sigla}`}
+            >
+              <View style={styles.gameInfo}>
+                <Text style={styles.gameTitle} numberOfLines={2}>
+                  {jogo.nome}
+                </Text>
+                <Text style={styles.gameSubtitle} numberOfLines={2}>
+                  {SUBTITULOS[jogo.filtro_banca] ?? 'Faça sua aposta'}
+                </Text>
+              </View>
+              <View style={[styles.gameIconWrap, jogo.filtro_banca !== 1 && styles.gameIconWrapDezenas]}>
+                <Ionicons
+                  name={jogo.filtro_banca === 1 ? 'dice-outline' : 'grid-outline'}
+                  size={32}
+                  color={colors.white}
+                />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
     </Screen>
   );
@@ -110,6 +180,10 @@ const styles = StyleSheet.create({
   actions: {
     flex: 1,
   },
+  actionsContent: {
+    gap: 12,
+    paddingBottom: 24,
+  },
   gameCard: {
     backgroundColor: colors.blue[600],
     borderRadius: 16,
@@ -122,6 +196,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
+  },
+  gameCardDezenas: {
+    backgroundColor: colors.brand.primary,
+  },
+  gameIconWrapDezenas: {
+    backgroundColor: colors.blue[800],
   },
   gameTitle: {
     color: colors.white,

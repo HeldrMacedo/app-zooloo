@@ -26,7 +26,6 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Os restantes estão `a-fazer`,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
-- [2026-11-26-jogos-quininha-seninha-lotinha](active/2026-11-26-jogos-quininha-seninha-lotinha.md) — grade de dezenas + home com os 4 jogos
 - [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
 - [2026-11-26-recursos-venda](active/2026-11-26-recursos-venda.md) — repetir, surpresinha, prêmio/valor fixo, pré-validação
 - [2026-11-26-leitor-qrcode-pule](active/2026-11-26-leitor-qrcode-pule.md) — QR no pule e leitura por câmera
@@ -42,6 +41,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-jogos-quininha-seninha-lotinha](completed/2026-11-26-jogos-quininha-seninha-lotinha.md) — cartela de dezenas, surpresa, lote e Home com os 4 jogos (validar em aparelho)
 - [2026-11-26-fila-offline-venda](completed/2026-11-26-fila-offline-venda.md) — venda idempotente; sem venda offline (ADR-001)
 - [2026-11-26-conta-operador](completed/2026-11-26-conta-operador.md) — troca de senha e Meu perfil (circulares adiadas)
 - [2026-11-26-coleta-lancamentos](completed/2026-11-26-coleta-lancamentos.md) — saldo e lançamentos do coletor (validar em aparelho e preencher `coleta_data_inicio` antes de publicar)

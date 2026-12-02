@@ -111,6 +111,36 @@
         "lines": 90,
         "statements": 90
       },
+      "./components/aposta/GradeDezenas.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./app/aposta/dezenas.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/aposta/LoteDezenasModal.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/aposta/SeletorModalidadeDezenas.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./utils/cartelaDezenas.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
       "./components/aposta/SeletorDataSorteio.tsx": {
         "branches": 90,
         "functions": 90,

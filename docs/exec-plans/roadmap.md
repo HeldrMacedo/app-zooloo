@@ -11,7 +11,7 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
-- [ ] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
+- [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
 - [x] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
 - [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4
 - [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4

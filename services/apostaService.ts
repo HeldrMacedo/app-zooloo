@@ -9,6 +9,7 @@ import {
   BilheteRegistroPayload,
   BilheteRegistroResponse,
   Extracao,
+  JogoDisponivel,
   Modalidade,
   PalpiteCotado,
 } from '@/types/aposta';
@@ -96,8 +97,29 @@ export class ApostaService {
         ordem: item.ordem !== undefined ? Number(item.ordem) : undefined,
         ativo: item.ativo !== undefined ? (item.ativo as string | boolean) : isAtiva ? 'S' : 'N',
         ...(palpitesCotados !== undefined ? { palpites_cotados: palpitesCotados } : {}),
+        ...(item.qtd_dezenas !== undefined ? { qtd_dezenas: Number(item.qtd_dezenas) } : {}),
+        ...(item.qtd_dezenas_grade !== undefined
+          ? { qtd_dezenas_grade: Number(item.qtd_dezenas_grade) }
+          : {}),
+        ...(item.multiplicador_colocacao_01 !== undefined
+          ? { multiplicador_colocacao_01: Number(item.multiplicador_colocacao_01) }
+          : {}),
       };
     });
+  }
+
+  /** Jogos da Home, ligados para a banca toda. Chama `ModalidadeRestService::jogos`. */
+  static async listarJogos(): Promise<JogoDisponivel[]> {
+    const response = await apiCall<Record<string, unknown>[] | { data?: Record<string, unknown>[] }>({
+      class: 'ModalidadeRestService',
+      method: 'jogos',
+    });
+    const lista = Array.isArray(response) ? response : (response.data ?? []);
+    return lista.map((j) => ({
+      filtro_banca: Number(j.filtro_banca),
+      sigla: String(j.sigla ?? ''),
+      nome: String(j.nome ?? ''),
+    }));
   }
   /**
    * Registra um bilhete JB no backend.
@@ -180,7 +202,7 @@ export class ApostaService {
    * Lista extrações ativas e abertas para a data informada.
    * Utiliza a SorteioRestService do backend, consultando a vw_sorteio.
    */
-  static async listarExtracoes(dataSorteio: string): Promise<Extracao[]> {
+  static async listarExtracoes(dataSorteio: string, filtroBanca: number = 1): Promise<Extracao[]> {
     // Retorna as extrações abertas baseadas na data informada. 
     // Assumimos que existe um endpoint SorteioRestService::abertos ou similar.
     // Vamos usar a estrutura padrão do projeto (conforme CLAUDE.md).
@@ -188,7 +210,7 @@ export class ApostaService {
       {
         class: 'SorteioRestService',
         method: 'abertos',
-        data: { data_sorteio: dataSorteio },
+        data: { data_sorteio: dataSorteio, filtro_banca: filtroBanca },
       }
     );
     // Adianti costuma retornar arrays dentro da propriedade data dependendo de como o método foi implementado,
@@ -196,11 +218,15 @@ export class ApostaService {
     return Array.isArray(response) ? response : (response.data || []);
   }
 
-  /** Datas (AAAA-MM-DD) com sorteio vendável na área do vendedor — dias habilitados no calendário. */
-  static async listarDatasSorteio(): Promise<string[]> {
+  /**
+   * Datas (AAAA-MM-DD) com sorteio vendável do jogo (`filtroBanca`) na área do vendedor — dias
+   * habilitados no calendário.
+   */
+  static async listarDatasSorteio(filtroBanca: number = 1): Promise<string[]> {
     const response = await apiCall<string[] | { data?: string[] }>({
       class: 'SorteioRestService',
       method: 'datas',
+      data: { filtro_banca: filtroBanca },
     });
     return Array.isArray(response) ? response : (response.data ?? []);
   }

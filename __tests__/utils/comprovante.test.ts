@@ -1,4 +1,4 @@
-import { gerarLinhasComprovante, linhaSorteio } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, gerarLinhasComprovante, linhaSorteio, quebrarDezenas } from '@/utils/comprovante';
 
 const DIVISOR = '-'.repeat(47);
 const DIVISOR_APOSTAS = '-'.repeat(21) + 'APOSTAS' + '-'.repeat(19);
@@ -154,12 +154,21 @@ describe('gerarLinhasComprovante', () => {
     ['Centena Invertida', 'CI'],
     ['Milhar Brinde', 'MB'],
     ['Milhar Brinde Progressiva', 'MBP'],
-    ['Seninha 18', 'SEN'],
-    ['Quininha 13', 'QUI'],
-    ['Lotinha', 'LOT'],
   ])('sigla de %s é %s', (modalidade, sigla) => {
     const linhas = gerarLinhasComprovante(bilhete([sorteio({ modalidade_apresentacao: modalidade, colocao_final: 1 })]));
     expect(linhas).toContain(`${sigla} 1`);
+  });
+
+  it.each([
+    ['Seninha 18', 'SEN'],
+    ['Quininha 13', 'QUI'],
+    ['Lotinha', 'LOT'],
+  ])('cartela %s sem sigla do backend vira %s com a quantidade de dezenas', (modalidade, sigla) => {
+    const linhas = gerarLinhasComprovante(
+      bilhete([sorteio({ modalidade_apresentacao: modalidade, palpites: ['01', '02'], colocao_final: 1 })]),
+    );
+    expect(linhas).toContain(`${sigla} 2 dezenas`);
+    expect(linhas).toContain('01 02');
   });
 
   it('usa modalidade_sigla devolvida pelo backend no comprovante de combinadas', () => {
@@ -193,5 +202,38 @@ describe('gerarLinhasComprovante', () => {
       expect(segunda[1]).toBe('*** 2ª VIA ***');
       expect(segunda.filter((l) => l !== '*** 2ª VIA ***')).toEqual(original);
     });
+  });
+});
+
+describe('cartela de dezenas no pule', () => {
+  const dezenas = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1).padStart(2, '0'));
+
+  it('quebrarDezenas separa por espaço e quebra na largura da térmica', () => {
+    const linhas = quebrarDezenas(dezenas(45));
+    linhas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
+    expect(linhas.join(' ').split(' ')).toEqual(dezenas(45));
+    expect(linhas[0]).toBe('01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16');
+    expect(quebrarDezenas([])).toEqual([]);
+  });
+
+  it('Quininha 45 sai em várias linhas e com a quantidade no lugar da colocação', () => {
+    const linhas = gerarLinhasComprovante(
+      bilhete([
+        sorteio({
+          modalidade_apresentacao: 'Quininha 45',
+          modalidade_sigla: 'QUI',
+          palpites: dezenas(45),
+          colocao_inicial: 1,
+          colocao_final: 3,
+          total_sorteio: 2,
+        }),
+      ]),
+    );
+    const linhasDezenas = linhas.filter((l) => /^\d{2}( \d{2})*$/.test(l));
+    expect(linhasDezenas).toHaveLength(3);
+    linhasDezenas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
+    expect(linhas).toContain('QUI 45 dezenas');
+    expect(linhas).not.toContain('QUI 1 ao 3');
+    expect(linhas).toContain('01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16');
   });
 });

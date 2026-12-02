@@ -82,3 +82,20 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 - [ ] `login()` grava o perfil de coletor depois do token; o perfil só é relido no próximo login
       (coletor desativado continua vendo o menu até sair; o backend recusa as chamadas).
 - [ ] Validar em aparelho: impressora, matar o app com lançamento em andamento e reenviar.
+
+## Jogos de dezenas (2026-12-01)
+
+- [ ] Rodapé do pule "ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO" tem 48 caracteres e passa de
+  `COLUNAS_CUPOM` (47).
+- [ ] Campos de valor da cartela e do lote aceitam mais de 2 casas decimais.
+- [ ] `premios.tsx` adiciona os intervalos com `adicionarItem` em laço: num toque o carrinho pode
+  passar de 150 por (intervalos − 1). Trocar por `adicionarItens` (atômico).
+- [ ] Switch "Ratear entre extrações" do Preview também divide o valor da cartela de dezenas; o
+  "possível retorno" mostrado na cartela deixa de bater. Avaliar esconder para dezenas.
+- [ ] Lote que não cabe no carrinho diz só "Limite máximo de 150 apostas atingido"; dizer quantas
+  ainda cabem.
+- [ ] Venda pendente + reinício do app (carrinho vazio) deixa montar carrinho de outro jogo; se a
+  pendência for descartada, `restaurarItens` mantém o carrinho novo e as apostas antigas se perdem
+  (a mensagem diz que continuam no carrinho).
+- [ ] `npm run check` completo: 1 a 8 primeiros testes de tela estouram 5 s com cache frio (arquivo
+  diferente a cada rodada); isolados passam.
