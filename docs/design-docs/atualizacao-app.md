@@ -43,8 +43,9 @@ e instalar o APK novo sozinho. O legado faz isso em `AppDownloadActivity` (downl
 - `AppVersao::exigirMinima($conn, $param['_app_versao'])`: sem mínima configurada não faz nada;
   header ausente ou menor que a mínima lança `BusinessException` (HTTP 422)
   `Versão do app desatualizada. Atualize o app para continuar vendendo.`. Chamado no
-  `BilheteRestService::registrar` logo depois de abrir a transação, antes de qualquer leitura ou
-  gravação do bilhete.
+  `BilheteRestService::registrar` logo depois do retorno do reenvio idempotente (chave já
+  gravada devolve o bilhete existente mesmo de um app desatualizado, porque não é venda nova) e
+  antes de qualquer validação ou gravação de venda nova.
 - `ParametrosForm`: os três campos novos.
 - `download/*.apk` no `.gitignore`.
 

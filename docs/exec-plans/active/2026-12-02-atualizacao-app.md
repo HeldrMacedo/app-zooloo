@@ -456,8 +456,9 @@ class AppVersaoRestService
             if ($is_login || $is_refresh || $is_versao) {
 ```
 
-- [ ] **Passo 5: `registrar`** — em `BilheteRestService::registrar`, logo depois de
-  `TTransaction::open('permission');`:
+- [ ] **Passo 5: `registrar`** — em `BilheteRestService::registrar`, logo depois do bloco
+  `if ($jb_existente) { ... return ...; }` (o reenvio de venda já gravada devolve o bilhete
+  mesmo de app desatualizado; só venda nova é recusada — decisão da revisão da Tarefa 3):
 
 ```php
             // APK abaixo da versão mínima do painel não vende (o app só antecipa para a UX).
