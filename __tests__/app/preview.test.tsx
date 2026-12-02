@@ -10,8 +10,8 @@ import { carregarVendaPendente } from '@/services/vendaPendente';
 
 const HOJE = '2026-11-15';
 
-// a primeira renderização da tela (carga dos módulos) pode passar do 1 s padrão
-configure({ asyncUtilTimeout: 5000 });
+// a primeira renderização da tela (carga dos módulos, cache frio do Jest) pode levar mais de 5 s
+configure({ asyncUtilTimeout: 15000 });
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissAll: jest.fn() },
@@ -54,7 +54,10 @@ const mockCarrinho = {
   restaurarItens: jest.fn(),
   getTotalEstimado: jest.fn(() => 10),
 };
-jest.mock('@/context/CarrinhoContext', () => ({ useCarrinho: () => mockCarrinho }));
+jest.mock('@/context/CarrinhoContext', () => ({
+  ...jest.requireActual('@/context/CarrinhoContext'),
+  useCarrinho: () => mockCarrinho,
+}));
 
 const mockAuth = { terminal: { terminal_id: 7 } as any };
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
@@ -606,6 +609,40 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     expect(getByTestId('confirmar-aposta')).not.toBeDisabled();
   });
 
+  it('verificar: venda não registrada que volta ao carrinho avisa que as apostas continuam lá', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    mockCarrinho.restaurarItens.mockReturnValueOnce(true);
+    svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: PENDENTE });
+    const { findByTestId } = renderPreview();
+    const botao = await findByTestId('verificar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Venda não registrada',
+      'O servidor não recebeu esta venda. As apostas continuam no carrinho.',
+    );
+  });
+
+  it('verificar: venda não registrada que não cabe no carrinho atual pede para refazer', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    mockCarrinho.restaurarItens.mockReturnValueOnce(false);
+    svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: PENDENTE });
+    const { findByTestId } = renderPreview();
+    const botao = await findByTestId('verificar-venda');
+
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Venda não registrada',
+      'O servidor não recebeu esta venda, e as apostas dela não cabem no carrinho atual (outro jogo ou limite de 150). Refaça as apostas.',
+    );
+  });
+
   it('verificar sem rede avisa e mantém a pendência', async () => {
     (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
     svc.resolverPendente.mockResolvedValue({ status: 'sem-resposta', mensagem: 'Não foi possível conectar ao servidor.' });
@@ -651,5 +688,16 @@ describe('PreviewScreen — cartela de dezenas', () => {
     expect(getByText('01 05 09 13 22 31 40 44 51 60 66 71 80')).toBeTruthy();
     expect(queryByText(/Rateado/)).toBeNull();
     expect(queryByText(/1º ao 1º/)).toBeNull();
+  });
+
+  it('não rateia a cartela entre extrações: cada extração cobra a cartela inteira', async () => {
+    mockCarrinho.itens = [CARTELA];
+    mockCarrinho.getTotalEstimado.mockReturnValue(2);
+    const { findByText, getByTestId, queryByTestId, getByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('extracao-12'));
+    expect(queryByTestId('ratear-switch')).toBeNull();
+    expect(getByText('x 2 extração(ões)')).toBeTruthy();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 4,00');
   });
 });

@@ -196,7 +196,11 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 - `BilheteRestService::registrar`: `palpites` = dezenas com 2 dígitos (`["01","05",...]`). O
   backend recusa (422) quantidade diferente de `qtd_dezenas`, dezena fora de 01..`qtd_dezenas_grade`,
   repetida ou sem 2 dígitos, extração de outro jogo (`A extração escolhida não é deste jogo.`),
-  jogo desligado no admin (`Quininha não está liberada para venda.`) e modalidade inativa.
+  jogo desligado no admin (`Quininha não está liberada para venda.`) e modalidade inativa
+  (`Modalidade inativa.`, vale também para o JB). Item cujo total arredonda para zero (ex.: R$ 0,01
+  rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.`
+- Cartela: Quininha e Seninha 80, Lotinha 25 (modalidades 17 a 23). O admin limita "Qtd Números"
+  a 67.
   Grava as dezenas em ordem, fixa as colocações (QUI/SEN 1º ao 3º, LOT 1º) e cobra a cartela uma
   vez (`total_sorteio = valor_palpite`). `colocacao_*` e `rateado` enviados pelo app são ignorados.
 - Detalhes: `../zooloo/docs/references/api-contract.md` e `../zooloo/docs/product-specs/dominio.md`

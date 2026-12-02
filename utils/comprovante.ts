@@ -150,9 +150,9 @@ export function gerarLinhasComprovante(
   lines.push('Total:');
   lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
   lines.push(DIVISOR);
-  lines.push('ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO');
-  lines.push('DIREITO A MILHAR BRINDE, QUE SERÁ PREMIADA NO');
-  lines.push('VALOR DE 300,00.');
+  lines.push('ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00');
+  lines.push('TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ');
+  lines.push('PREMIADA NO VALOR DE 300,00.');
   lines.push('-- BILHETE VÁLIDO PARA RECLAMAÇÃO --');
   lines.push(DIVISOR);
   lines.push('Reclamações: 6 dia(s)');

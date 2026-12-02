@@ -15,8 +15,11 @@ interface CarrinhoContextData {
   adicionarItens: (itens: Omit<ApostaItem, 'id_interno'>[]) => void;
   removerItem: (id_interno: string) => void;
   limparCarrinho: () => void;
-  /** Devolve ao carrinho vazio os itens de uma venda que não foi registrada. */
-  restaurarItens: (itens: ApostaItem[]) => void;
+  /**
+   * Devolve ao carrinho os itens de uma venda que não foi registrada, antes dos que já estão lá.
+   * `false` quando não cabem (outro jogo ou limite de 150): o carrinho fica como está.
+   */
+  restaurarItens: (itens: ApostaItem[]) => boolean;
   getTotalEstimado: () => number;
   itensQuantidade: number;
 }
@@ -31,8 +34,14 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
 
   const adicionarItens = (novos: Omit<ApostaItem, 'id_interno'>[]) => {
     if (novos.length === 0) return;
-    if (itens.length + novos.length > LIMITE_ITENS_CARRINHO) {
-      throw new Error(`Limite máximo de ${LIMITE_ITENS_CARRINHO} apostas atingido.`);
+    const cabem = LIMITE_ITENS_CARRINHO - itens.length;
+    if (novos.length > cabem) {
+      throw new Error(
+        cabem <= 0
+          ? `Limite máximo de ${LIMITE_ITENS_CARRINHO} apostas atingido.`
+          : `${cabem === 1 ? 'Cabe só mais 1 aposta' : `Cabem só mais ${cabem} apostas`} no carrinho ` +
+              `(limite de ${LIMITE_ITENS_CARRINHO}).`,
+      );
     }
     const jogoAtual = jogo ?? jogoDoItem(novos[0]);
     if (novos.some((n) => jogoDoItem(n) !== jogoAtual)) {
@@ -53,7 +62,16 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const restaurarItens = (restaurados: ApostaItem[]) => {
-    setItens((prev) => (prev.length === 0 ? restaurados : prev));
+    const faltando = restaurados.filter((r) => !itens.some((i) => i.id_interno === r.id_interno));
+    if (faltando.length === 0) return true;
+    if (
+      itens.length > 0 &&
+      (itens.length + faltando.length > LIMITE_ITENS_CARRINHO || faltando.some((r) => jogoDoItem(r) !== jogo))
+    ) {
+      return false;
+    }
+    setItens((prev) => [...faltando, ...prev]);
+    return true;
   };
 
   const getTotalEstimado = () => {

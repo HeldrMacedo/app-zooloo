@@ -6,7 +6,7 @@ import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
 import type { ApostaItem, Modalidade } from '@/types/aposta';
-import { formatarMoeda } from '@/utils/bilheteHelpers';
+import { formatarMoeda, limparValorDigitado } from '@/utils/bilheteHelpers';
 import {
   JOGOS_DEZENAS,
   ajustarAModalidade,
@@ -68,6 +68,7 @@ export default function DezenasScreen() {
   const grade = modalidade?.qtd_dezenas_grade ?? 0;
   const valor = Number(valorStr.replace(',', '.')) || 0;
   const completa = qtd > 0 && marcadas.length === qtd;
+  const podeAdicionar = completa && valor > 0;
   const totalCarrinho = getTotalEstimado();
 
   const carregar = useCallback(async () => {
@@ -143,11 +144,7 @@ export default function DezenasScreen() {
 
   const adicionar = () => {
     // Cartela completa implica modalidade escolhida.
-    if (!completa) return;
-    if (valor <= 0) {
-      Alert.alert('Valor inválido', 'Digite o valor da cartela.');
-      return;
-    }
+    if (!podeAdicionar) return;
     try {
       adicionarItem(montarItem(modalidade!, marcadas, valor));
       setMarcadas([]);
@@ -219,7 +216,7 @@ export default function DezenasScreen() {
                 placeholder="0,00"
                 placeholderTextColor={colors.text.placeholder}
                 value={valorStr}
-                onChangeText={(t) => setValorStr(t.replace(/[^0-9,.]/g, '').replace('.', ','))}
+                onChangeText={(t) => setValorStr(limparValorDigitado(t))}
                 accessibilityLabel="Valor da cartela"
               />
             </View>
@@ -292,13 +289,15 @@ export default function DezenasScreen() {
           </TouchableOpacity>
         </View>
         <TouchableOpacity
-          style={[styles.botaoAdicionar, !completa && styles.botaoAdicionarDesativado]}
+          style={[styles.botaoAdicionar, !podeAdicionar && styles.botaoAdicionarDesativado]}
           onPress={adicionar}
-          disabled={!completa}
-          accessibilityState={{ disabled: !completa }}
+          disabled={!podeAdicionar}
+          accessibilityState={{ disabled: !podeAdicionar }}
           testID="botao-adicionar"
         >
-          <Text style={styles.botaoAdicionarTexto}>Adicionar ao carrinho</Text>
+          <Text style={styles.botaoAdicionarTexto}>
+            {completa && valor <= 0 ? 'Digite o valor da cartela' : 'Adicionar ao carrinho'}
+          </Text>
         </TouchableOpacity>
       </View>
 

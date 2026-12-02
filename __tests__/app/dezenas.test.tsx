@@ -125,12 +125,36 @@ describe('DezenasScreen', () => {
     expect(getByText('Falta 1 dezena')).toBeTruthy();
   });
 
-  it('valor vazio não vai ao carrinho', async () => {
-    const { getByTestId } = await abrir();
+  it('cartela completa sem valor pede o valor e não deixa adicionar', async () => {
+    const { getByTestId, getByText, getByPlaceholderText } = await abrir();
     marcar(getByTestId, [1, 2, 3]);
+    expect(getByText('Digite o valor da cartela')).toBeTruthy();
+    expect(getByTestId('botao-adicionar')).toBeDisabled();
     fireEvent.press(getByTestId('botao-adicionar'));
-    expect(Alert.alert).toHaveBeenCalledWith('Valor inválido', 'Digite o valor da cartela.');
     expect(carrinho.adicionarItem).not.toHaveBeenCalled();
+
+    fireEvent.changeText(getByPlaceholderText('0,00'), '1');
+    expect(getByText('Adicionar ao carrinho')).toBeTruthy();
+    expect(getByTestId('botao-adicionar')).not.toBeDisabled();
+  });
+
+  it('valor da cartela aceita no máximo 2 casas decimais', async () => {
+    const { getByPlaceholderText } = await abrir();
+    fireEvent.changeText(getByPlaceholderText('0,00'), '1.555');
+    expect(getByPlaceholderText('0,00').props.value).toBe('1,55');
+  });
+
+  it('Lotinha desenha a cartela de 25', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ filtroBanca: '4' });
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValue([
+      { ...QUININHA_13, id: 25, nome: 'Lotinha 17', sigla: 'LOT', filtro_banca: 4, qtd_dezenas: 17, qtd_dezenas_grade: 25 },
+    ]);
+    const { getByTestId, queryByTestId, getByText } = await abrir();
+    expect(ApostaService.listarModalidades).toHaveBeenCalledWith(4);
+    expect(getByTestId('dezena-25')).toBeTruthy();
+    expect(queryByTestId('dezena-26')).toBeNull();
+    expect(getByText('Marque 17 dezenas')).toBeTruthy();
+    expect(setOptions).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lotinha' }));
   });
 
   it('erro do carrinho (outro jogo, limite) aparece em alerta', async () => {
@@ -186,6 +210,14 @@ describe('DezenasScreen', () => {
       expect(item.filtro_banca).toBe(2);
     });
     expect(getByText('3 cartelas adicionadas ao carrinho.')).toBeTruthy();
+  });
+
+  it('lote: valor aceita no máximo 2 casas decimais', async () => {
+    const { getByTestId } = await abrir();
+    fireEvent.press(getByTestId('botao-lote'));
+    const modal = within(getByTestId('lote-modal'));
+    fireEvent.changeText(modal.getByPlaceholderText('0,00'), '2,999');
+    expect(modal.getByPlaceholderText('0,00').props.value).toBe('2,99');
   });
 
   it('lote: quantidade fica entre 1 e 99 e valor vazio é recusado', async () => {

@@ -37,9 +37,9 @@ const RODAPE = [
   'Total:',
   'R$ 8,00',
   DIVISOR,
-  'ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO',
-  'DIREITO A MILHAR BRINDE, QUE SERÁ PREMIADA NO',
-  'VALOR DE 300,00.',
+  'ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00',
+  'TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ',
+  'PREMIADA NO VALOR DE 300,00.',
   '-- BILHETE VÁLIDO PARA RECLAMAÇÃO --',
   DIVISOR,
   'Reclamações: 6 dia(s)',
@@ -231,7 +231,8 @@ describe('cartela de dezenas no pule', () => {
     );
     const linhasDezenas = linhas.filter((l) => /^\d{2}( \d{2})*$/.test(l));
     expect(linhasDezenas).toHaveLength(3);
-    linhasDezenas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
+    // O pule inteiro cabe na térmica, rodapé incluído.
+    linhas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
     expect(linhas).toContain('QUI 45 dezenas');
     expect(linhas).not.toContain('QUI 1 ao 3');
     expect(linhas).toContain('01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16');
