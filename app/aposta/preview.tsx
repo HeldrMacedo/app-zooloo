@@ -2,9 +2,11 @@ import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { Screen } from '@/components/ui/screen';
+import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { LIMITE_ITENS_CARRINHO, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService, ResultadoVenda } from '@/services/apostaService';
+import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, Extracao } from '@/types/aposta';
@@ -42,6 +44,7 @@ export default function PreviewScreen() {
   // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
   const podeRatear = !ehJogoDezenas(filtroBanca);
   const { terminal } = useAuth();
+  const { verificar: verificarVersao } = useAppVersao();
 
   // O calendário (só dias com sorteio aberto, >= hoje) troca a lista de extrações exibida; as
   // marcadas em outras datas continuam no bilhete.
@@ -228,6 +231,13 @@ export default function PreviewScreen() {
       setPendente(null);
       restaurarItens(daVenda);
       Alert.alert('Erro ao Registrar', r.mensagem);
+      if (r.mensagem === MENSAGEM_VERSAO_DESATUALIZADA) {
+        // Cache de até 30 min: o mínimo pode ter subido desde a última checagem. Força
+        // reverificar e manda o vendedor para a tela de atualização.
+        verificarVersao(true);
+        router.push('/atualizar');
+        return;
+      }
       // O sorteio pode ter encerrado enquanto o vendedor revisava: relê datas e extrações.
       await carregarDatas();
     }

@@ -27,6 +27,8 @@ describe('AppVersaoProvider', () => {
     });
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('checa ao montar e expõe a situação', async () => {
     consultarVersao.mockResolvedValue({ versao_minima: 6, versao_atual: 6, url_apk: 'u' });
     const { getByTestId } = montar();
@@ -52,7 +54,6 @@ describe('AppVersaoProvider', () => {
     agora.mockReturnValue(1_000_000 + INTERVALO_VERIFICACAO_MS);
     await act(async () => mudarEstado('active'));
     expect(consultarVersao).toHaveBeenCalledTimes(2);
-    agora.mockRestore();
   });
 
   it('falha de rede libera nova tentativa no próximo foreground', async () => {

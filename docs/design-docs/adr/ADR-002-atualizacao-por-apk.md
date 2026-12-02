@@ -56,3 +56,10 @@ tarefa de release falha em vez de cair silenciosamente na `debug.keystore`.
 - **Bloqueio total do app abaixo da mínima** (inclusive consulta, caixa e pagamento) — pior para
   o vendedor em campo, que ficaria sem ver bilhetes já vendidos ou fechar o caixa só porque a
   venda está bloqueada; optou-se por bloquear só a venda nova.
+
+## Correção (2026-12-02)
+
+O `X-App-Version` é declarado pelo próprio cliente. O bloqueio no backend impede o APK honesto
+desatualizado de vender, mas não é proteção contra um APK adulterado ou um cliente REST forjado
+que mande um header mentindo a versão — esses continuam vendendo. A alternativa "Checagem só no
+app, sem bloqueio no backend" acima deve ser lida com essa ressalva.

@@ -10,6 +10,11 @@ export interface InfoVersao {
 
 export type SituacaoVersao = 'ok' | 'disponivel' | 'obrigatoria';
 
+/** Mensagem da venda recusada por versão abaixo da mínima. Precisa bater com
+ * `AppVersao::MENSAGEM_DESATUALIZADA` no zooloo (`app/service/jb/AppVersao.php`). */
+export const MENSAGEM_VERSAO_DESATUALIZADA =
+  'Versão do app desatualizada. Atualize o app para continuar vendendo.';
+
 /** versionCode do APK instalado; null fora do Android nativo (web, testes). */
 export function versionCodeInstalado(): number | null {
   const v = Number.parseInt(Application.nativeBuildVersion ?? '', 10);

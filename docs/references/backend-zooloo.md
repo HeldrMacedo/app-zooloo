@@ -4,8 +4,9 @@ O backend (`../zooloo`, PHP 8.2 / Adianti 8.1) é **dono do contrato**. Este arq
 o que o app usa hoje, para o agente não precisar abrir o outro repo para cada pergunta.
 Fonte da verdade: `app/service/rest/` e `app/service/auth/` no backend.
 
-Roteamento: `rest.php` chama `Classe::metodo`. `login` e `refreshToken` são públicos; o resto
-exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
+Roteamento: `rest.php` chama `Classe::metodo`. `login`, `refreshToken` e
+`AppVersaoRestService::info` são públicos; o resto exige `Authorization: Bearer <jwt>`. Resposta
+sempre no envelope
 `{ status: 'success'|'error', data }`.
 
 ## Usado pelo app

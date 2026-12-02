@@ -17,7 +17,9 @@ e instalar o APK novo sozinho. O legado faz isso em `AppDownloadActivity` (downl
 - **Quem bloqueia é o backend.** Todo request do app leva o header `X-App-Version` com o
   `versionCode`. `BilheteRestService::registrar` recusa a venda quando o header falta ou está
   abaixo da mínima. O app só antecipa o bloqueio para a UX (banner e tela de atualização).
-  Um APK antigo ou adulterado não vende.
+  Um APK desatualizado não vende. O header é declarado pelo próprio cliente, então isso não é
+  proteção contra um APK adulterado ou um cliente REST forjado — só contra o app honesto que
+  ainda não atualizou.
 - **Só a venda bloqueia.** Consulta de bilhete, 2ª via, caixa e pagamento seguem liberados
   numa versão abaixo da mínima.
 - **Versão = `versionCode` inteiro**, nunca a string `versionName`.

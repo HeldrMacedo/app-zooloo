@@ -62,6 +62,9 @@ jest.mock('@/context/CarrinhoContext', () => ({
 const mockAuth = { terminal: { terminal_id: 7 } as any };
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 
+const mockAppVersao = { verificar: jest.fn() };
+jest.mock('@/context/AppVersaoContext', () => ({ useAppVersao: () => mockAppVersao }));
+
 jest.mock('@/components/PuleTermica', () => {
   const React = require('react');
   const { Text, TouchableOpacity } = require('react-native');
@@ -470,6 +473,20 @@ describe('PreviewScreen — confirmar', () => {
 
     await waitFor(() => expect(queryByTestId('selecionado-12')).toBeNull());
     expect(getByTestId('selecionado-11')).toBeTruthy();
+  });
+
+  it('recusada por versão desatualizada reverifica a versão e vai para /atualizar', async () => {
+    svc.iniciarVenda.mockResolvedValue({
+      status: 'recusada',
+      mensagem: 'Versão do app desatualizada. Atualize o app para continuar vendendo.',
+    });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(mockAppVersao.verificar).toHaveBeenCalledWith(true);
+    expect(router.push).toHaveBeenCalledWith('/atualizar');
   });
 
   it('erro sem mensagem ao registrar mostra texto padrão', async () => {
