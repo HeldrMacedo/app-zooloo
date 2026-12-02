@@ -257,6 +257,14 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
   navegador no web), depois `detalhe` com `reimprimir=1` (o backend conta e pode recusar); a
   resposta atualiza o contador de reimpressões do detalhe e abre `PuleTermica` com `segundaVia` (marca `*** 2ª VIA ***` na tela, na impressão térmica e na
   imagem compartilhada).
+- **Ler QR Code (2026-12-01):** botão "Ler QR" na aba Bilhetes abre `app/bilhete/ler.tsx`. A
+  permissão da câmera é pedida só ao abrir o leitor; recusada, a tela explica e oferece "Permitir
+  câmera" (ou "Abrir ajustes" quando o sistema não pergunta mais), e a digitação continua
+  disponível. O QR (ou o código `Aut` digitado) vai para `BilheteRestService::porAutorizacao`;
+  achou, abre o detalhe no lugar do leitor. Erro do backend aparece na tela; o mesmo QR que
+  falhou não é buscado de novo até "Ler novamente". QR fora do formato do código (PIX, link) é
+  recusado sem chamar o backend. O pule (tela, imagem compartilhada e impressão) traz o QR com
+  só o código de autorização.
 - **Cancelar:** modal com motivo obrigatório (até 200 caracteres, tamanho de
   `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
   aparece no modal e nada muda localmente; sucesso relê o bilhete.

@@ -68,7 +68,7 @@ const dados = await apiCall<Tipo>({ class: 'XxxRestService', method: 'listar', d
 
 ## Impressão (Bluetooth + interna/CloudPOS)
 
-`PrinterService.imprimir(lines, { backend? })` devolve `{ ok: true }` ou
+`PrinterService.imprimir(lines, { backend?, qr? })` devolve `{ ok: true }` ou
 `{ ok: false, motivo: 'sem-impressora' | 'sem-papel' | 'erro', mensagem }`. A tela mostra a
 `mensagem`. `printReceipt` é o mesmo caminho só com `boolean` (coleta). O backend sai da escolha
 em Ajustes (`getPreferenciaImpressora`, AsyncStorage), ou de `options.backend`:
@@ -86,11 +86,20 @@ Imprime em modo texto (`open` → `queryStatus` → `printText` → `close`). Er
 mensagem em português. Permissão `android.permission.CLOUDPOS_PRINTER` no manifesto do módulo.
 Spike e decisão: `docs/design-docs/2026-08-04-cloudpos-printer.md`.
 
+**QR Code do pule:** `utils/qrCode.ts` gera a matriz (`qrcode-generator`, JS puro) com só o
+código de autorização. A mesma matriz é desenhada na tela e na imagem compartilhada
+(`components/QrCodeView.tsx`, com Views) e vai como `options.qr` para a impressora:
+`printLines(lines, qr)` e `printInternal(lines, qr)` imprimem o QR centralizado depois do texto.
+`QrRaster.kt` amplia a matriz (6 pontos por módulo, limitado aos 384 pontos da bobina de 58 mm):
+no Bluetooth vira raster ESC/POS `GS v 0`, na CloudPOS vira `Bitmap` para `printBitmap`. O
+comando nativo de QR (`GS ( k`) não é usado porque muitas térmicas genéricas não têm. O loop
+legado por linha (sem `printLines`) não imprime QR.
+
 **Bluetooth:** prefere o `printLines` nativo em lote; sem ele, cai no loop por linha com init
 ESC/POS manual (`0x1b 0x40`). Permissões BLUETOOTH_CONNECT/SCAN só no Android API 31+.
 Texto sai na tabela PC850 (`TextoEscPos.kt`): cada `printText` manda antes `FS .` (desliga o
 modo chinês das térmicas genéricas) e `ESC t 2`. Caractere fora da tabela perde o acento ou vira
-`?`. Teste JVM do codificador: `npm run test:native` (precisa do JDK 17+ e da pasta `android/`).
+`?`. Teste JVM do codificador e do raster do QR: `npm run test:native` (precisa do JDK 17+ e da pasta `android/`).
 
 ## Testes
 
