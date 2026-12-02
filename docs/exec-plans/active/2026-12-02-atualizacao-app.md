@@ -1558,3 +1558,10 @@ git commit -m "docs(atualizacao): release, ADR-002 e contrato da versão mínima
 <!-- AAAA-MM-DD: o que foi feito, o que falta, decisões tomadas -->
 - 2026-12-02: spec aprovada ([atualizacao-app](../../design-docs/atualizacao-app.md)) e plano
   escrito. Branch `feat/atualizacao-app` criada nos dois repos.
+- 2026-12-02: Tarefas 1–10 feitas (backend Tarefas 1–4, commits `8dbf4cb`, `6a10100`, `f8a160d`,
+  `90b84d3`, `0f55d5b`, `0918c4c`; app Tarefas 5–9, commits `f936c67`, `6019c61`, `2a5f9d0`,
+  `f8a9aa4`, `42d382b`, `5c1a38b`; Tarefa 10 — docs, ADR-002 e fechamento). `npm run check` e
+  `composer check` verdes. Falta a Tarefa 11 (smoke no aparelho): instalar a versão N, publicar
+  N+1 como mínima e confirmar bloqueio da venda no app e no backend, baixar e instalar pelo app,
+  e conferir os três campos novos no painel (`ParametrosForm`). Plano continua `em-andamento` em
+  `active/` até essa validação.

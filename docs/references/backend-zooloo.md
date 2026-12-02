@@ -19,6 +19,7 @@ exige `Authorization: Bearer <jwt>`. Resposta sempre no envelope
 | `BilheteRestService` | `lista`, `detalhe`, `porAutorizacao`, `cancelar` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
+| `AppVersaoRestService` | `info` (público, sem Bearer) | `services/appVersao.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -78,6 +79,26 @@ revalidar hora limite, limites e dia fechado. A resposta traz `reenvio` (`true` 
 Quem orquestra é `ApostaService.iniciarVenda` / `enviarVenda`. A pendência fica em
 `services/vendaPendente.ts` até haver resposta definitiva. Sem conexão, timeout ou 5xx deixam a
 venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
+
+### `AppVersaoRestService::info` e o header `X-App-Version` (atualização do app)
+
+- **Público** (whitelist no `rest.php`, como `login`): o app consulta antes de autenticar.
+  Resposta `{ versao_minima: int|null, versao_atual: int|null, url_apk: string|null }`, lida de
+  `cfg_parametros.app_versao_minima/app_versao_atual/app_url_apk` (mínima `NULL` = sem
+  bloqueio). Usado por `services/appVersao.ts` (`consultarVersao`) e `AppVersaoProvider`
+  (`context/AppVersaoContext.tsx`), que checa ao montar e ao voltar ao foreground (no máximo uma
+  vez a cada 30 min).
+- Toda chamada do `apiClient` leva `X-App-Version` com o `versionCode` instalado
+  (`Application.nativeBuildVersion`, nunca a `versionName`). O backend lê esse header e injeta
+  `$request['_app_versao']`; o `_app_versao` que vier no corpo é descartado, como o `_auth`.
+- `BilheteRestService::registrar` responde **422** com `Versão do app desatualizada. Atualize o
+  app para continuar vendendo.` quando o header falta ou está abaixo da mínima — mas **só numa
+  venda nova**: a checagem roda depois do retorno do reenvio idempotente, então reenviar uma
+  `chave_idempotencia` já gravada devolve o bilhete existente (`reenvio: true`) mesmo vindo de um
+  app desatualizado. Consulta de bilhete, 2ª via, caixa e pagamento seguem liberados abaixo da
+  mínima — só a venda nova bloqueia.
+- Decisão: [ADR-002](../design-docs/adr/ADR-002-atualizacao-por-apk.md). Contrato completo no
+  backend: `../zooloo/docs/references/api-contract.md`.
 
 ### `BilheteRestService::porChave`
 
@@ -184,7 +205,7 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-11-30.
+Última verificação contra o código do backend: 2026-12-02.
 
 ### Quininha, Seninha e Lotinha (cartela de dezenas)
 

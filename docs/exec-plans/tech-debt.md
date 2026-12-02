@@ -68,6 +68,19 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
       backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
 - [ ] **Ação "Repetir"** no detalhe do bilhete depende de [[2026-11-26-recursos-venda]].
 
+## Atualização do app (versão mínima e release)
+
+- [ ] `__tests__/app/preview.test.tsx` — o teste "venda confirmada depois de um reinício não
+      apaga apostas novas do carrinho" falhou uma vez rodando a suíte inteira
+      (`findByText('PULE 77')` não achou a tela a tempo); sozinho passa. Parece timeout sob
+      carga da suíte completa, não um bug de produto; investigar se precisa de um timeout maior
+      no `findByText`/`waitFor` ou isolar o teste antes de ficar flaky em CI.
+- [ ] `./gradlew aR` (nome abreviado da task) não imprime a mensagem "Assinatura de release
+      ausente" de `plugins/withReleaseSigning.js` (a checagem olha `taskNames` por conter
+      "release", e `aR` não contém essa palavra) — mas a validação de assinatura do próprio AGP
+      ainda falha o build sem as propriedades `ZOOLOO_*`, só com uma mensagem genérica. Ajustar a
+      checagem de nome de task para cobrir abreviações, se incomodar na prática.
+
 ## Coleta
 
 - [ ] Alerta de confirmação pode empilhar com toque duplo rápido (lançamento individual e excluir):

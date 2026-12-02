@@ -33,7 +33,7 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (SDK integrado; falta smoke na maquineta)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
-  - [2026-12-02-atualizacao-app](active/2026-12-02-atualizacao-app.md) — sub-projeto A: versão mínima e atualização por APK (em andamento)
+  - [2026-12-02-atualizacao-app](active/2026-12-02-atualizacao-app.md) — sub-projeto A: versão mínima e atualização por APK; Tarefas 1–10 feitas, falta a Tarefa 11 (smoke no aparelho)
 
 Fora do escopo por ora (existem no legado, sem plano): apostas esportivas, rifa, show de
 prêmios, bingo, bolão, e-ticket, recarga de celular, venda de PIN, saque, PIX avulso,

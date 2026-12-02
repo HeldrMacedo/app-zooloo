@@ -56,3 +56,12 @@ de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem n
 
 <!-- AAAA-MM-DD: o que foi feito, o que falta, decisões tomadas -->
 - 2026-11-26: plano criado a partir do levantamento de lacunas contra o app legado.
+- 2026-12-02: sub-projeto A (`[[2026-12-02-atualizacao-app]]`) fecha as subtarefas 2 ("Endpoint
+  de versão mínima + checagem no início do app") e 3 ("Fluxo de download/instalação do APK em
+  POS") — Tarefas 1–10 do sub-plano feitas (backend e app), falta só a Tarefa 11 (smoke no
+  aparelho do usuário). ADR-002 registra a decisão. O resto deste plano segue decomposto em mais
+  dois sub-projetos, ainda sem plano escrito: B — crash report com scrub de dados sensíveis
+  (subtarefa 1); C+D — indicador de conectividade e tela de diagnóstico juntos (subtarefas 4 e
+  5, já que a tela de diagnóstico mostra o resultado do ping). GPS do vendedor (subtarefa 6)
+  segue à parte, sem sub-projeto: só vira ADR e implementação com requisito de negócio explícito
+  (ver "Fora" na spec do sub-projeto A).

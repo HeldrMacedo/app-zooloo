@@ -28,7 +28,7 @@ kanban-plugin: board
 ## 🟢 Em Andamento
 
 - [ ] Fase 3 — Bluetooth ESC/POS hardening: falta smoke test no device [[2026-08-04-printer-hardening]] #fase/3
-- [ ] Versão mínima e atualização do app por APK [[2026-12-02-atualizacao-app]] #fase/6
+- [ ] Versão mínima e atualização do app por APK: falta smoke no aparelho (Tarefa 11) [[2026-12-02-atualizacao-app]] #fase/6
 
 
 ## ✅ Concluído

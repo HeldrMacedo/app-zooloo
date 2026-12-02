@@ -101,6 +101,60 @@ Texto sai na tabela PC850 (`TextoEscPos.kt`): cada `printText` manda antes `FS .
 modo chinês das térmicas genéricas) e `ESC t 2`. Caractere fora da tabela perde o acento ou vira
 `?`. Teste JVM do codificador e do raster do QR: `npm run test:native` (precisa do JDK 17+ e da pasta `android/`).
 
+## Release e atualização (APK próprio)
+
+O app não é publicado na Play Store — nem no celular do vendedor, nem nas maquinetas POS: toda
+instalação e atualização é por APK. O app verifica a versão no backend e se baixa e instala
+sozinho quando precisa.
+
+**Keystore de release (uma vez):**
+
+```bash
+keytool -genkeypair -v -storetype PKCS12 -keystore zooloo-release.keystore \
+  -alias zooloo -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Em `~/.gradle/gradle.properties`:
+
+```
+ZOOLOO_STORE_FILE=<caminho absoluto para zooloo-release.keystore>
+ZOOLOO_STORE_PASSWORD=...
+ZOOLOO_KEY_ALIAS=zooloo
+ZOOLOO_KEY_PASSWORD=...
+```
+
+`plugins/withReleaseSigning.js` injeta `signingConfigs.release` no `android/app/build.gradle`
+gerado pelo `expo prebuild`, lendo essas quatro propriedades. Faltando alguma, a tarefa de
+release **falha** com "Assinatura de release ausente" (nunca cai na `debug.keystore` pública do
+template Expo; o build de debug continua usando ela normalmente). **Faça backup da keystore e
+das senhas fora desta máquina: perder a keystore é perder a capacidade de atualizar os aparelhos
+já instalados** — o Android só aceita um "update" assinado com a mesma chave do APK anterior.
+
+**Roteiro de uma versão nova:**
+
+1. Subir `expo.android.versionCode` em `app.json`.
+2. `npx expo prebuild --platform android` (regenera `android/` já com a assinatura de release).
+3. `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
+4. Copiar o APK gerado para `../zooloo/download/zooloo-<versionCode>.apk` no servidor.
+5. No painel (Parâmetros do Sistema): atualizar "Versão atual do app" e "URL do APK"; se a
+   versão for obrigatória, também "Versão mínima do app".
+
+**Fluxo no app:** `AppVersaoProvider` (`context/AppVersaoContext.tsx`) consulta o endpoint
+público `AppVersaoRestService::info` ao montar e quando o app volta ao foreground (no máximo
+uma vez a cada 30 min) e expõe `situacao`: `ok`, `disponivel` ou `obrigatoria`.
+`AtualizacaoBanner` aparece no login e na home nos dois últimos casos (vermelho quando
+obrigatória) e leva à rota `/atualizar`; com `obrigatoria`, tocar num jogo na home também abre
+essa tela em vez da venda. `app/atualizar.tsx` baixa o APK com `expo-file-system` (mostrando o
+progresso) e abre o instalador do Android com `expo-intent-launcher`
+(`android.intent.action.VIEW`, MIME `application/vnd.android.package-archive`); falha no
+download oferece abrir a URL no navegador.
+
+Toda chamada do `apiClient` leva o header `X-App-Version` com o `Application.nativeBuildVersion`
+instalado. É esse header — não o que a tela mostra — que o backend usa para recusar uma venda
+nova abaixo da versão mínima; quem bloqueia é sempre o backend
+(`docs/references/backend-zooloo.md`), o app só antecipa a UX. Decisão registrada em
+[ADR-002](docs/design-docs/adr/ADR-002-atualizacao-por-apk.md).
+
 ## Testes
 
 Jest (`jest-expo`) + React Native Testing Library, tudo mockado (sem backend real).
