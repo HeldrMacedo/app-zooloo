@@ -15,6 +15,7 @@ export default function RelatoriosLayout() {
       <Stack.Screen name="movimento" options={{ title: 'Movimento' }} />
       <Stack.Screen name="comissao" options={{ title: 'Comissão' }} />
       <Stack.Screen name="fechamento" options={{ title: 'Fechamento do dia' }} />
+      <Stack.Screen name="resultados" options={{ title: 'Resultados' }} />
     </Stack>
   );
 }

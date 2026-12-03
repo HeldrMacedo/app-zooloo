@@ -1,0 +1,186 @@
+// @ts-nocheck
+import React from 'react';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
+import { captureRef } from 'react-native-view-shot';
+import ResultadosScreen from '../../app/relatorios/resultados';
+import { ResultadoService } from '@/services/resultadoService';
+import { PrinterService } from '@/services/PrinterService';
+
+jest.mock('@/services/resultadoService', () => ({
+  ResultadoService: { consultar: jest.fn() },
+}));
+jest.mock('@/services/PrinterService', () => ({
+  PrinterService: { imprimir: jest.fn() },
+}));
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  return { Ionicons: (props) => React.createElement(Text, null, props.name) };
+});
+
+const resposta = (over = {}) => ({
+  data: '2026-12-03',
+  hoje: '2026-12-03',
+  data_minima: '2026-11-03',
+  resultados: [
+    {
+      sorteio_id: 10,
+      sorteio_numero: 123,
+      data_sorteio: '2026-12-03',
+      hora_sorteio: '10:40:00',
+      extracao_id: 1,
+      extracao_descricao: 'PB10:40',
+      numeros: [
+        { posicao: 1, numero: '5724', grupo: 6, grupo_descricao: 'Cabra' },
+        { posicao: 2, numero: '4300', grupo: 25, grupo_descricao: 'Vaca' },
+      ],
+    },
+  ],
+  ...over,
+});
+
+const capture = captureRef as jest.Mock;
+const disponivel = Sharing.isAvailableAsync as jest.Mock;
+const compartilhar = Sharing.shareAsync as jest.Mock;
+
+describe('tela de resultados', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    ResultadoService.consultar.mockResolvedValue(resposta());
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
+    capture.mockResolvedValue('file:///cache/resultados.png');
+    disponivel.mockResolvedValue(true);
+    compartilhar.mockResolvedValue(undefined);
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('abre em "hoje" do servidor e mostra os prêmios vindos do backend', async () => {
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    expect(ResultadoService.consultar).toHaveBeenCalledWith(undefined);
+    expect(getByText(' 2º 4300  25 VACA')).toBeTruthy();
+    expect(getByText('PB10:40')).toBeTruthy();
+    expect(getByText('Hoje')).toBeTruthy();
+  });
+
+  it('em hoje não avança; voltar consulta o dia anterior pela data do servidor', async () => {
+    const { findByText, getByLabelText, queryByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    expect(getByLabelText('Próximo dia')).toBeDisabled();
+
+    ResultadoService.consultar.mockResolvedValueOnce(resposta({ data: '2026-12-02', resultados: [] }));
+    fireEvent.press(getByLabelText('Dia anterior'));
+    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-02'));
+    await findByText('02/12/2026');
+    expect(queryByText('Hoje')).toBeNull();
+    expect(getByLabelText('Próximo dia')).not.toBeDisabled();
+
+    fireEvent.press(getByLabelText('Próximo dia'));
+    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-03'));
+  });
+
+  it('no primeiro dia consultável não volta mais', async () => {
+    ResultadoService.consultar.mockResolvedValue(resposta({ data: '2026-11-03' }));
+    const { findAllByText, getByLabelText } = render(<ResultadosScreen />);
+    // Data aparece na navegação e no cupom.
+    expect(await findAllByText('03/11/2026')).toHaveLength(2);
+    expect(getByLabelText('Dia anterior')).toBeDisabled();
+  });
+
+  it('dia sem resultado avisa e não oferece imprimir', async () => {
+    ResultadoService.consultar.mockResolvedValue(resposta({ resultados: [] }));
+    const { findByText, queryByText } = render(<ResultadosScreen />);
+    await findByText('Nenhum resultado lançado neste dia.');
+    expect(queryByText('Imprimir')).toBeNull();
+  });
+
+  it('erro mostra a mensagem e "Tentar novamente" refaz a consulta', async () => {
+    ResultadoService.consultar.mockRejectedValueOnce(new Error('Falha de rede'));
+    const { findByText } = render(<ResultadosScreen />);
+    await findByText('Falha de rede');
+    fireEvent.press(await findByText('Tentar novamente'));
+    await findByText(' 1º 5724  06 CABRA');
+    expect(ResultadoService.consultar).toHaveBeenCalledTimes(2);
+  });
+
+  it('erro sem mensagem usa o texto padrão', async () => {
+    ResultadoService.consultar.mockRejectedValueOnce('x');
+    const { findByText } = render(<ResultadosScreen />);
+    await findByText('Erro ao consultar os resultados.');
+  });
+
+  it('imprimir manda as linhas do cupom para a impressora', async () => {
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir'));
+    });
+    const linhas = PrinterService.imprimir.mock.calls[0][0];
+    expect(linhas[0]).toBe('ZOOLOO - RESULTADOS');
+    expect(linhas).toContain('000123 PB10:40');
+    expect(linhas).toContain(' 2º 4300  25 VACA');
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('falha na impressão mostra a mensagem da impressora', async () => {
+    PrinterService.imprimir.mockResolvedValue({ ok: false, motivo: 'sem-papel', mensagem: 'Impressora sem papel.' });
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Impressão', 'Impressora sem papel.');
+  });
+
+  it('dois toques seguidos imprimem uma vez só', async () => {
+    let terminar;
+    PrinterService.imprimir.mockReturnValue(new Promise((r) => (terminar = r)));
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    fireEvent.press(getByText('Imprimir'));
+    fireEvent.press(getByText('Imprimir'));
+    await act(async () => terminar({ ok: true }));
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(1);
+  });
+
+  it('compartilhar envia a imagem do cupom, nunca texto', async () => {
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar'));
+    });
+    expect(capture.mock.calls[0][1]).toEqual({ format: 'png', quality: 1, result: 'tmpfile' });
+    expect(compartilhar).toHaveBeenCalledWith('file:///cache/resultados.png', {
+      mimeType: 'image/png',
+      UTI: 'public.png',
+      dialogTitle: 'Resultados Zooloo',
+    });
+  });
+
+  it('compartilhar avisa quando não gera a imagem, não há compartilhamento ou ele falha', async () => {
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+
+    capture.mockRejectedValueOnce(new Error('view sem tamanho'));
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar'));
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Erro', 'Não foi possível gerar a imagem dos resultados.');
+
+    disponivel.mockResolvedValueOnce(false);
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar'));
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Erro', 'Compartilhamento não disponível neste aparelho.');
+
+    compartilhar.mockRejectedValueOnce(new Error('cancelado'));
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar'));
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith('Erro', 'Não foi possível compartilhar os resultados.');
+  });
+});

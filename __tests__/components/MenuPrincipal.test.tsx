@@ -52,10 +52,12 @@ describe('MenuPrincipal', () => {
     fireEvent.press(getByText('Movimento'));
     fireEvent.press(getByText('Comissão'));
     fireEvent.press(getByText('Fechamento do dia'));
+    fireEvent.press(getByText('Resultados'));
     expect(router.push).toHaveBeenNthCalledWith(1, '/relatorios/caixa');
     expect(router.push).toHaveBeenNthCalledWith(2, '/relatorios/movimento');
     expect(router.push).toHaveBeenNthCalledWith(3, '/relatorios/comissao');
     expect(router.push).toHaveBeenNthCalledWith(4, '/relatorios/fechamento');
+    expect(router.push).toHaveBeenNthCalledWith(5, '/relatorios/resultados');
   });
 
   it('item com rota navega e fecha o menu', () => {

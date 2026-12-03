@@ -90,6 +90,12 @@ export const MENU_SECOES: MenuSecao[] = [
         icone: 'wallet-outline',
         rota: '/relatorios/comissao',
       },
+      {
+        id: 'resultados',
+        titulo: 'Resultados',
+        icone: 'trophy-outline',
+        rota: '/relatorios/resultados',
+      },
     ],
   },
 ];
