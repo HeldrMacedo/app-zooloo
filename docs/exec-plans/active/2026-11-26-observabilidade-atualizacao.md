@@ -1,10 +1,10 @@
 ---
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-03
 fase: Fase 6
-status: a-fazer
+status: em-andamento
 branch: feat/observabilidade
-tags: [tarefa, status/a-fazer, sistema]
+tags: [tarefa, status/em-andamento, sistema]
 ---
 
 # Observabilidade, conectividade e atualização do app
@@ -32,7 +32,7 @@ de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem n
 ## Critérios de Aceite
 
 - [ ] Erro não tratado em produção chega ao crash report com versão e serial do terminal.
-- [ ] Versão abaixo da mínima bloqueia a venda e mostra como atualizar.
+- [x] Versão abaixo da mínima bloqueia a venda e mostra como atualizar.
 - [ ] Indicador de conectividade não gera tráfego excessivo (intervalo definido).
 - [ ] Decisão sobre GPS registrada em ADR.
 - [ ] `npm run check` verde
@@ -40,8 +40,8 @@ de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem n
 ## Subtarefas
 
 1. [ ] Escolher e configurar crash report (Expo config plugin), com scrub de dados sensíveis.
-2. [ ] Endpoint de versão mínima + checagem no início do app.
-3. [ ] Fluxo de download/instalação do APK em POS (permissão `REQUEST_INSTALL_PACKAGES`).
+2. [x] Endpoint de versão mínima + checagem no início do app.
+3. [x] Fluxo de download/instalação do APK em POS (permissão `REQUEST_INSTALL_PACKAGES`).
 4. [ ] Indicador de conectividade.
 5. [ ] Tela de diagnóstico em Ajustes.
 6. [ ] ADR sobre GPS.
@@ -66,3 +66,5 @@ de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem n
   Sub-projeto A fecha as subtarefas 2 ("Endpoint de versão mínima + checagem no início do app") e
   3 ("Fluxo de download/instalação do APK em POS") — Tarefas 1–10 do sub-plano feitas (backend e
   app), falta só a Tarefa 11 (smoke no aparelho do usuário). ADR-002 registra a decisão.
+- 2026-12-03: sub-projeto A concluído — smoke no aparelho feito pelo usuário, tudo ok
+  (`[[2026-12-02-atualizacao-app]]` em `completed/`). Subtarefas 2 e 3 fechadas. Próximo: C+D.

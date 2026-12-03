@@ -22,17 +22,17 @@ kanban-plugin: board
 - [x] Coleta: saldo e lançamentos [[2026-11-26-coleta-lancamentos]] #fase/5
 - [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
 - [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares adiadas)
-- [ ] Crash report, conectividade e atualização do app [[2026-11-26-observabilidade-atualizacao]] #fase/6
+- [ ] Crash report, conectividade e atualização do app (atualização feita) [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 
 ## 🟢 Em Andamento
 
 - [ ] Fase 3 — Bluetooth ESC/POS hardening: falta smoke test no device [[2026-08-04-printer-hardening]] #fase/3
-- [ ] Versão mínima e atualização do app por APK: falta smoke no aparelho (Tarefa 11) [[2026-12-02-atualizacao-app]] #fase/6
 
 
 ## ✅ Concluído
 
+- [x] Versão mínima e atualização do app por APK [[2026-12-02-atualizacao-app]] ✅ 2026-12-03
 - [x] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] ✅ 2026-12-02
 - [x] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] ✅ 2026-11-29
 - [x] Venda antecipada: calendário de data do sorteio no Preview [[2026-11-15-sorteios-futuros-calendario]] ✅ 2026-11-15

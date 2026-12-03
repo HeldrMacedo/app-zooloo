@@ -33,7 +33,7 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 - [2026-11-26-impressora-cloudpos](active/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (SDK integrado; falta smoke na maquineta)
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
-  - [2026-12-02-atualizacao-app](active/2026-12-02-atualizacao-app.md) — sub-projeto A: versão mínima e atualização por APK; Tarefas 1–10 feitas, falta a Tarefa 11 (smoke no aparelho)
+  - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico, ADR do GPS)
 
 Fora do escopo por ora (existem no legado, sem plano): apostas esportivas, rifa, show de
 prêmios, bingo, bolão, e-ticket, recarga de celular, venda de PIN, saque, PIX avulso,
@@ -41,6 +41,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md) — versão mínima e atualização do app por APK (aplicar a migration do backend antes de publicar)
 - [2026-11-26-leitor-qrcode-pule](completed/2026-11-26-leitor-qrcode-pule.md) — QR no pule (térmica e imagem) e leitor por câmera
 - [2026-11-26-jogos-quininha-seninha-lotinha](completed/2026-11-26-jogos-quininha-seninha-lotinha.md) — cartela de dezenas, surpresa, lote e Home com os 4 jogos (validar em aparelho)
 - [2026-11-26-fila-offline-venda](completed/2026-11-26-fila-offline-venda.md) — venda idempotente; sem venda offline (ADR-001)

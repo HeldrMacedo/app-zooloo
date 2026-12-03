@@ -1,10 +1,10 @@
 ---
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 fase: Fase 6
-status: em-andamento
+status: concluido
 branch: feat/atualizacao-app
-tags: [tarefa, status/em-andamento, sistema]
+tags: [tarefa, status/concluido, sistema]
 ---
 
 # Atualização do app e versão mínima — plano de implementação
@@ -1565,3 +1565,9 @@ git commit -m "docs(atualizacao): release, ADR-002 e contrato da versão mínima
   N+1 como mínima e confirmar bloqueio da venda no app e no backend, baixar e instalar pelo app,
   e conferir os três campos novos no painel (`ParametrosForm`). Plano continua `em-andamento` em
   `active/` até essa validação.
+- 2026-12-02: revisão final da branch inteira. Correções: venda recusada por versão abaixo da
+  mínima (422) leva direto para `/atualizar`, aviso de migration antes do deploy, `info` na lista
+  de endpoints públicos, spec e ADR-002 sem afirmar proteção contra APK adulterado (o header é
+  declarado pelo cliente) e restauração do mock de `Date.now` nos testes (app `15a98c7`, backend
+  `9a26cb9`).
+- 2026-12-03: Tarefa 11 (smoke no aparelho) feita pelo usuário, tudo ok. Plano concluído.
