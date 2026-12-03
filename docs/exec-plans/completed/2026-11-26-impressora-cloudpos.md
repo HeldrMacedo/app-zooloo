@@ -1,10 +1,10 @@
 ---
 created: 2026-11-26
-updated: 2026-12-01
+updated: 2026-12-03
 fase: Fase 5
-status: em-andamento
+status: concluido
 branch: feat/impressora-cloudpos
-tags: [tarefa, status/em-andamento, impressao]
+tags: [tarefa, status/concluido, impressao]
 ---
 
 # Impressora interna da maquineta POS (CloudPOS)
@@ -30,9 +30,9 @@ real está bloqueada pelo SDK do fabricante. O legado usa a permissão `CLOUDPOS
 
 ## Critérios de Aceite
 
-- [ ] Pule impresso na impressora interna de pelo menos uma maquineta-alvo.
+- [x] Pule impresso na impressora interna de pelo menos uma maquineta-alvo.
 - [x] Sem papel / tampa aberta / erro do SDK chegam à UI como erro tratado (código e testes; conferir no aparelho).
-- [ ] Bluetooth continua funcionando em celular comum (código e testes ok; falta conferir no aparelho).
+- [x] Bluetooth continua funcionando em celular comum.
 - [x] ARCHITECTURE.md (seção de impressão) atualizado.
 - [x] `npm run check` verde
 
@@ -43,7 +43,7 @@ real está bloqueada pelo SDK do fabricante. O legado usa a permissão `CLOUDPOS
 3. [x] Empacotar o SDK no Expo Module (config plugin se precisar).
 4. [x] Implementar o adaptador POS atrás da interface existente.
 5. [x] Detecção do aparelho + seleção em Ajustes.
-6. [ ] Smoke em device com checklist reproduzível.
+6. [x] Smoke em device com checklist reproduzível.
 
 ## Smoke na maquineta (subtarefa 6)
 
@@ -95,3 +95,6 @@ e `adb install -r app/build/outputs/apk/release/app-release.apk`. Log: `adb logc
   em `npm run test:native`). Falta reimprimir o cupom de teste nessa térmica para confirmar.
   Decisões do usuário: AAR do SDK versionado no git; aumento de ~16 MB no APK aceito.
 
+- 2026-12-03: smoke em aparelho feito pelo usuário (junto com o smoke de impressão do QR em
+  2026-12-02 e o da atualização do app), tudo ok. Plano concluído; os ajustes finos ficam em
+  `tech-debt.md` › Impressora interna (CloudPOS).

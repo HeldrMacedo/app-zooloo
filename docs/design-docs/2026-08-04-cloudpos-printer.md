@@ -102,5 +102,6 @@ fun printInternal(lines: List<String>): Boolean
 
 ## Próximos passos
 
-Ver `docs/exec-plans/active/2026-11-26-impressora-cloudpos.md` (smoke em maquineta, colunas da
-fonte, tamanho do APK).
+Implementado e validado em aparelho: `docs/exec-plans/completed/2026-11-26-impressora-cloudpos.md`.
+Pendências (colunas da fonte, tamanho do APK) em `docs/exec-plans/tech-debt.md` › Impressora
+interna (CloudPOS).

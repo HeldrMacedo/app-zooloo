@@ -6,7 +6,6 @@ kanban-plugin: board
 
 ## 🔴 Bloqueado
 
-- [ ] Impressão térmica (CloudPOS interno maquininha) — SDK integrado, falta smoke na maquineta [[2026-11-26-impressora-cloudpos]] #fase/5
 
 
 ## 🟡 A Fazer
@@ -32,6 +31,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Impressão térmica (CloudPOS interno maquininha) [[2026-11-26-impressora-cloudpos]] ✅ 2026-12-03
 - [x] Versão mínima e atualização do app por APK [[2026-12-02-atualizacao-app]] ✅ 2026-12-03
 - [x] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] ✅ 2026-12-02
 - [x] Jogo do Bicho — demais modalidades [[2026-11-26-bicho-demais-modalidades]] ✅ 2026-11-29
