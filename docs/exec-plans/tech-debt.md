@@ -68,6 +68,14 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
       backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
 - [ ] **Ação "Repetir"** no detalhe do bilhete depende de [[2026-11-26-recursos-venda]].
 
+## Resultados
+
+- [ ] Resultados de Quininha, Seninha e Lotinha não aparecem no app. O backend já filtra por
+      `filtro_banca` em `ResultadoRestService::recentes` (`grupo` vem `null` e o número com 2
+      dígitos); falta um seletor de jogo na tela `app/relatorios/resultados.tsx`.
+- [ ] Validar em aparelho: impressão do cupom de resultados na térmica e a imagem compartilhada
+      (dia com várias extrações, rolagem longa).
+
 ## Atualização do app (versão mínima e release)
 
 - [ ] `__tests__/app/preview.test.tsx` — o teste "venda confirmada depois de um reinício não

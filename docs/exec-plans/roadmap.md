@@ -16,7 +16,6 @@ kanban-plugin: board
 - [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4
 - [x] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
 - [ ] Consulta e pagamento de bilhete premiado [[2026-11-26-pagamento-premio]] #fase/5
-- [ ] Consulta de resultados [[2026-11-26-resultados]] #fase/5
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
 - [x] Coleta: saldo e lançamentos [[2026-11-26-coleta-lancamentos]] #fase/5
 - [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
@@ -31,6 +30,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Consulta de resultados do JB [[2026-11-26-resultados]] ✅ 2026-12-03
 - [x] Impressão térmica (CloudPOS interno maquininha) [[2026-11-26-impressora-cloudpos]] ✅ 2026-12-03
 - [x] Versão mínima e atualização do app por APK [[2026-12-02-atualizacao-app]] ✅ 2026-12-03
 - [x] QR Code no pule e leitor por câmera [[2026-11-26-leitor-qrcode-pule]] ✅ 2026-12-02

@@ -21,6 +21,7 @@ sempre no envelope
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
 | `AppVersaoRestService` | `info` (público, sem Bearer) | `services/appVersao.ts` |
+| `ResultadoRestService` | `recentes` | `services/resultadoService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -193,11 +194,30 @@ Telas: `app/coleta/index.tsx` (saldos), `lancamento.tsx` (individual + recibo im
 (`gerarLinhasRecibo`) e `services/coletaRecibos.ts` (impressão; se a via original não saiu, a
 primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo/docs/references/api-contract.md`.
 
+## Resultados (`ResultadoRestService::recentes`)
+
+- Um dia por consulta. Sem `data`, o backend usa o dia dele (fuso São Paulo); com `data`
+  (`AAAA-MM-DD`) consulta aquele dia. Também aceita `filtro_banca` (1 a 4, padrão 1) e
+  `extracao_id` (0 = todas); o app manda só `data` e mostra apenas o Jogo do Bicho.
+- Devolve `{ data, hoje, data_minima, resultados[] }`. A tela anda dia a dia entre
+  `data_minima` (hoje − 30) e `hoje`, sem usar a data do aparelho. Cada resultado traz
+  `sorteio_id`, `sorteio_numero`, `data_sorteio`, `hora_sorteio`, `extracao_id`,
+  `extracao_descricao` e `numeros[]` (`posicao`, `numero`, `grupo`, `grupo_descricao`). Só
+  sorteios encerrados (`situacao = 'F'`), da área do vendedor, da extração mais tarde para a
+  mais cedo.
+- O grupo vem pronto do backend (final `00` = grupo 25, Vaca); nos jogos de dezenas `grupo` e
+  `grupo_descricao` vêm `null`.
+- Erros 422: `data inválida. Use AAAA-MM-DD`, `Data não pode ser posterior a hoje`,
+  `Consulta limitada aos últimos 30 dias`, `filtro_banca inválido`, `extracao_id inválido`.
+
+Tela: `app/relatorios/resultados.tsx` (menu, seção **Relatórios**). Imprime na térmica
+(`gerarLinhasResultados` em `utils/resultadoHelpers.ts`) e compartilha só a imagem do cupom,
+nunca texto. Tipos: `types/resultado.ts`.
+
 ## Disponível no backend, ainda não usado pelo app
 
 - `ModalidadeRestService::disponiveis`
 - `TerminalRestService::registrar`
-- `ResultadoRestService::recentes`
 - `VendasJbRestService` (relatórios de vendas JB) — **não usar no app**: não escopa por vendedor (ver `tech-debt` do backend)
 
 ## Como mudar o contrato
@@ -206,7 +226,7 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-12-02.
+Última verificação contra o código do backend: 2026-12-03.
 
 ### Quininha, Seninha e Lotinha (cartela de dezenas)
 

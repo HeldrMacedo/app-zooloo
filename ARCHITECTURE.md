@@ -32,12 +32,14 @@ services/
   secureStorage.ts       tokens no expo-secure-store; usuário/cache no AsyncStorage; migração legada
   apostaService.ts       envio/consulta de apostas no backend
   bilheteService.ts      pós-venda: lista, detalhe (2ª via) e cancelamento de bilhetes
+  resultadoService.ts    resultados das extrações do JB por dia (ResultadoRestService::recentes)
   deviceSerial.ts        identidade do device (terminais POS)
   PrinterService.ts      orquestra impressão do comprovante
 modules/zooloo-printer/  módulo nativo Expo: Bluetooth ESC/POS + ponte para impressora interna (CloudPOS)
 types/aposta.ts          tipos de domínio: Modalidade, ApostaItem, JogoPayload, BilheteRegistro*
 utils/apostaHelpers.ts   helpers puros de formatação/exibição (nunca autoritativos)
 utils/bilheteHelpers.ts período/paginação/formatação da consulta de bilhetes
+utils/resultadoHelpers.ts linhas do cupom de resultados (térmica) e navegação por dia
 utils/routeParams.ts     validação de parâmetros de rota
 __tests__/               espelha a árvore: app/, context/, services/, utils/
 ```
