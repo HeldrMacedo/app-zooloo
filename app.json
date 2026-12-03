@@ -26,7 +26,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.appzooloo",
       "usesCleartextTraffic": true,
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
     },
     "web": {
@@ -61,7 +61,8 @@
       ],
       "./plugins/withZoolooAndroidTheme",
       "./plugins/withCloudPosMavenRepo",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withCleartextTraffic"
     ],
     "experiments": {
       "typedRoutes": true,
