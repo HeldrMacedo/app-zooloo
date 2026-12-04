@@ -6,10 +6,11 @@ import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { linhaSorteio } from '@/utils/comprovante';
+import { temPremioAPagar } from '@/utils/premioHelpers';
 import { avisoIgnorados } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -66,9 +67,13 @@ export default function BilheteDetalheScreen() {
     }
   }, [bilheteId, idValido]);
 
-  useEffect(() => {
-    carregar();
-  }, [carregar]);
+  // `useFocusEffect` (não `useEffect`) para reler a situação do prêmio ao voltar da tela de
+  // pagamento e mostrar "PAGO" sem precisar fechar e abrir o detalhe de novo.
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+    }, [carregar]),
+  );
 
   // Trava síncrona: o estado só desabilita o botão no próximo render, e um toque duplo
   // gastaria duas reimpressões no limite do vendedor.
@@ -225,7 +230,7 @@ export default function BilheteDetalheScreen() {
             {/* Situação e valor do prêmio vêm prontos do backend (`mov_jb_sorteio`). */}
             {s.sorteado === 'S' ? (
               <Text style={styles.premiado}>
-                PREMIADO: {formatarMoeda(s.sorteado_valor ?? 0)}
+                {s.sorteado_pago === 'S' ? 'PAGO' : 'PREMIADO'}: {formatarMoeda(s.sorteado_valor ?? 0)}
               </Text>
             ) : null}
           </View>
@@ -237,6 +242,24 @@ export default function BilheteDetalheScreen() {
         </View>
 
         {acaoErro ? <Text style={styles.erroAcao}>{acaoErro}</Text> : null}
+
+        {temPremioAPagar(bilhete) ? (
+          <View style={styles.acoes}>
+            <TouchableOpacity
+              style={[styles.botao, styles.botaoPrimario]}
+              // Cast necessário até a Tarefa A4 criar `app/bilhete/pagar/[id].tsx`: as rotas
+              // tipadas do expo-router só aceitam caminhos que já existem em `app/`.
+              onPress={() =>
+                router.push({ pathname: '/bilhete/pagar/[id]' as never, params: { id: String(bilheteId) } })
+              }
+              activeOpacity={0.85}
+              testID="botao-pagar-premio"
+            >
+              <Ionicons name="cash-outline" size={20} color={colors.white} />
+              <Text style={styles.botaoTexto}>Pagar prêmio</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         <View style={styles.acoes}>
           <TouchableOpacity
