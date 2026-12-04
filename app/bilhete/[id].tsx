@@ -247,10 +247,8 @@ export default function BilheteDetalheScreen() {
           <View style={styles.acoes}>
             <TouchableOpacity
               style={[styles.botao, styles.botaoPrimario]}
-              // Cast necessário até a Tarefa A4 criar `app/bilhete/pagar/[id].tsx`: as rotas
-              // tipadas do expo-router só aceitam caminhos que já existem em `app/`.
               onPress={() =>
-                router.push({ pathname: '/bilhete/pagar/[id]' as never, params: { id: String(bilheteId) } })
+                router.push({ pathname: '/bilhete/pagar/[id]', params: { id: String(bilheteId) } })
               }
               activeOpacity={0.85}
               testID="botao-pagar-premio"
