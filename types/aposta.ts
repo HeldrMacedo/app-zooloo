@@ -182,6 +182,46 @@ export interface BilheteDetalheResponse extends BilheteRegistroResponse {
   reimpressao: number;
 }
 
+/**
+ * Item de `BilheteRestService::repetir`: o jogo como volta ao carrinho. Sempre `rateado`, com
+ * `valor_palpite` que cobra o mesmo da venda original (o bilhete não guarda o valor digitado).
+ */
+export interface ItemRepeticao {
+  modalidade_id: number;
+  filtro_banca: number;
+  palpites: string[];
+  colocacao_inicial: number;
+  colocacao_final: number;
+  valor_palpite: number;
+  rateado: boolean;
+}
+
+export interface BilheteRepeticaoResponse {
+  jb_id: number;
+  /** Itens distintos do bilhete (o mesmo jogo em várias extrações volta uma vez). */
+  itens: ItemRepeticao[];
+  /** Itens de modalidade inativa que ficaram de fora. */
+  ignorados: number;
+}
+
+/** Erro de um jogo do payload na pré-validação (`indice` = posição em `data.jogos`). */
+export interface ErroValidacaoJogo {
+  indice: number;
+  sorteio_id: number;
+  modalidade_id: number;
+  mensagem: string;
+}
+
+/** Resposta de `BilheteRestService::validar`: as regras do `registrar`, sem gravar. */
+export interface BilheteValidacaoResponse {
+  valido: boolean;
+  /** Soma dos jogos válidos. */
+  total_bilhete: number;
+  /** Erro que vale para o bilhete todo (terminal, dia fechado, limite de venda). */
+  erro_geral: string | null;
+  erros: ErroValidacaoJogo[];
+}
+
 export interface BilheteCancelamentoResponse {
   jb_id: number;
   cancelado: boolean;

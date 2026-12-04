@@ -204,6 +204,30 @@ describe('PalpitesScreen', () => {
     expect(queryByText('1234')).toBeNull();
   });
 
+  it('surpresinha adiciona um palpite valido por toque', () => {
+    setParams({ modalidadeId: '9', modalidadeNome: 'Duque de Grupo', modalidadeSigla: 'DG1/5', digitos: '5', qtdColocacao: '2' });
+    const aleatorio = jest.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.5);
+
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+    fireEvent.press(getByTestId('botao-surpresinha'));
+    aleatorio.mockRestore();
+    fireEvent.press(getByText('Próximo'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/aposta/premios',
+      params: expect.objectContaining({ palpites: JSON.stringify(['01x13']) }),
+    });
+  });
+
+  it('surpresinha avisa quando acabam os palpites possiveis', () => {
+    setParams({ modalidadeId: '6', modalidadeNome: 'GRUPO', modalidadeSigla: 'G', digitos: '2' });
+
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+    for (let i = 0; i < 26; i++) fireEvent.press(getByTestId('botao-surpresinha'));
+
+    expect(getByText('Não há mais palpites possíveis nesta modalidade.')).toBeTruthy();
+  });
+
   it('exibe aviso para palpite cotado sem bloquear o avanco', () => {
     setParams({
       modalidadeId: '2',

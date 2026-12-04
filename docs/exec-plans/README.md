@@ -27,7 +27,6 @@ Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Os
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
 - [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
-- [2026-11-26-recursos-venda](active/2026-11-26-recursos-venda.md) — repetir, surpresinha, prêmio/valor fixo, pré-validação
 - [2026-11-26-pagamento-premio](active/2026-11-26-pagamento-premio.md) — consulta e pagamento de premiado
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
@@ -39,6 +38,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-recursos-venda](completed/2026-11-26-recursos-venda.md) — repetir aposta, surpresinha e pré-validação do carrinho; prêmio/valor fixo descartado
 - [2026-11-26-resultados](completed/2026-11-26-resultados.md) — resultados do JB por dia, impressão e imagem (validar em aparelho)
 - [2026-11-26-impressora-cloudpos](completed/2026-11-26-impressora-cloudpos.md) — impressora interna da POS (SDK WizarPOS CloudPOS)
 - [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md) — versão mínima e atualização do app por APK (aplicar a migration do backend antes de publicar)

@@ -16,8 +16,8 @@ sempre no envelope
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout`, `trocarSenha` | `services/auth.ts` |
 | `VendedorRestService` | `me` | `services/contaService.ts` |
 | `ModalidadeRestService` | `listar`, `jogos` | `services/apostaService.ts` |
-| `BilheteRestService` | `registrar`, `porChave` | `services/apostaService.ts` |
-| `BilheteRestService` | `lista`, `detalhe`, `porAutorizacao`, `cancelar` | `services/bilheteService.ts` |
+| `BilheteRestService` | `registrar`, `validar`, `porChave` | `services/apostaService.ts` |
+| `BilheteRestService` | `lista`, `detalhe`, `porAutorizacao`, `cancelar`, `repetir` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
 | `AppVersaoRestService` | `info` (público, sem Bearer) | `services/appVersao.ts` |
@@ -101,6 +101,34 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
   mínima — só a venda nova bloqueia.
 - Decisão: [ADR-002](../design-docs/adr/ADR-002-atualizacao-por-apk.md). Contrato completo no
   backend: `../zooloo/docs/references/api-contract.md`.
+
+### `BilheteRestService::validar` (pré-validação no Preview)
+
+- Mesmo body do `registrar`. O backend roda as mesmas regras sem gravar e devolve
+  `{ valido, total_bilhete, erro_geral, erros: [{ indice, sorteio_id, modalidade_id, mensagem }] }`.
+  `indice` é a posição do jogo em `data.jogos`; `erro_geral` cobre dia fechado, terminal e limite
+  de venda.
+- Chamado por `ApostaService.validarBilhete` no "Confirmar" do Preview, antes de
+  `iniciarVenda`. `errosPorItem` (`utils/validacaoBilhete.ts`) liga o `indice` ao item do
+  carrinho (o payload é extração × item, na ordem de `montarJogosPayload`). O item com erro fica
+  marcado e a venda não começa.
+- Se a checagem falhar (rede, versão, 5xx), `validarBilhete` devolve `null` e a venda segue: o
+  `registrar` valida de novo e trata esses casos. `valido: true` também não garante a venda (hora
+  limite e limites podem mudar entre as chamadas).
+
+### `BilheteRestService::repetir` (botão "Repetir aposta")
+
+- Body `{ bilhete_id }`, bilhete do vendedor (pode estar cancelado). Devolve
+  `{ jb_id, itens: [{ modalidade_id, filtro_banca, palpites, colocacao_inicial, colocacao_final,
+  valor_palpite, rateado }], ignorados }`. Os itens não trazem `sorteio_id`: o vendedor escolhe
+  data e extrações de novo no Preview.
+- O backend não guarda se o item era rateado. O item volta `rateado: true` com o valor que cobra
+  o mesmo total da venda original. O mesmo item em várias extrações volta uma vez.
+- Item de modalidade inativa fica de fora (`ignorados`). `BilheteService.itensParaRepetir` busca
+  as modalidades de cada `filtro_banca` e também descarta o item cuja modalidade não está mais na
+  lista. O vendedor vê o aviso de `avisoIgnorados` (`utils/repeticao.ts`).
+- Usado no detalhe do bilhete (vai para o Preview) e no pule logo após a venda (o carrinho
+  recebe os itens e o Preview continua aberto).
 
 ### `BilheteRestService::porChave`
 

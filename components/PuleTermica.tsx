@@ -38,11 +38,13 @@ interface PuleTermicaProps {
   onFechar: () => void;
   /** Reimpressão: marca o cupom como 2ª via (tela e impressão). */
   segundaVia?: boolean;
+  /** Logo após a venda: devolve as apostas do bilhete ao carrinho ("Repetir"). */
+  onRepetir?: () => void;
 }
 
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
-export default function PuleTermica({ data, onFechar, segundaVia = false }: PuleTermicaProps) {
+export default function PuleTermica({ data, onFechar, segundaVia = false, onRepetir }: PuleTermicaProps) {
   const [printing, setPrinting] = useState(false);
   const ticketRef = useRef<View>(null);
   // QR só com o código de autorização: quem lê consulta o backend (utils/qrCode.ts).
@@ -265,6 +267,13 @@ export default function PuleTermica({ data, onFechar, segundaVia = false }: Pule
             <Ionicons name="logo-whatsapp" size={22} color={colors.white} />
             <Text style={styles.whatsappButtonText}>Compartilhar no WhatsApp</Text>
           </TouchableOpacity>
+
+          {onRepetir && (
+            <TouchableOpacity onPress={onRepetir} style={styles.repetirButton} activeOpacity={0.85} testID="pule-repetir">
+              <Ionicons name="repeat-outline" size={22} color={colors.gray[700]} />
+              <Text style={styles.repetirButtonText}>Repetir aposta</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -440,6 +449,22 @@ const styles = StyleSheet.create({
   },
   whatsappButtonText: {
     color: colors.white,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  repetirButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.gray[100],
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    width: '100%',
+  },
+  repetirButtonText: {
+    color: colors.gray[700],
     fontSize: 15,
     fontWeight: '600',
   },

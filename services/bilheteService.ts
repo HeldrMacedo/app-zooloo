@@ -1,10 +1,13 @@
 import { apiCall } from '@/services/apiClient';
+import { ApostaService } from '@/services/apostaService';
 import type {
   BilheteCancelamentoResponse,
   BilheteDetalheResponse,
   BilheteListaResponse,
+  BilheteRepeticaoResponse,
   SituacaoBilhete,
 } from '@/types/aposta';
+import { montarItensRepeticao, type ItensRepeticao } from '@/utils/repeticao';
 
 export interface ListaBilhetesParams {
   /** AAAA-MM-DD */
@@ -56,6 +59,21 @@ export class BilheteService {
       method: 'porAutorizacao',
       autorizacao,
     });
+  }
+
+  /**
+   * Itens do bilhete prontos para o carrinho ("Repetir"). Os dados vêm do backend
+   * (`BilheteRestService::repetir`); a modalidade completa sai de `ModalidadeRestService::listar`.
+   */
+  static async itensParaRepetir(bilheteId: number): Promise<ItensRepeticao> {
+    const r = await apiCall<BilheteRepeticaoResponse>({
+      class: 'BilheteRestService',
+      method: 'repetir',
+      bilhete_id: bilheteId,
+    });
+    const jogos = [...new Set(r.itens.map((i) => i.filtro_banca))];
+    const modalidades = (await Promise.all(jogos.map((j) => ApostaService.listarModalidades(j)))).flat();
+    return montarItensRepeticao(r.itens, modalidades, r.ignorados);
   }
 
   static async cancelar(bilheteId: number, motivo: string): Promise<BilheteCancelamentoResponse> {

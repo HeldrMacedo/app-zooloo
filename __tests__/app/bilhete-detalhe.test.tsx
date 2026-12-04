@@ -6,15 +6,20 @@ import BilheteDetalheScreen from '../../app/bilhete/[id]';
 import { BilheteService } from '@/services/bilheteService';
 
 jest.mock('@/services/bilheteService', () => ({
-  BilheteService: { detalhe: jest.fn(), cancelar: jest.fn() },
+  BilheteService: { detalhe: jest.fn(), cancelar: jest.fn(), itensParaRepetir: jest.fn() },
+}));
+
+const mockAdicionarItens = jest.fn();
+jest.mock('@/context/CarrinhoContext', () => ({
+  useCarrinho: () => ({ adicionarItens: mockAdicionarItens }),
 }));
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn() },
+  router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({ id: '10' })),
 }));
 
-const { useLocalSearchParams } = require('expo-router');
+const { router, useLocalSearchParams } = require('expo-router');
 
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -89,13 +94,73 @@ describe('BilheteDetalheScreen', () => {
     expect(await findByText('Bilhete não pertence a este vendedor')).toBeTruthy();
   });
 
-  it('bilhete cancelado não oferece reimprimir nem cancelar', async () => {
+  it('bilhete cancelado não oferece reimprimir nem cancelar, mas pode ser repetido', async () => {
     BilheteService.detalhe.mockResolvedValueOnce(detalhe({ cancelado: 'S' }));
-    const { findByText, queryByText } = render(<BilheteDetalheScreen />);
+    const { findByText, queryByText, getByText } = render(<BilheteDetalheScreen />);
 
     expect(await findByText('CANCELADO')).toBeTruthy();
     expect(queryByText('Reimprimir')).toBeNull();
     expect(queryByText('Cancelar bilhete')).toBeNull();
+    expect(getByText('Repetir aposta')).toBeTruthy();
+  });
+
+  describe('repetir', () => {
+    const itemCarrinho = { filtro_banca: 1, modalidade: { id: 2 }, palpites: ['1234'], valor_palpite: 1, total_item: 1 };
+
+    it('põe os itens do backend no carrinho e abre o carrinho', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0 });
+      const { findByTestId } = render(<BilheteDetalheScreen />);
+
+      fireEvent.press(await findByTestId('botao-repetir'));
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/preview'));
+      expect(BilheteService.itensParaRepetir).toHaveBeenCalledWith(10);
+      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho]);
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('avisa as apostas que ficaram de fora', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 1 });
+      const { findByTestId } = render(<BilheteDetalheScreen />);
+
+      fireEvent.press(await findByTestId('botao-repetir'));
+
+      await waitFor(() => expect(router.push).toHaveBeenCalled());
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Repetir bilhete',
+        '1 aposta não foi repetida: a modalidade não está mais disponível.',
+      );
+    });
+
+    it('sem nada para repetir mostra o motivo e não abre o carrinho', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [], ignorados: 2 });
+      const { findByTestId, findByText } = render(<BilheteDetalheScreen />);
+
+      fireEvent.press(await findByTestId('botao-repetir'));
+
+      expect(
+        await findByText('2 apostas não foram repetidas: as modalidades não estão mais disponíveis.'),
+      ).toBeTruthy();
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('carrinho com outro jogo mostra o erro do carrinho', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0 });
+      mockAdicionarItens.mockImplementationOnce(() => {
+        throw new Error('O carrinho já tem apostas de outro jogo.');
+      });
+      const { findByTestId, findByText } = render(<BilheteDetalheScreen />);
+
+      fireEvent.press(await findByTestId('botao-repetir'));
+
+      expect(await findByText('O carrinho já tem apostas de outro jogo.')).toBeTruthy();
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 
   it('mostra prêmio do item quando o backend marca sorteado', async () => {

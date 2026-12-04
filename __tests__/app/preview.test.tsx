@@ -5,6 +5,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import PreviewScreen from '../../app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
+import { BilheteService } from '@/services/bilheteService';
 import AuthService from '@/services/auth';
 import { carregarVendaPendente } from '@/services/vendaPendente';
 
@@ -34,11 +35,14 @@ jest.mock('@/services/apostaService', () => ({
   ApostaService: {
     listarDatasSorteio: jest.fn(),
     listarExtracoes: jest.fn(),
+    validarBilhete: jest.fn(),
     iniciarVenda: jest.fn(),
     enviarVenda: jest.fn(),
     resolverPendente: jest.fn(),
   },
 }));
+
+jest.mock('@/services/bilheteService', () => ({ BilheteService: { itensParaRepetir: jest.fn() } }));
 
 jest.mock('@/services/vendaPendente', () => ({ carregarVendaPendente: jest.fn() }));
 
@@ -49,6 +53,7 @@ jest.mock('@/services/auth', () => ({
 
 const mockCarrinho = {
   itens: [] as any[],
+  adicionarItens: jest.fn(),
   removerItem: jest.fn(),
   limparCarrinho: jest.fn(),
   restaurarItens: jest.fn(),
@@ -68,11 +73,18 @@ jest.mock('@/context/AppVersaoContext', () => ({ useAppVersao: () => mockAppVers
 jest.mock('@/components/PuleTermica', () => {
   const React = require('react');
   const { Text, TouchableOpacity } = require('react-native');
-  return ({ data, onFechar }: any) =>
+  return ({ data, onFechar, onRepetir }: any) =>
     React.createElement(
-      TouchableOpacity,
-      { testID: 'pule', onPress: onFechar },
-      React.createElement(Text, null, `PULE ${data.jb_id}`),
+      React.Fragment,
+      null,
+      React.createElement(
+        TouchableOpacity,
+        { testID: 'pule', onPress: onFechar },
+        React.createElement(Text, null, `PULE ${data.jb_id}`),
+      ),
+      onRepetir
+        ? React.createElement(TouchableOpacity, { testID: 'pule-repetir', onPress: onRepetir })
+        : null,
     );
 });
 
@@ -128,6 +140,7 @@ beforeEach(() => {
   (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
+  svc.validarBilhete.mockResolvedValue(null);
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 
@@ -371,11 +384,98 @@ describe('PreviewScreen — confirmar', () => {
       },
       [ITEM],
     );
+    expect(svc.validarBilhete).toHaveBeenCalledWith(svc.iniciarVenda.mock.calls[0][0]);
     expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
     expect(await findByText('PULE 99')).toBeTruthy();
 
     fireEvent.press(getByTestId('pule'));
     expect(router.dismissAll).toHaveBeenCalled();
+  });
+
+  it('pré-validação com erro marca o item e não registra', async () => {
+    const ITEM_B = { ...ITEM, id_interno: 'b2', palpites: ['5678'] };
+    mockCarrinho.itens = [ITEM, ITEM_B];
+    svc.validarBilhete.mockResolvedValue({
+      valido: false,
+      total_bilhete: 10,
+      erro_geral: null,
+      erros: [{ indice: 1, sorteio_id: 11, modalidade_id: 2, mensagem: 'Valor R$ 10 excede o limite' }],
+    });
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(queryByTestId('erro-item-a1')).toBeNull();
+    expect(getByTestId('erro-item-b2')).toHaveTextContent('Valor R$ 10 excede o limite');
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Revise a aposta',
+      'Há apostas com problema. Corrija os itens marcados no carrinho.',
+    );
+  });
+
+  it('pré-validação com erro geral avisa e não registra', async () => {
+    svc.validarBilhete.mockResolvedValue({
+      valido: false,
+      total_bilhete: 10,
+      erro_geral: 'Dia fechado. Novas vendas só a partir do próximo dia.',
+      erros: [],
+    });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Revise a aposta',
+      'Dia fechado. Novas vendas só a partir do próximo dia.',
+    );
+  });
+
+  it('repetir no comprovante devolve as apostas do bilhete ao carrinho', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    const repetidos = [{ ...ITEM, id_interno: undefined }];
+    (BilheteService.itensParaRepetir as jest.Mock).mockResolvedValue({ itens: repetidos, ignorados: 0 });
+    const { findByText, getByTestId, queryByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    await findByText('PULE 99');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('pule-repetir'));
+    });
+
+    expect(BilheteService.itensParaRepetir).toHaveBeenCalledWith(99);
+    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos);
+    expect(queryByText('PULE 99')).toBeNull();
+    expect(router.dismissAll).not.toHaveBeenCalled();
+  });
+
+  it('repetir com erro mantém o comprovante e avisa', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    (BilheteService.itensParaRepetir as jest.Mock).mockRejectedValue(new Error('Erro interno'));
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    await findByText('PULE 99');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('pule-repetir'));
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith('Não foi possível repetir', 'Erro interno');
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+    expect(getByTestId('pule')).toBeTruthy();
   });
 
   it('usa o terminal salvo quando o contexto não tem terminal', async () => {

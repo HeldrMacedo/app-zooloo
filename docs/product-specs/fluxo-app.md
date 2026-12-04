@@ -132,6 +132,10 @@ nas invertidas o vendedor toca em **Adicionar**. Palpite repetido no mesmo item 
 Se o palpite estiver em `cfg_palpite_cotado` (recebido via `ModalidadeRestService::listar`),
 a tela exibe um aviso com o percentual do prêmio sem bloquear o envio (nos compostos, cita a
 parte expandida: "5678: milhar 8765 pago a 50% do normal").
+**Surpresinha** adiciona um palpite aleatório por toque, no formato da modalidade
+(`utils/surpresinha.ts`): sem repetir os que já estão na lista, combinações com as partes
+distintas e em ordem (`01x13`), invertida no tamanho mínimo. Quando a modalidade não tem mais
+palpites livres, avisa "Não há mais palpites possíveis nesta modalidade.".
 Ao clicar em **Próximo**, segue para o valor.
 ✔️ **Confirmado:** A modalidade Milhar exige palpites de 4 dígitos. A listagem de palpites vira o campo `palpites` que é enviado como array e processado como string separada por vírgula no helper.
 
@@ -198,7 +202,13 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   entre o relógio do aparelho e a lista do servidor: aparelho adiantado não esconde o dia de hoje
   (o servidor só devolve datas ainda vendáveis e é quem recusa data passada).
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações.
-- **Finaliza** (enviando para o backend, que recalcula oficialmente).
+- **Finaliza** (enviando para o backend, que recalcula oficialmente). Antes de gerar a venda, o
+  "Confirmar" chama a **pré-validação** (`BilheteRestService::validar`, não grava nada): item com
+  erro (limite do palpite, extração encerrada, modalidade inativa...) fica com a borda vermelha e
+  a mensagem embaixo, com a extração quando há mais de uma, e a venda não começa. Erro do bilhete
+  todo (dia fechado, terminal, limite de venda) vem num alerta. As marcas somem quando o carrinho
+  ou as extrações mudam. Se a pré-validação falhar (sem conexão), a venda segue e o `registrar`
+  valida de novo.
 
 ✔️ **Confirmado:** A lista de extrações disponíveis é carregada do backend via `SorteioRestService::abertos` para a data selecionada (venda antecipada: cada extração mantém 7 sorteios abertos no backend). O app realiza a multiplicação de cada item do carrinho para cada extração no payload final.
 
@@ -228,6 +238,10 @@ app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]
 vendedor escolhe o WhatsApp ali. O comprovante nunca sai como texto: texto é fácil de editar e
 repassar como bilhete falso. Se a imagem não puder ser gerada, o app avisa e não envia nada.
 A validade do bilhete continua sendo conferida pelo código de autorização no backend.
+
+**Repetir aposta no pule.** O pule logo após a venda tem "Repetir aposta": as apostas do bilhete
+voltam ao carrinho (`BilheteRestService::repetir`) e o Preview continua aberto para escolher data e
+extrações. Regras em § 9 (Pós-venda).
 
 ### 8. Impressão (Fase 3)
 
@@ -268,6 +282,12 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
   falhou não é buscado de novo até "Ler novamente". QR fora do formato do código (PIX, link) é
   recusado sem chamar o backend. O pule (tela, imagem compartilhada e impressão) traz o QR com
   só o código de autorização.
+- **Repetir aposta (2026-12-04):** botão no detalhe, também em bilhete cancelado. Busca os itens
+  em `BilheteRestService::repetir`, põe no carrinho e abre o Preview para escolher data e
+  extrações. Cada item volta com o valor que cobra o mesmo da venda original (sempre "Rateado",
+  porque o backend não guarda a escolha). O mesmo item em várias extrações volta uma vez, com o
+  valor de uma extração. Item de modalidade que não está mais ativa fica de fora, com aviso. Se não
+  couber no carrinho (outro jogo, limite de 150), mostra o erro e nada muda.
 - **Cancelar:** modal com motivo obrigatório (até 200 caracteres, tamanho de
   `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
   aparece no modal e nada muda localmente; sucesso relê o bilhete.

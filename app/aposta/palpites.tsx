@@ -11,6 +11,7 @@ import {
   type RegraPalpite,
 } from '@/utils/palpiteRegras';
 import { numberParam, palpitesCotadosParam, stringParam } from '@/utils/routeParams';
+import { gerarSurpresinha } from '@/utils/surpresinha';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -96,6 +97,17 @@ export default function PalpitesScreen() {
     setPalpitesAdicionados((prev) => [...prev, valor]);
     setPalpite('');
     return true;
+  };
+
+  // Um palpite aleatório por toque, no formato da modalidade e fora dos já adicionados.
+  const handleSurpresinha = () => {
+    const [novo] = gerarSurpresinha(regra, 1, Math.random, palpitesAdicionados);
+    if (!novo) {
+      setError('Não há mais palpites possíveis nesta modalidade.');
+      return;
+    }
+    setError('');
+    setPalpitesAdicionados((prev) => [...prev, novo]);
   };
 
   const handleRemovePalpite = (p: string) => {
@@ -207,6 +219,14 @@ export default function PalpitesScreen() {
                 </TouchableOpacity>
               )}
             </View>
+            <TouchableOpacity
+              onPress={handleSurpresinha}
+              style={styles.surpresinhaButton}
+              testID="botao-surpresinha"
+              accessibilityRole="button"
+            >
+              <Text style={styles.surpresinhaButtonText}>Surpresinha</Text>
+            </TouchableOpacity>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {avisosCotados.length > 0 && (
               <View style={styles.cotadoBanner} testID="aviso-palpite-cotado">
@@ -345,6 +365,19 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     color: colors.white,
+    fontWeight: '700',
+  },
+  surpresinhaButton: {
+    alignSelf: 'flex-end',
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.blue[600],
+  },
+  surpresinhaButtonText: {
+    color: colors.blue[600],
     fontWeight: '700',
   },
   chipRemove: {

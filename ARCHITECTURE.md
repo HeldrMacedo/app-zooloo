@@ -40,6 +40,9 @@ types/aposta.ts          tipos de domínio: Modalidade, ApostaItem, JogoPayload,
 utils/apostaHelpers.ts   helpers puros de formatação/exibição (nunca autoritativos)
 utils/bilheteHelpers.ts período/paginação/formatação da consulta de bilhetes
 utils/resultadoHelpers.ts linhas do cupom de resultados (térmica) e navegação por dia
+utils/repeticao.ts       itens de "Repetir aposta" no formato do carrinho
+utils/surpresinha.ts     palpites aleatórios do JB no formato da modalidade
+utils/validacaoBilhete.ts erros da pré-validação (BilheteRestService::validar) por item do carrinho
 utils/routeParams.ts     validação de parâmetros de rota
 __tests__/               espelha a árvore: app/, context/, services/, utils/
 ```

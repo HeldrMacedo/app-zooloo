@@ -146,6 +146,23 @@ describe('ApostaService', () => {
     });
   });
 
+  describe('validarBilhete', () => {
+    const payload = { data: { terminal_id: 1, jogos: [] } };
+
+    it('chama validar com o mesmo payload do registrar', async () => {
+      const resposta = { valido: true, total_bilhete: 5, erro_geral: null, erros: [] };
+      (apiCall as jest.Mock).mockResolvedValueOnce(resposta);
+
+      await expect(ApostaService.validarBilhete(payload)).resolves.toEqual(resposta);
+      expect(apiCall).toHaveBeenCalledWith({ class: 'BilheteRestService', method: 'validar', data: payload.data });
+    });
+
+    it('falha na checagem devolve null para a venda seguir', async () => {
+      (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+      await expect(ApostaService.validarBilhete(payload)).resolves.toBeNull();
+    });
+  });
+
   describe('listarModalidades — mapeamento de formatos', () => {
     it('usa filtro_banca 1 por padrão e aceita envelope { data }', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce({ data: [{ modalidade_id: 3, apresentacao: 'GRUPO' }] });

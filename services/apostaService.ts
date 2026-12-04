@@ -8,6 +8,7 @@ import {
   ApostaItem,
   BilheteRegistroPayload,
   BilheteRegistroResponse,
+  BilheteValidacaoResponse,
   Extracao,
   JogoDisponivel,
   Modalidade,
@@ -133,6 +134,23 @@ export class ApostaService {
         data: payload.data,
       }
     );
+  }
+
+  /**
+   * Pré-validação do carrinho: as regras do `registrar` sem gravar nada.
+   * Chama a API `BilheteRestService::validar`. Devolve `null` se a checagem falhar (rede,
+   * versão...): quem chama segue para o `registrar`, que valida de novo e trata esses erros.
+   */
+  static async validarBilhete(payload: BilheteRegistroPayload): Promise<BilheteValidacaoResponse | null> {
+    try {
+      return await apiCall<BilheteValidacaoResponse>({
+        class: 'BilheteRestService',
+        method: 'validar',
+        data: payload.data,
+      });
+    } catch {
+      return null;
+    }
   }
 
   /**

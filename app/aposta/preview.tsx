@@ -8,10 +8,13 @@ import { LIMITE_ITENS_CARRINHO, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
+import { BilheteService } from '@/services/bilheteService';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
+import { avisoIgnorados } from '@/utils/repeticao';
+import { errosPorItem } from '@/utils/validacaoBilhete';
 import {
   escolherDataInicial,
   filtrarDatasFuturas,
@@ -38,7 +41,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 type SorteioSelecionado = { sorteio_id: number; data_sorteio: string; descricao: string };
 
 export default function PreviewScreen() {
-  const { itens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
+  const { itens, adicionarItens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
   // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
   const filtroBanca = itens[0]?.filtro_banca ?? 1;
   // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
@@ -64,6 +67,8 @@ export default function PreviewScreen() {
   const [loading, setLoading] = useState(false);
 
   const [reciboData, setReciboData] = useState<any>(null);
+  // Erros da pré-validação por item (`id_interno`). Somem quando o carrinho ou as extrações mudam.
+  const [errosItens, setErrosItens] = useState<Record<string, string[]>>({});
   // Venda enviada sem resposta definitiva (ADR-001). Enquanto existir, não se começa outra.
   const [pendente, setPendente] = useState<VendaPendente | null>(null);
 
@@ -164,6 +169,11 @@ export default function PreviewScreen() {
     a.data_sorteio < b.data_sorteio ? -1 : a.data_sorteio > b.data_sorteio ? 1 : 0,
   );
   const extracoesSelecionadas = selecionadosOrdenados.map((s) => s.sorteio_id);
+  const chaveSelecao = extracoesSelecionadas.join(',');
+
+  useEffect(() => {
+    setErrosItens({});
+  }, [itens, chaveSelecao, ratear]);
 
   const calcularTotalFinal = () => {
     const qtde = Math.max(1, extracoesSelecionadas.length);
@@ -203,11 +213,56 @@ export default function PreviewScreen() {
         },
       };
 
+      // Pré-validação: aponta o item com problema antes de gerar a venda. Falha na checagem
+      // (rede, versão) não bloqueia; o `registrar` valida de novo.
+      const validacao = await ApostaService.validarBilhete(payload);
+      if (validacao && !validacao.valido) {
+        setErrosItens(
+          errosPorItem(
+            validacao.erros,
+            itens,
+            selecionadosOrdenados.map((s) => ({
+              sorteio_id: s.sorteio_id,
+              descricao: `${formatarDataBR(s.data_sorteio)} · ${s.descricao}`,
+            })),
+          ),
+        );
+        Alert.alert(
+          'Revise a aposta',
+          validacao.erro_geral ?? 'Há apostas com problema. Corrija os itens marcados no carrinho.',
+        );
+        return;
+      }
+
       await tratarResultado(await ApostaService.iniciarVenda(payload, itens), itens);
     } catch (e: any) {
       Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Trava síncrona: um toque duplo poria as apostas duas vezes no carrinho.
+  const repeticaoEmCurso = useRef(false);
+
+  /** "Repetir" no comprovante: as apostas do bilhete voltam ao carrinho para outra extração. */
+  const repetirVenda = async () => {
+    if (repeticaoEmCurso.current || !reciboData?.jb_id) return;
+    repeticaoEmCurso.current = true;
+    try {
+      const { itens: novos, ignorados } = await BilheteService.itensParaRepetir(reciboData.jb_id);
+      const aviso = avisoIgnorados(ignorados);
+      if (novos.length === 0) {
+        Alert.alert('Repetir bilhete', aviso ?? 'O bilhete não tem apostas para repetir.');
+        return;
+      }
+      adicionarItens(novos);
+      setReciboData(null);
+      if (aviso) Alert.alert('Repetir bilhete', aviso);
+    } catch (e: any) {
+      Alert.alert('Não foi possível repetir', e?.message || 'Houve um erro.');
+    } finally {
+      repeticaoEmCurso.current = false;
     }
   };
 
@@ -292,6 +347,7 @@ export default function PreviewScreen() {
                 setReciboData(null);
                 router.dismissAll();
               }}
+              onRepetir={repetirVenda}
             />
           </Screen>
         </SafeAreaProvider>
@@ -342,12 +398,16 @@ export default function PreviewScreen() {
           </View>
         ) : (
           itens.map((item) => (
-            <View key={item.id_interno} style={styles.itemCard}>
+            <View
+              key={item.id_interno}
+              style={[styles.itemCard, errosItens[item.id_interno] && styles.itemCardErro]}
+            >
               {ehJogoDezenas(item.filtro_banca ?? 1) ? (
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemTitle}>{item.modalidade.nome}</Text>
                   <Text style={styles.itemMeta}>{item.palpites.length} dezenas</Text>
                   <Text style={styles.itemPalpites}>{item.palpites.join(' ')}</Text>
+                  <ErrosDoItem mensagens={errosItens[item.id_interno]} id={item.id_interno} />
                 </View>
               ) : (
                 <View style={styles.itemInfo}>
@@ -362,6 +422,7 @@ export default function PreviewScreen() {
                     {item.bitT_rateado ? 'Rateado' : 'Por Cada'} • R${' '}
                     {item.valor_palpite.toFixed(2).replace('.', ',')}
                   </Text>
+                  <ErrosDoItem mensagens={errosItens[item.id_interno]} id={item.id_interno} />
                 </View>
               )}
               <View style={styles.itemRight}>
@@ -629,8 +690,18 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1,
   },
+  itemCardErro: {
+    borderColor: colors.danger.DEFAULT,
+  },
   itemInfo: {
     flex: 1,
+  },
+  itemErros: {
+    marginTop: 8,
+  },
+  itemErroTexto: {
+    color: colors.danger.DEFAULT,
+    fontSize: 12,
   },
   itemTitle: {
     fontWeight: '700',
@@ -855,6 +926,20 @@ const styles = StyleSheet.create({
 /** Total estimado dos itens da venda pendente (só para identificá-la na tela). */
 function totalPendente(venda: VendaPendente): number {
   return venda.itens.reduce((total, item) => total + item.total_item, 0);
+}
+
+/** Erros da pré-validação embaixo do item do carrinho. */
+function ErrosDoItem({ mensagens, id }: { mensagens?: string[]; id: string }) {
+  if (!mensagens?.length) return null;
+  return (
+    <View testID={`erro-item-${id}`} style={styles.itemErros}>
+      {mensagens.map((m) => (
+        <Text key={m} style={styles.itemErroTexto}>
+          {m}
+        </Text>
+      ))}
+    </View>
+  );
 }
 
 function paraSelecionado(ext: Extracao, data: string): SorteioSelecionado {

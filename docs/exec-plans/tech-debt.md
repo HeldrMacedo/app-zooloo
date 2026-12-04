@@ -66,7 +66,11 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 - [ ] **Permissões não chegam à UI:** o login devolve `permissoes` (`pode_cancelar`,
       `pode_reimprimir`...), mas o app não persiste. Reimprimir/Cancelar aparecem sempre e o
       backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
-- [ ] **Ação "Repetir"** no detalhe do bilhete depende de [[2026-11-26-recursos-venda]].
+- [ ] **"Repetir aposta" não preserva "Por Cada":** `mov_jb_sorteio` não guarda se o item era
+      rateado nem o valor digitado, então `BilheteRestService::repetir` devolve todo item como
+      rateado com o valor que cobra o mesmo total. O rateio entre extrações da venda original
+      também se perde (o item volta com o valor de uma extração). Resolver exige gravar
+      `rateado`/`valor_digitado` no `registrar` (migration no backend).
 
 ## Resultados
 

@@ -1,12 +1,14 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import { Screen } from '@/components/ui/screen';
+import { useCarrinho } from '@/context/CarrinhoContext';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { linhaSorteio } from '@/utils/comprovante';
+import { avisoIgnorados } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -38,6 +40,9 @@ export default function BilheteDetalheScreen() {
   const [acaoErro, setAcaoErro] = useState<string | null>(null);
   const [reimprimindo, setReimprimindo] = useState(false);
   const [segundaVia, setSegundaVia] = useState<BilheteDetalheResponse | null>(null);
+
+  const { adicionarItens } = useCarrinho();
+  const [repetindo, setRepetindo] = useState(false);
 
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
@@ -111,6 +116,28 @@ export default function BilheteDetalheScreen() {
       ],
       { cancelable: true, onDismiss: liberarReimpressao },
     );
+  };
+
+  // Os itens vêm do backend (não do detalhe em tela) e vão para o carrinho, onde o vendedor
+  // escolhe data e extrações de novo. Vale também para bilhete cancelado.
+  const repetir = async () => {
+    setAcaoErro(null);
+    setRepetindo(true);
+    try {
+      const { itens, ignorados } = await BilheteService.itensParaRepetir(bilheteId);
+      const aviso = avisoIgnorados(ignorados);
+      if (itens.length === 0) {
+        setAcaoErro(aviso ?? 'O bilhete não tem apostas para repetir.');
+        return;
+      }
+      adicionarItens(itens);
+      if (aviso) Alert.alert('Repetir bilhete', aviso);
+      router.push('/aposta/preview');
+    } catch (e) {
+      setAcaoErro(mensagem(e, 'Não foi possível repetir o bilhete.'));
+    } finally {
+      setRepetindo(false);
+    }
   };
 
   const fecharCancelamento = () => {
@@ -210,6 +237,23 @@ export default function BilheteDetalheScreen() {
         </View>
 
         {acaoErro ? <Text style={styles.erroAcao}>{acaoErro}</Text> : null}
+
+        <View style={styles.acoes}>
+          <TouchableOpacity
+            style={[styles.botao, styles.botaoSecundario, repetindo && styles.desabilitado]}
+            onPress={repetir}
+            disabled={repetindo}
+            activeOpacity={0.85}
+            testID="botao-repetir"
+          >
+            {repetindo ? (
+              <ActivityIndicator color={colors.gray[700]} />
+            ) : (
+              <Ionicons name="repeat-outline" size={20} color={colors.gray[700]} />
+            )}
+            <Text style={styles.botaoSecundarioTexto}>Repetir aposta</Text>
+          </TouchableOpacity>
+        </View>
 
         {!cancelado ? (
           <View style={styles.acoes}>

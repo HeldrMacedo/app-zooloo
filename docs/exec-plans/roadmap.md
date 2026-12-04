@@ -13,7 +13,7 @@ kanban-plugin: board
 - [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
 - [x] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
 - [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4
-- [ ] Repetir aposta, surpresinha, prêmio fixo, pré-validação [[2026-11-26-recursos-venda]] #fase/4
+- [x] Repetir aposta, surpresinha, pré-validação (prêmio fixo descartado) [[2026-11-26-recursos-venda]] #fase/4
 - [x] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
 - [ ] Consulta e pagamento de bilhete premiado [[2026-11-26-pagamento-premio]] #fase/5
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
