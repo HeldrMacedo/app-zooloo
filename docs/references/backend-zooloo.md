@@ -66,7 +66,7 @@ Pagamento de bilhete premiado, só pelo vendedor que vendeu. Regra em
   `motivo` é `null` quando há o que pagar; senão a mesma mensagem que `pagar` devolveria.
 - `pagar` — `{ bilhete_id, chave_idempotencia }` (8–64 caracteres, letras, dígitos e `-`; gerada
   pelo app por tentativa). Paga todos os itens premiados, não pagos e no prazo
-  (`cfg_parametros.dias_prazo_premio`, padrão 90, contado da data do sorteio). Resposta
+  (`cfg_parametros.dias_prazo_premio`, padrão 6, contado da data do sorteio). Resposta
   `{ jb_id, bilhete_numero, string_autorizacao, vendedor_nome, itens[], total_pago, pago_em,
   reenvio }`; item sem `pago`/`pago_em`/`prazo_ate`/`expirado`. Reenvio com a mesma chave devolve o
   mesmo comprovante com `reenvio: true`.
@@ -77,7 +77,11 @@ Erros 422: `bilhete_id é obrigatório`, `chave_idempotencia é obrigatória`,
 `Prêmio já pago em DD/MM/AAAA HH:MM` (ou `Prêmio já pago` em pagamentos antigos sem data),
 `Prêmio alterado, consulte novamente` (o `UPDATE` não encontrou todos os itens elegíveis — uma
 correção de resultado mudou o item entre a leitura e a gravação; o app deve chamar `situacao` de
-novo).
+novo), `Dia fechado. Pagamentos só a partir do próximo dia.` (o vendedor já fechou o dia; reenvio
+com a mesma chave continua devolvendo o comprovante).
+
+Prêmio vencido não é pago, mas o bilhete não é cancelado. O prêmio pago entra no caixa e na coleta
+do dia do pagamento (`pago_em`), não do dia da venda.
 
 `BilheteRestService::detalhe`: cada item de `sorteios` traz `sorteado_pago` (`'S'|'N'`). Usado por
 `temPremioAPagar` (`utils/premioHelpers.ts`) para mostrar o botão "Pagar prêmio" no detalhe do

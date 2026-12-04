@@ -614,3 +614,7 @@ describe('tela de pagamento de prêmio', () => {
   (`utils/premioHelpers.ts`), `be7eebb` atalho "Pagar prêmio" no detalhe do bilhete, `6c8f6af` tela
   de pagamento com comprovante impresso, e esta tarefa (docs + `npm run check`). Plano movido para
   `completed/`.
+- 2026-12-04: decisão do negócio: prazo padrão de 6 dias; prêmio vencido é perdido sem cancelar o
+  bilhete; prêmio pago conta no caixa/coleta do dia do pagamento; dia fechado bloqueia o pagamento
+  (`Dia fechado. Pagamentos só a partir do próximo dia.`, também como `motivo` da `situacao`). Sem
+  mudança de código no app: a tela já mostra o `motivo` e trata o 422.

@@ -15,8 +15,12 @@ painel web (`PremiacaoList::onConfirmPagar`), sem prazo, data nem usuário.
 ## Decisões de negócio (2026-12-04)
 
 - **Quem paga:** só o vendedor que vendeu o bilhete.
-- **Prazo:** configurável em `cfg_parametros.dias_prazo_premio`, padrão 90 dias, contados da
-  `mov_sorteio.data_sorteio` de cada item. Item vencido não é pago.
+- **Prazo:** configurável em `cfg_parametros.dias_prazo_premio`, padrão 6 dias, contados da
+  `mov_sorteio.data_sorteio` de cada item. Item vencido não é pago (o apostador perde o prêmio);
+  o bilhete não é marcado como cancelado, porque cancelar tiraria a venda do caixa.
+- **Caixa:** o prêmio pago conta no caixa e na coleta do dia do pagamento (`pago_em`; pagamentos
+  antigos, sem data, pela venda). Com o dia fechado, `pagar` recusa (`Dia fechado. Pagamentos só a
+  partir do próximo dia.`), como a venda.
 - **Imposto e dados do apostador:** fora. Basta o bilhete. Nada de dados pessoais no app.
 - **Meio:** só dinheiro. PIX e outros meios ficam para um plano próprio.
 - **Granularidade:** paga de uma vez todos os itens (`mov_jb_sorteio`) premiados e ainda não pagos
@@ -29,7 +33,7 @@ painel web (`PremiacaoList::onConfirmPagar`), sem prazo, data nem usuário.
 
 - `mov_jb_sorteio`: `pago_em timestamp`, `pago_usuario_id int` (FK `system_users`, nulo em pagamentos
   antigos), `pagamento_chave varchar(64)`.
-- `cfg_parametros`: `dias_prazo_premio int not null default 90`.
+- `cfg_parametros`: `dias_prazo_premio int not null default 6`.
 - Idempotente (`IF NOT EXISTS`), rodar em `applications` e `teste`, registrar em `schema-banco.md`.
 
 A trigger `trg_mv_jb_sorteio` (AFTER UPDATE) só reprocessa palpites quando mudam modalidade,
