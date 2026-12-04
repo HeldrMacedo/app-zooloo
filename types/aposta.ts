@@ -101,6 +101,7 @@ export interface SorteioDetalhe {
   total_sorteio: number; // valor cobrado pelo item
   sorteado?: string;
   sorteado_valor?: number;
+  sorteado_pago?: string;
   previsao_premio?: number;
 }
 
