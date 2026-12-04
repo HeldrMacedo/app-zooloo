@@ -17,6 +17,7 @@ jest.mock('@/context/CarrinhoContext', () => ({
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({ id: '10' })),
+  useFocusEffect: (fn) => require('react').useEffect(fn, [fn]),
 }));
 
 const { router, useLocalSearchParams } = require('expo-router');
@@ -177,6 +178,24 @@ describe('BilheteDetalheScreen', () => {
     const { findByText, queryByText } = render(<BilheteDetalheScreen />);
     await findByText('Bilhete 000012');
     expect(queryByText(/PREMIADO/)).toBeNull();
+  });
+
+  it('premiado não pago mostra "Pagar prêmio" e abre a tela de pagamento', async () => {
+    BilheteService.detalhe.mockResolvedValue(
+      detalhe({ sorteios: [{ ...detalhe().sorteios[0], sorteado: 'S', sorteado_valor: 50, sorteado_pago: 'N' }] }),
+    );
+    const { findByText } = render(<BilheteDetalheScreen />);
+    fireEvent.press(await findByText('Pagar prêmio'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/bilhete/pagar/[id]', params: { id: '10' } });
+  });
+
+  it('prêmio já pago mostra PAGO e não oferece pagamento', async () => {
+    BilheteService.detalhe.mockResolvedValue(
+      detalhe({ sorteios: [{ ...detalhe().sorteios[0], sorteado: 'S', sorteado_valor: 50, sorteado_pago: 'S' }] }),
+    );
+    const { findByText, queryByText } = render(<BilheteDetalheScreen />);
+    expect(await findByText(/PAGO:/)).toBeTruthy();
+    expect(queryByText('Pagar prêmio')).toBeNull();
   });
 
   it('id inválido não consulta o backend nem oferece tentar de novo', async () => {

@@ -1,0 +1,165 @@
+// @ts-nocheck
+import React from 'react';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import PagarPremioScreen from '../../app/bilhete/pagar/[id]';
+import { PremioService } from '@/services/premioService';
+import { PrinterService } from '@/services/PrinterService';
+import { ApiError } from '@/services/apiClient';
+
+jest.mock('@/services/premioService', () => ({
+  PremioService: { situacao: jest.fn(), pagar: jest.fn() },
+}));
+jest.mock('@/services/PrinterService', () => ({
+  PrinterService: { imprimir: jest.fn() },
+}));
+jest.mock('@/services/apiClient', () => {
+  class ApiError extends Error {
+    constructor(httpStatus, message) {
+      super(message);
+      this.httpStatus = httpStatus;
+    }
+  }
+  return {
+    ApiError,
+    podeTerSidoGravado: (e) => !(e instanceof ApiError && e.httpStatus >= 400 && e.httpStatus < 500),
+  };
+});
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({ id: '10' })),
+}));
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  return { Ionicons: (props) => React.createElement(Text, null, props.name) };
+});
+
+const item = (over = {}) => ({
+  jb_sorteio_id: 1,
+  data_sorteio: '2026-12-03',
+  extracao_descricao: 'PB10:40',
+  modalidade_apresentacao: 'Milhar',
+  palpites: ['1234'],
+  sorteado_colocacao: '1',
+  sorteado_valor: 4000,
+  pago: 'N',
+  pago_em: null,
+  prazo_ate: '2027-03-03',
+  expirado: false,
+  ...over,
+});
+
+const situacao = (over = {}) => ({
+  jb_id: 10,
+  bilhete_numero: 42,
+  string_autorizacao: 'ABC123',
+  cancelado: 'N',
+  itens: [item()],
+  total_a_pagar: 4000,
+  pode_pagar: true,
+  motivo: null,
+  ...over,
+});
+
+const comprovante = (over = {}) => ({
+  jb_id: 10,
+  bilhete_numero: 42,
+  string_autorizacao: 'ABC123',
+  vendedor_nome: 'Maria',
+  itens: [item()],
+  total_pago: 4000,
+  pago_em: '2026-12-04 10:05:33',
+  reenvio: false,
+  ...over,
+});
+
+/** Aperta "Pagar" no Alert de confirmação. */
+const confirmarNoAlert = () => {
+  const botoes = Alert.alert.mock.calls.at(-1)[2];
+  return act(async () => botoes.find((b) => b.text === 'Pagar').onPress());
+};
+
+describe('tela de pagamento de prêmio', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    PremioService.situacao.mockResolvedValue(situacao());
+    PremioService.pagar.mockResolvedValue(comprovante());
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('mostra itens e total vindos do backend', async () => {
+    const { findByText, getAllByText } = render(<PagarPremioScreen />);
+    expect(await findByText('Confirmar pagamento')).toBeTruthy();
+    expect(getAllByText(/R\$ 4\.000,00/).length).toBeGreaterThan(0);
+    expect(PremioService.situacao).toHaveBeenCalledWith(10);
+  });
+
+  it('bloqueado mostra o motivo e não oferece pagamento', async () => {
+    PremioService.situacao.mockResolvedValue(
+      situacao({ pode_pagar: false, motivo: 'Prazo de pagamento expirado em 03/03/2027', total_a_pagar: 0 }),
+    );
+    const { findByText, queryByText } = render(<PagarPremioScreen />);
+    expect(await findByText('Prazo de pagamento expirado em 03/03/2027')).toBeTruthy();
+    expect(queryByText('Confirmar pagamento')).toBeNull();
+  });
+
+  it('paga, imprime e mostra o comprovante', async () => {
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+
+    expect(PremioService.pagar).toHaveBeenCalledWith(10, expect.stringMatching(/^p-[A-Za-z0-9-]{6,62}$/));
+    expect(await findByText('ZOOLOO - PAGAMENTO DE PRÊMIO')).toBeTruthy();
+    expect(PrinterService.imprimir).toHaveBeenCalledWith(expect.arrayContaining(['ZOOLOO - PAGAMENTO DE PRÊMIO']));
+  });
+
+  it('retry após erro de rede reutiliza a mesma chave', async () => {
+    PremioService.pagar.mockRejectedValueOnce(new Error('Sem conexão'));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+
+    const [primeira, segunda] = PremioService.pagar.mock.calls.map((c) => c[1]);
+    expect(segunda).toBe(primeira);
+  });
+
+  it('recusa do backend (4xx) mostra a mensagem e recarrega a situação', async () => {
+    PremioService.pagar.mockRejectedValueOnce(new ApiError(422, 'Prêmio já pago em 04/12/2026 10:05'));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+
+    await waitFor(() => expect(PremioService.situacao).toHaveBeenCalledTimes(2));
+    expect(Alert.alert).toHaveBeenCalledWith('Pagamento', 'Prêmio já pago em 04/12/2026 10:05');
+  });
+
+  it('toque duplo no Pagar faz uma chamada só', async () => {
+    let resolver;
+    PremioService.pagar.mockReturnValue(new Promise((r) => (resolver = r)));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    const pagar = Alert.alert.mock.calls.at(-1)[2].find((b) => b.text === 'Pagar');
+    await act(async () => {
+      pagar.onPress();
+      pagar.onPress();
+      resolver(comprovante());
+    });
+    expect(PremioService.pagar).toHaveBeenCalledTimes(1);
+  });
+
+  it('impressora ausente só avisa: o pagamento fica registrado', async () => {
+    PrinterService.imprimir.mockResolvedValue({ ok: false, mensagem: 'Nenhuma impressora disponível.' });
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+
+    expect(await findByText('Imprimir novamente')).toBeTruthy();
+    expect(Alert.alert).toHaveBeenCalledWith('Impressão', 'Nenhuma impressora disponível.');
+  });
+});
