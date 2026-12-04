@@ -2,9 +2,9 @@
 created: 2026-11-26
 updated: 2026-12-04
 fase: Fase 5
-status: em-andamento
+status: concluido
 branch: feat/pagamento-premio
-tags: [tarefa, status/em-andamento, pos-venda, financeiro]
+tags: [tarefa, status/concluido, pos-venda, financeiro]
 ---
 
 # Consulta e pagamento de bilhete premiado
@@ -27,27 +27,27 @@ Design aprovado: [[pagamento-premio]].
 
 ## Dependências
 
-- Backend: plano `../zooloo/docs/exec-plans/active/2026-12-04-pagamento-premio.md`
+- Backend: plano `../zooloo/docs/exec-plans/completed/2026-12-04-pagamento-premio.md`
   (`PremioRestService::situacao`/`pagar`, `sorteado_pago` no `BilheteRestService::detalhe`). As
   tarefas do app abaixo só começam com as Tarefas 1–4 de lá concluídas.
 - [[2026-11-26-leitor-qrcode-pule]] e [[2026-11-26-bilhetes-consulta-cancelamento]].
 
 ## Critérios de Aceite
 
-- [ ] Bilhete não premiado, já pago, expirado ou de outro vendedor/área: mensagem do backend.
-- [ ] Pagamento registrado uma única vez mesmo com retry.
-- [ ] Comprovante de pagamento impresso com valores relidos do backend.
-- [ ] [[backend-zooloo]] atualizado.
-- [ ] `npm run check` verde
+- [x] Bilhete não premiado, já pago, expirado ou de outro vendedor/área: mensagem do backend.
+- [x] Pagamento registrado uma única vez mesmo com retry.
+- [x] Comprovante de pagamento impresso com valores relidos do backend.
+- [x] [[backend-zooloo]] atualizado.
+- [x] `npm run check` verde
 
 ## Subtarefas
 
 1. [x] Levantar com o negócio: só o vendedor que vendeu; prazo 90 dias configurável; sem imposto; só dinheiro.
-2. [ ] Backend: endpoints de consulta e pagamento + testes.
-3. [ ] `services/premioService.ts` + testes.
-4. [ ] Telas: detalhe do bilhete → pagamento (situação + confirmação) → comprovante.
-5. [ ] Comprovante de pagamento (térmica + imagem).
-6. [ ] Docs.
+2. [x] Backend: endpoints de consulta e pagamento + testes.
+3. [x] `services/premioService.ts` + testes.
+4. [x] Telas: detalhe do bilhete → pagamento (situação + confirmação) → comprovante.
+5. [x] Comprovante de pagamento (térmica + imagem).
+6. [x] Docs.
 
 ## Plano de implementação (app)
 
@@ -71,7 +71,7 @@ REST só via `apiCall`. A chave do pagamento nasce ao abrir a tela e é a mesma 
 
 Criar `types/premio.ts`, `services/premioService.ts`, `__tests__/services/premioService.test.ts`.
 
-- [ ] Teste que falha (`__tests__/services/premioService.test.ts`):
+- [x] Teste que falha (`__tests__/services/premioService.test.ts`):
 
 ```ts
 import { PremioService } from '../../services/premioService';
@@ -112,8 +112,8 @@ describe('PremioService', () => {
 });
 ```
 
-- [ ] `npx jest __tests__/services/premioService.test.ts` falha (módulo inexistente).
-- [ ] `types/premio.ts`:
+- [x] `npx jest __tests__/services/premioService.test.ts` falha (módulo inexistente).
+- [x] `types/premio.ts`:
 
 ```ts
 /** Contrato de `PremioRestService` (backend `PagamentoPremio`). Valores prontos do backend. */
@@ -162,7 +162,7 @@ export interface ComprovantePagamento {
 }
 ```
 
-- [ ] `services/premioService.ts`:
+- [x] `services/premioService.ts`:
 
 ```ts
 import { apiCall } from '@/services/apiClient';
@@ -186,13 +186,13 @@ export class PremioService {
 }
 ```
 
-- [ ] Teste passa. Commit `feat(premio): PremioService e tipos do pagamento de prêmio`.
+- [x] Teste passa. Commit `feat(premio): PremioService e tipos do pagamento de prêmio`.
 
 ### Tarefa A2: comprovante e regra do botão (`utils/premioHelpers.ts`)
 
 Criar `utils/premioHelpers.ts`, `__tests__/utils/premioHelpers.test.ts`.
 
-- [ ] Teste que falha:
+- [x] Teste que falha:
 
 ```ts
 import { COLUNAS_CUPOM } from '../../utils/comprovante';
@@ -252,8 +252,8 @@ describe('temPremioAPagar', () => {
 });
 ```
 
-- [ ] Falha (módulo inexistente).
-- [ ] `utils/premioHelpers.ts`:
+- [x] Falha (módulo inexistente).
+- [x] `utils/premioHelpers.ts`:
 
 ```ts
 import type { BilheteDetalheResponse } from '@/types/aposta';
@@ -294,13 +294,13 @@ export function temPremioAPagar(b: Pick<BilheteDetalheResponse, 'cancelado' | 's
 }
 ```
 
-- [ ] Passa. Commit `feat(premio): comprovante de pagamento de prêmio`.
+- [x] Passa. Commit `feat(premio): comprovante de pagamento de prêmio`.
 
 ### Tarefa A3: botão "Pagar prêmio" e marca "PAGO" no detalhe
 
 Modificar `types/aposta.ts` (`SorteioDetalhe`), `app/bilhete/[id].tsx`, `__tests__/app/bilhete-detalhe.test.tsx`.
 
-- [ ] Testes que falham (em `bilhete-detalhe.test.tsx`, usando o `detalhe(over)` do arquivo):
+- [x] Testes que falham (em `bilhete-detalhe.test.tsx`, usando o `detalhe(over)` do arquivo):
 
 ```tsx
   it('premiado não pago mostra "Pagar prêmio" e abre a tela de pagamento', async () => {
@@ -322,10 +322,10 @@ Modificar `types/aposta.ts` (`SorteioDetalhe`), `app/bilhete/[id].tsx`, `__tests
   });
 ```
 
-- [ ] Falham.
-- [ ] Em `SorteioDetalhe`, depois de `sorteado_valor?: number;`:
+- [x] Falham.
+- [x] Em `SorteioDetalhe`, depois de `sorteado_valor?: number;`:
   `sorteado_pago?: string; // 'S' quando o prêmio do item já foi pago`.
-- [ ] Em `[id].tsx`: importar `temPremioAPagar` de `@/utils/premioHelpers`; no item premiado trocar o
+- [x] Em `[id].tsx`: importar `temPremioAPagar` de `@/utils/premioHelpers`; no item premiado trocar o
   texto por `{s.sorteado_pago === 'S' ? 'PAGO' : 'PREMIADO'}: {formatarMoeda(s.sorteado_valor ?? 0)}`;
   antes do bloco do "Repetir aposta" (mesmo estilo de botão):
 
@@ -348,7 +348,7 @@ Modificar `types/aposta.ts` (`SorteioDetalhe`), `app/bilhete/[id].tsx`, `__tests
   Ao voltar da tela de pagamento o detalhe precisa mostrar "PAGO": trocar o `useEffect(() => { carregar(); }, [carregar])`
   por `useFocusEffect(useCallback(() => { carregar(); }, [carregar]))` de `expo-router`, e no mock de
   `expo-router` do teste acrescentar `useFocusEffect: (fn) => require('react').useEffect(fn, [fn])`.
-- [ ] Passam (e o resto do arquivo). Commit `feat(bilhete): atalho para pagar prêmio no detalhe`.
+- [x] Passam (e o resto do arquivo). Commit `feat(bilhete): atalho para pagar prêmio no detalhe`.
 
 ### Tarefa A4: tela `app/bilhete/pagar/[id].tsx`
 
@@ -372,7 +372,7 @@ Comportamento:
    `app/relatorios/resultados.tsx`) e "Concluir" (`router.back()`). `reenvio: true` mostra a nota
    "Pagamento já estava registrado."
 
-- [ ] Testes que falham (`__tests__/app/bilhete-pagar.test.tsx`):
+- [x] Testes que falham (`__tests__/app/bilhete-pagar.test.tsx`):
 
 ```tsx
 // @ts-nocheck
@@ -542,8 +542,8 @@ describe('tela de pagamento de prêmio', () => {
 });
 ```
 
-- [ ] Falham (módulo inexistente).
-- [ ] Implementar `app/bilhete/pagar/[id].tsx` seguindo `app/relatorios/resultados.tsx` (estrutura,
+- [x] Falham (módulo inexistente).
+- [x] Implementar `app/bilhete/pagar/[id].tsx` seguindo `app/relatorios/resultados.tsx` (estrutura,
   `comTrava`, `captureRef`/`Sharing`, `mono`, `StyleSheet` com `colors`), o parse de `id` de
   `app/bilhete/[id].tsx` e o tratamento de erro de `app/coleta/lancamento.tsx`. Núcleo do pagamento:
 
@@ -588,16 +588,16 @@ describe('tela de pagamento de prêmio', () => {
   };
 ```
 
-- [ ] Passam. `npm run typecheck` (se a rota nova não for reconhecida, regerar
+- [x] Passam. `npm run typecheck` (se a rota nova não for reconhecida, regerar
   `.expo/types/router.d.ts` com `CI=1 timeout 60 npx expo start --offline`).
   Commit `feat(premio): tela de pagamento de prêmio com comprovante`.
 
 ### Tarefa A5: docs e `npm run check`
 
-- [ ] `docs/references/backend-zooloo.md`: `PremioRestService` (`situacao`, `pagar`, erros 422) e
+- [x] `docs/references/backend-zooloo.md`: `PremioRestService` (`situacao`, `pagar`, erros 422) e
   `sorteado_pago` no detalhe, no mesmo formato da seção do backend em `api-contract.md`.
-- [ ] Spec [[pagamento-premio]] com status `implementado`; critérios de aceite marcados; log.
-- [ ] `npm run check` verde; plano para `completed/` junto com o do backend.
+- [x] Spec [[pagamento-premio]] com status `implementado`; critérios de aceite marcados; log.
+- [x] `npm run check` verde; plano para `completed/` junto com o do backend.
 
 ## Referências
 
@@ -610,3 +610,7 @@ describe('tela de pagamento de prêmio', () => {
 <!-- AAAA-MM-DD: o que foi feito, o que falta, decisões tomadas -->
 - 2026-11-26: plano criado a partir do levantamento de lacunas contra o app legado.
 - 2026-12-04: decisões de negócio e design aprovados ([[pagamento-premio]]): só o vendedor dono paga, prazo `cfg_parametros.dias_prazo_premio` (90), sem imposto/dados do apostador, paga todos os itens premiados de uma vez, idempotente por chave.
+- 2026-12-04: Tarefas A1–A5 concluídas (app): `981de19` PremioService e tipos, `c47813f` comprovante
+  (`utils/premioHelpers.ts`), `be7eebb` atalho "Pagar prêmio" no detalhe do bilhete, `6c8f6af` tela
+  de pagamento com comprovante impresso, e esta tarefa (docs + `npm run check`). Plano movido para
+  `completed/`.

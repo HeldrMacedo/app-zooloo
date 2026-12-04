@@ -1,6 +1,6 @@
 ---
 created: 2026-12-04
-status: aprovado
+status: implementado
 tags: [design, pos-venda, financeiro]
 ---
 
@@ -63,6 +63,11 @@ Datas vêm do PHP em `America/Sao_Paulo` (`$hoje` `Y-m-d`, `$agora` `Y-m-d H:i:s
      neste pagamento, `total_pago`, `pago_em`, vendedor, `reenvio: false`.
 
 Itens expirados ficam fora do pagamento e aparecem como `expirado` na `situacao`.
+
+O comprovante usa `sorteado_valor_pago` (valor gravado no momento do pagamento), não o
+`sorteado_valor` atual do item — um reenvio ou uma consulta posterior ao comprovante relê o valor
+pago, mesmo que o resultado tenha sido corrigido depois. Item com `sorteado_valor` zero é tratado
+como não premiado (`sorteado = 'S' AND sorteado_valor > 0` em toda a regra).
 
 ### REST `app/service/rest/PremioRestService.php`
 

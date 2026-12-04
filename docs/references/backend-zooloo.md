@@ -22,6 +22,7 @@ sempre no envelope
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
 | `AppVersaoRestService` | `info` (público, sem Bearer) | `services/appVersao.ts` |
 | `ResultadoRestService` | `recentes` | `services/resultadoService.ts` |
+| `PremioRestService` | `situacao`, `pagar` | `services/premioService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -52,6 +53,35 @@ Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração
   tempo limite e quantidade diária; devolve `{ jb_id, cancelado, data_cancelamento }`. É cancelamento
   **direto** (não há fluxo de solicitação aprovada). O app nunca marca o bilhete como cancelado
   localmente: relê o `detalhe` depois do sucesso e exibe a mensagem do backend em caso de erro.
+
+### `PremioRestService::situacao` e `pagar` (pagamento de bilhete premiado)
+
+Pagamento de bilhete premiado, só pelo vendedor que vendeu. Regra em
+`app/service/jb/PagamentoPremio.php` (a mesma do painel). Params planos (sem envelope `data`).
+
+- `situacao` — `{ bilhete_id }`. Resposta `{ jb_id, bilhete_numero, string_autorizacao, cancelado,
+  itens[], total_a_pagar, pode_pagar, motivo }`. Item: `{ jb_sorteio_id, data_sorteio,
+  extracao_descricao, modalidade_apresentacao, palpites[], sorteado_colocacao, sorteado_valor, pago
+  ('S'|'N'), pago_em ('AAAA-MM-DD HH:MM:SS' ou null), prazo_ate ('AAAA-MM-DD'), expirado }`.
+  `motivo` é `null` quando há o que pagar; senão a mesma mensagem que `pagar` devolveria.
+- `pagar` — `{ bilhete_id, chave_idempotencia }` (8–64 caracteres, letras, dígitos e `-`; gerada
+  pelo app por tentativa). Paga todos os itens premiados, não pagos e no prazo
+  (`cfg_parametros.dias_prazo_premio`, padrão 90, contado da data do sorteio). Resposta
+  `{ jb_id, bilhete_numero, string_autorizacao, vendedor_nome, itens[], total_pago, pago_em,
+  reenvio }`; item sem `pago`/`pago_em`/`prazo_ate`/`expirado`. Reenvio com a mesma chave devolve o
+  mesmo comprovante com `reenvio: true`.
+
+Erros 422: `bilhete_id é obrigatório`, `chave_idempotencia é obrigatória`,
+`chave_idempotencia inválida`, `Bilhete não encontrado` (inclui bilhete de outro vendedor),
+`Bilhete cancelado`, `Bilhete não premiado`, `Prazo de pagamento expirado em DD/MM/AAAA`,
+`Prêmio já pago em DD/MM/AAAA HH:MM` (ou `Prêmio já pago` em pagamentos antigos sem data),
+`Prêmio alterado, consulte novamente` (o `UPDATE` não encontrou todos os itens elegíveis — uma
+correção de resultado mudou o item entre a leitura e a gravação; o app deve chamar `situacao` de
+novo).
+
+`BilheteRestService::detalhe`: cada item de `sorteios` traz `sorteado_pago` (`'S'|'N'`). Usado por
+`temPremioAPagar` (`utils/premioHelpers.ts`) para mostrar o botão "Pagar prêmio" no detalhe do
+bilhete.
 
 ### `BilheteRestService::porAutorizacao` (leitura do QR Code do pule)
 
@@ -254,7 +284,7 @@ nunca texto. Tipos: `types/resultado.ts`.
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-12-03.
+Última verificação contra o código do backend: 2026-12-04.
 
 ### Quininha, Seninha e Lotinha (cartela de dezenas)
 
