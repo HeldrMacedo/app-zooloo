@@ -7,6 +7,7 @@ import { jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
 import { carregarVendaPendente } from '@/services/vendaPendente';
 import type { JogoDisponivel } from '@/types/aposta';
+import { FILTRO_BANCA_INSTANTANEO, ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -19,11 +20,19 @@ const SUBTITULOS: Record<number, string> = {
   2: 'Cartela de dezenas',
   3: 'Cartela de dezenas',
   4: 'Cartela de dezenas',
+  [FILTRO_BANCA_INSTANTANEO]: 'Milhar, centena, dezena e grupo na hora',
 };
+
+/** Ícone do card: dado no JB, raio no instantâneo, cartela nos jogos de dezenas. */
+const iconeDoJogo = (filtroBanca: number) =>
+  filtroBanca === 1 ? 'dice-outline' : ehJogoInstantaneo(filtroBanca) ? 'flash-outline' : 'grid-outline';
 
 const abrirJogo = (filtroBanca: number) => {
   if (filtroBanca === 1) {
     router.push('/aposta/modalidades');
+  } else if (ehJogoInstantaneo(filtroBanca)) {
+    // Mesmo fluxo do JB (modalidades -> palpites -> prêmios), sem escolha de sorteio no carrinho.
+    router.push({ pathname: '/aposta/modalidades', params: { filtroBanca: String(filtroBanca) } });
   } else {
     router.push({ pathname: '/aposta/dezenas', params: { filtroBanca: String(filtroBanca) } });
   }
@@ -153,7 +162,7 @@ export default function HomeScreen() {
               </View>
               <View style={[styles.gameIconWrap, jogo.filtro_banca !== 1 && styles.gameIconWrapDezenas]}>
                 <Ionicons
-                  name={jogo.filtro_banca === 1 ? 'dice-outline' : 'grid-outline'}
+                  name={iconeDoJogo(jogo.filtro_banca)}
                   size={32}
                   color={colors.white}
                 />

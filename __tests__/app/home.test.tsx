@@ -46,6 +46,8 @@ const JOGOS = [
   { filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' },
 ];
 
+const INSTANTANEO = { filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' };
+
 /** Aperta o botão do Alert com o texto informado. */
 function tocarNoAlerta(texto: string) {
   const botoes = (Alert.alert as jest.Mock).mock.calls[0][2];
@@ -105,6 +107,27 @@ describe('HomeScreen', () => {
     fireEvent.press(await findByText('Seninha'));
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith({ pathname: '/aposta/dezenas', params: { filtroBanca: '3' } }),
+    );
+  });
+
+  it('Mod. Instantânea aparece só quando o backend devolve o filtro 5', async () => {
+    const view = render(<HomeScreen />);
+    expect(await view.findByText('Quininha')).toBeTruthy();
+    expect(view.queryByText('Mod. Instantânea')).toBeNull();
+    view.unmount();
+
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([...JOGOS, INSTANTANEO]);
+    const { findByText, getByText } = render(<HomeScreen />);
+    expect(await findByText('Mod. Instantânea')).toBeTruthy();
+    expect(getByText('Milhar, centena, dezena e grupo na hora')).toBeTruthy();
+  });
+
+  it('abre as modalidades instantâneas', async () => {
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([...JOGOS, INSTANTANEO]);
+    const { findByTestId } = render(<HomeScreen />);
+    fireEvent.press(await findByTestId('jogo-INST'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/aposta/modalidades', params: { filtroBanca: '5' } }),
     );
   });
 
