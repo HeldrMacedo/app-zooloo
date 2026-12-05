@@ -67,6 +67,16 @@ describe('tela de resultados', () => {
     expect(getByText('Hoje')).toBeTruthy();
   });
 
+  it('marca o sorteio instantâneo', async () => {
+    const base = resposta().resultados[0];
+    ResultadoService.consultar.mockResolvedValue(
+      resposta({ resultados: [base, { ...base, sorteio_id: 31, extracao_descricao: 'Rapidinha', instantanea: true }] }),
+    );
+    const { findByText, getByText } = render(<ResultadosScreen />);
+    expect(await findByText('RAPIDINHA - INSTANTÂNEA')).toBeTruthy();
+    expect(getByText('PB10:40')).toBeTruthy();
+  });
+
   it('em hoje não avança; voltar consulta o dia anterior pela data do servidor', async () => {
     const { findByText, getByLabelText, queryByText } = render(<ResultadosScreen />);
     await findByText(' 1º 5724  06 CABRA');

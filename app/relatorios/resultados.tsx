@@ -4,7 +4,7 @@ import { PrinterService } from '@/services/PrinterService';
 import { ResultadoService } from '@/services/resultadoService';
 import type { ResultadosResponse } from '@/types/resultado';
 import { formatarDataBR } from '@/utils/datasSorteio';
-import { gerarLinhasResultados, linhaPremio, somarDias } from '@/utils/resultadoHelpers';
+import { gerarLinhasResultados, linhaPremio, rotuloExtracao, somarDias } from '@/utils/resultadoHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -159,7 +159,7 @@ export default function ResultadosScreen() {
               <Text style={[styles.mono, styles.subtitulo]}>{formatarDataBR(resposta.data)}</Text>
               {resposta.resultados.map((s) => (
                 <View key={s.sorteio_id} style={styles.sorteio}>
-                  <Text style={[styles.mono, styles.extracao]}>{s.extracao_descricao.toUpperCase()}</Text>
+                  <Text style={[styles.mono, styles.extracao]}>{rotuloExtracao(s)}</Text>
                   {s.numeros.map((n) => (
                     <Text key={n.posicao} style={[styles.mono, n.posicao === 1 && styles.primeiro]}>
                       {linhaPremio(n)}

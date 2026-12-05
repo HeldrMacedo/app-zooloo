@@ -12,10 +12,19 @@ export function somarDias(iso: string, dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Extração em maiúsculas; o sorteio instantâneo (um por item vendido, `instantanea` do backend)
+ * ganha " - INSTANTÂNEA", a não ser que a descrição já diga isso.
+ */
+export function rotuloExtracao(r: ResultadoSorteio): string {
+  const descricao = (r.extracao_descricao || '').toUpperCase();
+  return r.instantanea && !descricao.includes('INSTANT') ? `${descricao} - INSTANTÂNEA` : descricao;
+}
+
 /** Cabeçalho do sorteio: "000123 PB10:40" (número e extração, como na pule). */
 export function linhaExtracao(r: ResultadoSorteio): string {
   const numero = String(r.sorteio_numero || 0).padStart(6, '0');
-  return `${numero} ${(r.extracao_descricao || '').toUpperCase()}`.slice(0, COLUNAS_CUPOM);
+  return `${numero} ${rotuloExtracao(r)}`.slice(0, COLUNAS_CUPOM);
 }
 
 /** " 1º 5724  06 CABRA" no JB; " 1º 05" nos jogos de dezenas. Grupo e bicho vêm do backend. */
