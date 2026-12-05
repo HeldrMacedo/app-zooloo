@@ -104,6 +104,7 @@ O vendedor escolhe entre:
 - **Quininha**
 - **Seninha**
 - **Lotinha**
+- **Mod. Instantânea** — Milhar, Centena, Dezena e Grupo sorteados na hora (§ 5.1)
 
 ✔️ **Decidido (2026-12-01):** a lista vem de `ModalidadeRestService::jogos` e vale para a banca
 toda (não depende das `permissoes` do vendedor): jogo com modalidade ativa e ligado em
@@ -121,8 +122,8 @@ O mais elaborado. Etapas:
 
 **3.1 — Escolher modalidade.** Milhar, centena, dezena, grupo, etc.
 ✔️ **Confirmado:** Toda modalidade ativa no backend (`ModalidadeRestService::listar`) fica
-habilitada, exceto as que ainda não têm fluxo no app (Milhar Instantânea, Bilhetinho), que
-aparecem como "Indisponível no app". A regra de entrada de cada uma sai de `int_jogo` (ver
+habilitada, exceto as que não têm fluxo no app (Bilhetinho), que aparecem como "Indisponível
+no app". Os instantâneos não aparecem aqui: têm tipo de jogo próprio (§ 5.1). A regra de entrada de cada uma sai de `int_jogo` (ver
 [[regras-jogo]] § "Entrada de palpites no app").
 
 **3.2 — Digitar os números da aposta.** Abre a tela de palpites (`app/aposta/palpites.tsx`),
@@ -185,6 +186,19 @@ mantendo modalidade e valor. Lote que não cabe no carrinho diz quantas apostas 
 
 Mesma tela e mesmo fluxo da Quininha. Quantidade de dezenas e tamanho da cartela vêm de cada
 modalidade (ver [[regras-jogo]] § Cartela de dezenas): a Lotinha usa cartela de 25.
+
+### 5.1 Fluxo da Mod. Instantânea
+
+Mesmas telas do JB (modalidades → palpites → prêmios), abertas da Home com `filtroBanca=5`. A
+lista traz só `MINST`, `CINST`, `DINST` e `GINST` (`listar` com `filtro_banca` 5). Palpites como
+no JB; com `qtd_max_palpites` a tela não deixa passar do limite. Os prêmios vão de 1 até
+`qtd_premios` da modalidade, com Por Cada / Rateado.
+
+No carrinho não há data nem extração: o aviso "O sorteio é feito na hora da venda" fica no lugar.
+Durante o envio o botão mostra "Aguarde o sorteio...". O pule traz "{bilhete} Instantâneo" no
+cabeçalho, o bloco "Resultado JI" abaixo de cada item e, depois do total, "parabéns !" ou "Não
+foi desta vez! Tente a sorte novamente!" com o prêmio do backend. A venda pendente (ADR-001)
+vale igual: o reenvio usa a mesma `chave_idempotencia` e devolve os mesmos números.
 
 ---
 
@@ -290,7 +304,9 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
   couber no carrinho (outro jogo, limite de 150), mostra o erro e nada muda.
 - **Cancelar:** modal com motivo obrigatório (até 200 caracteres, tamanho de
   `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
-  aparece no modal e nada muda localmente; sucesso relê o bilhete.
+  aparece no modal e nada muda localmente; sucesso relê o bilhete. Bilhete instantâneo
+  (`sorteios[].instantanea`) não mostra o botão: o backend recusa, o sorteio já foi feito. O
+  detalhe dele lista o "Resultado JI" de cada item.
 
 ## Telas / componentes reaproveitáveis
 

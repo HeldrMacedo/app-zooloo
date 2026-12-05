@@ -36,11 +36,11 @@ de `mov_jb_sorteio.palpites` no banco legado `jb` e contra a trigger
 
 | Tipo | Siglas | Formato de cada palpite | Amostra real (`jb`) |
 | :--- | :--- | :--- | :--- |
-| Tamanho fixo | `M`, `C`, `D`, `MC`, `MCD`, `CD`, `MB`, `MBP` | exatamente `tamanho_max` dígitos | `3593`, `345`, `57` |
-| Grupo | `G` | 2 dígitos, `01` a `25` | `24`, `09` |
+| Tamanho fixo | `M`, `C`, `D`, `MC`, `MCD`, `CD`, `MB`, `MBP`; instantâneos `MINST` (4), `CINST` (3), `DINST` (2) | exatamente `tamanho_max` dígitos | `3593`, `345`, `57` |
+| Grupo | `G`, `GINST` | 2 dígitos, `01` a `25` | `24`, `09` |
 | Invertida | `MI` (mín. 4), `CI` (mín. 3), `MCI` (mín. 4) | de mín. a `tamanho_max` (10) dígitos | `8604` |
 | Duque / terno | `DG*`, `TG*`, `PS1/2`, `PS1/5`, `GCOMB` (grupos 01–25); `DD*`, `TD*` (dezenas 00–99) | partes de 2 dígitos separadas por `x`; nº de partes = (`tamanho_max` + 1) / 3 | `22x07`, `76x81`, `06x22x10` |
-| Sem fluxo no app | `MINST`, `BIL`, `PS`, `DDCOMB` | — | — |
+| Sem fluxo no app | `BIL`, `PS`, `DDCOMB` | — | — |
 
 - Várias apostas no mesmo item vão no array `palpites` (o backend junta com vírgula:
   `22x07,09x07`). Partes repetidas no mesmo palpite (`05x05`) e palpites repetidos no mesmo
@@ -85,6 +85,21 @@ contra as triggers (`func_trg_mv_jb_sorteio_atualiza_palpites`, `func_trg_mv_sor
 - Sorteadas por concurso: Quininha 5, Seninha 6, Lotinha 15.
 - **Surpresa** sorteia as dezenas da cartela; **Lote** gera N cartelas aleatórias distintas
   (1 a 99) com o mesmo valor.
+
+### Jogos instantâneos (Milhar, Centena, Dezena e Grupo)
+
+Implementado em `utils/jogoInstantaneo.ts` e no fluxo do JB com `filtroBanca=5`. Contrato em
+[backend-zooloo.md](../references/backend-zooloo.md) § Jogos instantâneos.
+
+- Modalidades `MINST`, `CINST`, `DINST`, `GINST` (`int_jogo.filtro_banca` 5), vendidas em
+  carrinho próprio ("Mod. Instantânea" na Home). Os quatro misturam entre si, nunca com o JB.
+- Palpites como no JB comum (tabela acima). O vendedor escolhe a colocação de 1 até
+  `qtd_premios` da modalidade e o Por Cada / Rateado. Mais de `qtd_max_palpites` palpites
+  (quando não nulo) é bloqueado já na tela, com o texto do backend.
+- Sem data nem extração: o item vai sem `sorteio_id` e o backend sorteia `qtd_premios`
+  milhares por item na venda. Centena, Dezena e Grupo conferem o fim da milhar ou o grupo.
+- O resultado volta na resposta (`numeros_sorteados` por item, `premio_total` no bilhete) e
+  sai no pule ("Resultado JI"). Bilhete instantâneo não pode ser cancelado.
 
 ## 2. Fluxo de Processamento
 

@@ -41,6 +41,7 @@ utils/apostaHelpers.ts   helpers puros de formatação/exibição (nunca autorit
 utils/bilheteHelpers.ts período/paginação/formatação da consulta de bilhetes
 utils/resultadoHelpers.ts linhas do cupom de resultados (térmica) e navegação por dia
 utils/repeticao.ts       itens de "Repetir aposta" no formato do carrinho
+utils/jogoInstantaneo.ts jogo instantâneo (filtro 5): payload sem sorteio, limite de palpites
 utils/surpresinha.ts     palpites aleatórios do JB no formato da modalidade
 utils/validacaoBilhete.ts erros da pré-validação (BilheteRestService::validar) por item do carrinho
 utils/routeParams.ts     validação de parâmetros de rota
