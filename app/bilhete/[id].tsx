@@ -5,7 +5,8 @@ import { useCarrinho } from '@/context/CarrinhoContext';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { linhaSorteio } from '@/utils/comprovante';
+import { linhaSorteio, linhasResultadoJI } from '@/utils/comprovante';
+import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 import { temPremioAPagar } from '@/utils/premioHelpers';
 import { avisoIgnorados } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
@@ -201,6 +202,8 @@ export default function BilheteDetalheScreen() {
   }
 
   const cancelado = bilhete.cancelado === 'S';
+  // O backend recusa cancelar bilhete instantâneo: o sorteio já foi feito na venda.
+  const podeCancelar = !bilheteInstantaneo(bilhete);
 
   return (
     <Screen safe="withHeader" contentStyle={styles.flex}>
@@ -227,6 +230,11 @@ export default function BilheteDetalheScreen() {
                 : `${s.colocao_inicial}º ao ${s.colocao_final}º prêmio`}
             </Text>
             <Text style={styles.itemValor}>{formatarMoeda(s.total_sorteio)}</Text>
+            {linhasResultadoJI(s).map((linha, n) => (
+              <Text key={linha} style={n === 0 ? styles.itemMod : styles.itemPalpites}>
+                {linha}
+              </Text>
+            ))}
             {/* Situação e valor do prêmio vêm prontos do backend (`mov_jb_sorteio`). */}
             {s.sorteado === 'S' ? (
               <Text style={styles.premiado}>
@@ -291,14 +299,16 @@ export default function BilheteDetalheScreen() {
               )}
               <Text style={styles.botaoTexto}>Reimprimir</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.botao, styles.botaoPerigo]}
-              onPress={() => setCancelando(true)}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="close-circle-outline" size={20} color={colors.red[500]} />
-              <Text style={styles.botaoPerigoTexto}>Cancelar bilhete</Text>
-            </TouchableOpacity>
+            {podeCancelar ? (
+              <TouchableOpacity
+                style={[styles.botao, styles.botaoPerigo]}
+                onPress={() => setCancelando(true)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="close-circle-outline" size={20} color={colors.red[500]} />
+                <Text style={styles.botaoPerigoTexto}>Cancelar bilhete</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
