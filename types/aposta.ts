@@ -160,6 +160,12 @@ export type PalpitesRouteParams = {
   qtdColocacao?: string | string[];
   /** Lista JSON de `PalpiteCotado` vinda de `ModalidadeRestService::listar` (só aviso). */
   palpitesCotados?: string | string[];
+  /** `filtro_banca` do jogo (ausente = 1, Jogo do Bicho; 5 = instantâneo). */
+  filtroBanca?: string | string[];
+  /** Instantâneo: colocação máxima (`cad_modalidade.qtd_premios`). */
+  qtdPremios?: string | string[];
+  /** Instantâneo: palpites por aposta (`qtd_max_palpites`); ausente = sem limite. */
+  maxPalpites?: string | string[];
 };
 
 export type PremiosRouteParams = PalpitesRouteParams & {

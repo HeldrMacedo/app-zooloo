@@ -12,6 +12,7 @@ import {
 } from '@/utils/palpiteRegras';
 import { numberParam, palpitesCotadosParam, stringParam } from '@/utils/routeParams';
 import { gerarSurpresinha } from '@/utils/surpresinha';
+import { excedeLimitePalpites, mensagemLimitePalpites } from '@/utils/jogoInstantaneo';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -45,6 +46,10 @@ export default function PalpitesScreen() {
   const modalidadeSigla = stringParam(params.modalidadeSigla, 'M');
   const digitosReq = numberParam(params.digitos, 4);
   const qtdColocacao = numberParam(params.qtdColocacao, 1);
+  // Jogo instantâneo: repassados para prêmios; `maxPalpites` ausente = sem limite.
+  const filtroBanca = numberParam(params.filtroBanca, 1);
+  const qtdPremios = numberParam(params.qtdPremios, 0);
+  const maxPalpites = numberParam(params.maxPalpites, 0);
 
   const regra = useMemo(
     () =>
@@ -92,6 +97,10 @@ export default function PalpitesScreen() {
       setError('Palpite já adicionado.');
       return false;
     }
+    if (excedeLimitePalpites(palpitesAdicionados.length + 1, maxPalpites)) {
+      setError(mensagemLimitePalpites(maxPalpites));
+      return false;
+    }
 
     setError('');
     setPalpitesAdicionados((prev) => [...prev, valor]);
@@ -101,6 +110,10 @@ export default function PalpitesScreen() {
 
   // Um palpite aleatório por toque, no formato da modalidade e fora dos já adicionados.
   const handleSurpresinha = () => {
+    if (excedeLimitePalpites(palpitesAdicionados.length + 1, maxPalpites)) {
+      setError(mensagemLimitePalpites(maxPalpites));
+      return;
+    }
     const [novo] = gerarSurpresinha(regra, 1, Math.random, palpitesAdicionados);
     if (!novo) {
       setError('Não há mais palpites possíveis nesta modalidade.');
@@ -123,6 +136,10 @@ export default function PalpitesScreen() {
         return;
       }
       if (!palpitesAdicionados.includes(palpite)) {
+        if (excedeLimitePalpites(palpitesAdicionados.length + 1, maxPalpites)) {
+          setError(mensagemLimitePalpites(maxPalpites));
+          return;
+        }
         avancarParaPremios([...palpitesAdicionados, palpite]);
         return;
       }
@@ -147,6 +164,9 @@ export default function PalpitesScreen() {
         digitos: String(digitosReq),
         qtdColocacao: String(qtdColocacao),
         palpites: JSON.stringify(palpitesConfirmados),
+        ...(filtroBanca !== 1 ? { filtroBanca: String(filtroBanca) } : {}),
+        ...(qtdPremios > 0 ? { qtdPremios: String(qtdPremios) } : {}),
+        ...(maxPalpites > 0 ? { maxPalpites: String(maxPalpites) } : {}),
       },
     });
   };

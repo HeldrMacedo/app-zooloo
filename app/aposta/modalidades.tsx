@@ -5,9 +5,11 @@ import { ApostaService } from '@/services/apostaService';
 import { RelatorioService } from '@/services/relatorioService';
 import { Modalidade } from '@/types/aposta';
 import { formatarDataBR } from '@/utils/datasSorteio';
+import { ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { regraDaModalidade } from '@/utils/palpiteRegras';
+import { numberParam } from '@/utils/routeParams';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +21,7 @@ import {
   View,
 } from 'react-native';
 
-// Ativa no backend e com fluxo de entrada no app (milhar instantânea, por exemplo, ainda não tem).
+// Ativa no backend e com fluxo de entrada no app (bilhetinho, por exemplo, não tem).
 const disponivel = (mod: Modalidade) =>
   Boolean(mod.ativa) && regraDaModalidade(mod).tipo !== 'nao_suportada';
 
@@ -41,6 +43,10 @@ const descricaoEntrada = (mod: Modalidade): string => {
 
 export default function ModalidadesScreen() {
   const navigation = useNavigation();
+  const params = useLocalSearchParams();
+  // 1 = Jogo do Bicho; 5 = jogos instantâneos (mesmo fluxo, carrinho próprio).
+  const filtroBanca = numberParam(params.filtroBanca, 1);
+  const instantaneo = ehJogoInstantaneo(filtroBanca);
   const { itensQuantidade } = useCarrinho();
 
   const [modalidades, setModalidades] = useState<Modalidade[]>([]);
@@ -59,8 +65,7 @@ export default function ModalidadesScreen() {
     setError(null);
 
     try {
-      // Carrega as modalidades cadastradas para Jogo do Bicho (filtro_banca = 1)
-      const data = await ApostaService.listarModalidades(1);
+      const data = await ApostaService.listarModalidades(filtroBanca);
       setModalidades(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao carregar modalidades.';
@@ -69,7 +74,7 @@ export default function ModalidadesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [filtroBanca]);
 
   useEffect(() => {
     carregarModalidades();
@@ -90,6 +95,7 @@ export default function ModalidadesScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      ...(instantaneo ? { title: 'Mod. Instantânea' } : {}),
       headerRight: () => (
         <TouchableOpacity
           onPress={() => router.push('/aposta/preview')}
@@ -105,7 +111,7 @@ export default function ModalidadesScreen() {
         </TouchableOpacity>
       ),
     });
-  }, [navigation, itensQuantidade]);
+  }, [navigation, itensQuantidade, instantaneo]);
 
   const handleSelect = (mod: Modalidade) => {
     if (disponivel(mod)) {
@@ -117,6 +123,13 @@ export default function ModalidadesScreen() {
           modalidadeSigla: mod.sigla,
           digitos: String(mod.digitos),
           qtdColocacao: String(mod.qtd_colocacao_premio ?? 1),
+          ...(instantaneo
+            ? {
+                filtroBanca: String(filtroBanca),
+                qtdPremios: String(mod.qtd_premios ?? 1),
+                ...(mod.qtd_max_palpites ? { maxPalpites: String(mod.qtd_max_palpites) } : {}),
+              }
+            : {}),
           ...(mod.palpites_cotados && mod.palpites_cotados.length > 0
             ? { palpitesCotados: JSON.stringify(mod.palpites_cotados) }
             : {}),
