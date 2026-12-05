@@ -15,6 +15,8 @@ export interface ResultadoSorteio {
   hora_sorteio: string | null;
   extracao_id: number;
   extracao_descricao: string;
+  /** Sorteio da extração instantânea (um por item vendido). */
+  instantanea?: boolean;
   numeros: NumeroSorteado[];
 }
 

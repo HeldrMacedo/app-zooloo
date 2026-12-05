@@ -1,3 +1,5 @@
+import type { NumeroSorteado } from '@/types/resultado';
+
 export interface PalpiteCotado {
   palpite: string;
   /** Percentual aplicado ao prêmio pela trigger (`premio * cotacao / 100`). */
@@ -32,11 +34,15 @@ export interface Modalidade {
   qtd_dezenas_grade?: number;
   /** Prêmio por R$ 1 ao acertar todas as sorteadas (base do "possível retorno"). */
   multiplicador_colocacao_01?: number;
+  /** Jogos instantâneos: colocação máxima (de 1 até este prêmio). */
+  qtd_premios?: number;
+  /** Jogos instantâneos: palpites por aposta (`null` = sem limite). */
+  qtd_max_palpites?: number | null;
 }
 
 /** Jogo oferecido na Home (`ModalidadeRestService::jogos`). */
 export interface JogoDisponivel {
-  /** 1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha. */
+  /** 1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha, 5 = Mod. Instantânea. */
   filtro_banca: number;
   sigla: string;
   nome: string;
@@ -65,7 +71,8 @@ export interface Extracao {
 }
 
 export interface JogoPayload {
-  sorteio_id: number;
+  /** Ausente no jogo instantâneo: o backend cria o sorteio do item na gravação. */
+  sorteio_id?: number;
   modalidade_id: number;
   palpites: string[];
   colocacao_inicial: number;
@@ -103,6 +110,11 @@ export interface SorteioDetalhe {
   sorteado_valor?: number;
   sorteado_pago?: string;
   previsao_premio?: number;
+  /** Item da extração instantânea (sorteado na venda). */
+  instantanea?: boolean;
+  /** Prêmios sorteados (mesmo formato dos resultados); `[]` enquanto o sorteio não sai. */
+  numeros_sorteados?: NumeroSorteado[];
+  sorteado_colocacao?: string;
 }
 
 export interface BilheteRegistroResponse {
@@ -118,6 +130,8 @@ export interface BilheteRegistroResponse {
   fone_cliente?: string | null;
   terminal_id?: number | string;
   sorteios?: SorteioDetalhe[];
+  /** Soma dos prêmios dos itens (`sorteado_valor`), calculada pelo backend. */
+  premio_total?: number;
   /** Só no `registrar`: `true` = a chave já tinha bilhete gravado (nada novo foi criado). */
   reenvio?: boolean;
 }
