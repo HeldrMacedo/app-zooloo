@@ -2,9 +2,9 @@
 created: 2026-12-05
 updated: 2026-12-05
 fase: Fase 4
-status: em-andamento
+status: concluido
 branch: feat/jogos-instantaneos
-tags: [tarefa, status/em-andamento, venda]
+tags: [tarefa, status/concluido, venda]
 ---
 
 # Jogos instantâneos (Milhar, Centena, Dezena e Grupo)
@@ -35,11 +35,12 @@ Contrato e regras (fonte de verdade, não copiar aqui):
 
 ## Critérios de Aceite
 
-- [ ] Home mostra "Mod. Instantânea" só quando `jogos` traz o `filtro_banca` 5.
+- [x] Home mostra "Mod. Instantânea" só quando `jogos` traz o `filtro_banca` 5.
 - [ ] Venda das quatro apostas de exemplo das pules (Milhar `2545, 6545`; Centena
       `667, 498, 846`; Dezena `85, 94` do 1º ao 5º; Grupo `15`) imprime o resultado no pule.
-- [ ] Erros 422 do backend (palpite inválido/repetido, bilhete misturado) aparecem na tela.
-- [ ] Bilhete instantâneo sem opção de cancelar.
+      Coberto por testes (palpites, payload e pule); **falta o smoke em aparelho** com o backend.
+- [x] Erros 422 do backend (palpite inválido/repetido, bilhete misturado) aparecem na tela.
+- [x] Bilhete instantâneo sem opção de cancelar.
 
 ## O que o código do backend confirma (2026-12-05)
 
@@ -152,3 +153,16 @@ Cada tarefa: teste primeiro (ver falhar), implementação, `npx jest <arquivos>`
 - `docs/references/backend-zooloo.md`: já atualizado (commit junto).
 - `npm run check` verde; plano para `completed/` com log; `exec-plans/README.md`.
 - Commit: `docs(instantaneo): regras, fluxo e plano concluído`.
+
+## Log de progresso
+
+- 2026-12-05: Tasks 1–9 feitas na branch `feat/jogos-instantaneos` (TDD por tarefa).
+  `npm run check` verde: 68 suítes, 766 testes.
+- Decisões tomadas na execução:
+  - Palpite digitado além de `qtd_max_palpites` fica no campo e trava o "Próximo" até ser
+    apagado (igual a um palpite inválido digitado).
+  - O rodapé "ATENÇÃO... MILHAR BRINDE" continua no pule instantâneo (texto fixo hoje; o
+    app-base não dava brinde no JI). Ver `tech-debt.md`.
+- Pendente: smoke em aparelho (vender as quatro apostas das pules e imprimir). O
+  `npm run test:coverage` já falhava antes desta branch ("Coverage data for
+  ./app/aposta/dezenas.tsx was not found"); os arquivos alterados ficaram com 90% ou mais de linhas.
