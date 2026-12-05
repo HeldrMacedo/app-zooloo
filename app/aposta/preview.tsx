@@ -13,6 +13,7 @@ import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
+import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
 import { avisoIgnorados } from '@/utils/repeticao';
 import { errosPorItem } from '@/utils/validacaoBilhete';
 import {
@@ -46,6 +47,8 @@ export default function PreviewScreen() {
   const filtroBanca = itens[0]?.filtro_banca ?? 1;
   // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
   const podeRatear = !ehJogoDezenas(filtroBanca);
+  // Instantâneo: sem data nem extração; o backend sorteia cada item na venda.
+  const instantaneo = ehJogoInstantaneo(filtroBanca);
   const { terminal } = useAuth();
   const { verificar: verificarVersao } = useAppVersao();
 
@@ -105,8 +108,8 @@ export default function PreviewScreen() {
   }, [hojeAparelho, filtroBanca]);
 
   useEffect(() => {
-    carregarDatas();
-  }, [carregarDatas]);
+    if (!instantaneo) carregarDatas();
+  }, [carregarDatas, instantaneo]);
 
   // Recarrega as extrações quando a data muda. Resposta de uma data anterior que chegue
   // atrasada é descartada: senão a lista de outro dia apareceria sob a data escolhida.
@@ -176,6 +179,7 @@ export default function PreviewScreen() {
   }, [itens, chaveSelecao, ratear]);
 
   const calcularTotalFinal = () => {
+    if (instantaneo) return getTotalEstimado();
     const qtde = Math.max(1, extracoesSelecionadas.length);
     const subTotal = getTotalEstimado();
     return ratear ? subTotal : subTotal * qtde;
@@ -186,7 +190,7 @@ export default function PreviewScreen() {
       Alert.alert('Erro', 'O carrinho está vazio.');
       return;
     }
-    if (extracoesSelecionadas.length === 0) {
+    if (!instantaneo && extracoesSelecionadas.length === 0) {
       Alert.alert('Erro', 'Selecione pelo menos uma extração.');
       return;
     }
@@ -204,7 +208,9 @@ export default function PreviewScreen() {
         return;
       }
 
-      const jogosPayload = montarJogosPayload(itens, extracoesSelecionadas, ratear);
+      const jogosPayload = instantaneo
+        ? montarJogosInstantaneos(itens)
+        : montarJogosPayload(itens, extracoesSelecionadas, ratear);
 
       const payload = {
         data: {
@@ -221,7 +227,7 @@ export default function PreviewScreen() {
           errosPorItem(
             validacao.erros,
             itens,
-            selecionadosOrdenados.map((s) => ({
+            (instantaneo ? [] : selecionadosOrdenados).map((s) => ({
               sorteio_id: s.sorteio_id,
               descricao: `${formatarDataBR(s.data_sorteio)} · ${s.descricao}`,
             })),
@@ -294,7 +300,7 @@ export default function PreviewScreen() {
         return;
       }
       // O sorteio pode ter encerrado enquanto o vendedor revisava: relê datas e extrações.
-      await carregarDatas();
+      if (!instantaneo) await carregarDatas();
     }
   };
 
@@ -333,7 +339,7 @@ export default function PreviewScreen() {
   };
 
   const confirmDisabled =
-    loading || !!pendente || itens.length === 0 || extracoesSelecionadas.length === 0;
+    loading || !!pendente || itens.length === 0 || (!instantaneo && extracoesSelecionadas.length === 0);
 
   if (reciboData) {
     return (
@@ -440,102 +446,115 @@ export default function PreviewScreen() {
           ))
         )}
 
-        <Text style={styles.sectionTitle}>Sorteios Disponíveis</Text>
-        <View style={styles.sorteiosCard}>
-          <TouchableOpacity
-            testID="botao-data-sorteio"
-            style={styles.dataRow}
-            onPress={() => setSeletorAberto(true)}
-            disabled={datasDisponiveis.length === 0}
-          >
-            <Text style={styles.dataLabel}>Data do Sorteio</Text>
-            <View style={styles.dataValueRow}>
-              <Text style={styles.dataValue}>{dataSorteio ? formatarDataBR(dataSorteio) : '—'}</Text>
-              <Ionicons name="calendar-outline" size={20} color={colors.blue[600]} />
-            </View>
-          </TouchableOpacity>
-
-          {loading ? (
-            <ActivityIndicator color={colors.blue[500]} />
-          ) : !dataSorteio ? (
-            <Text style={styles.emptyExtracoes}>Nenhuma extração aberta.</Text>
-          ) : extracoes.length === 0 ? (
-            <Text style={styles.emptyExtracoes}>Nenhuma extração aberta para esta data.</Text>
-          ) : (
-            <View>
-              {extracoes.map((ext) => {
-                const isSelected = extracoesSelecionadas.includes(ext.sorteio_id);
-                return (
-                  <TouchableOpacity
-                    key={ext.sorteio_id}
-                    testID={`extracao-${ext.sorteio_id}`}
-                    onPress={() => handleToggleExtracao(ext)}
-                    style={styles.extracaoRow}
-                  >
-                    <View style={styles.extracaoInfo}>
-                      <Text
-                        style={[
-                          styles.extracaoTitle,
-                          isSelected ? styles.extracaoSelected : styles.extracaoUnselected,
-                        ]}
-                        numberOfLines={2}
-                      >
-                        {`Extração ${ext.descricao || ext.descricao_mobile}`}
-                      </Text>
-                      <Text style={styles.extracaoHora}>Até {ext.hora_limite}</Text>
-                    </View>
-                    <View
-                      testID={isSelected ? `extracao-${ext.sorteio_id}-check` : undefined}
-                      style={[
-                        styles.checkbox,
-                        isSelected ? styles.checkboxSelected : styles.checkboxUnselected,
-                      ]}
-                    >
-                      {isSelected && (
-                        <Ionicons name="checkmark" size={16} color={colors.white} />
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-
-          {selecionadosOrdenados.length > 0 && (
-            <View style={styles.selecionadosBox}>
-              <Text style={styles.selecionadosTitulo}>
-                Selecionadas ({selecionadosOrdenados.length})
+        {instantaneo ? (
+          <View style={styles.sorteiosCard} testID="aviso-instantaneo">
+            <View style={styles.instantaneoRow}>
+              <Ionicons name="flash-outline" size={20} color={colors.blue[600]} />
+              <Text style={styles.instantaneoTexto}>
+                O sorteio é feito na hora da venda. O resultado sai no comprovante.
               </Text>
-              {selecionadosOrdenados.map((s) => (
-                <View key={s.sorteio_id} style={styles.selecionadoRow}>
-                  <Text testID={`selecionado-${s.sorteio_id}`} style={styles.selecionadoTexto}>
-                    {`${formatarDataBR(s.data_sorteio)} · ${s.descricao}`}
-                  </Text>
-                  <TouchableOpacity
-                    testID={`remover-selecionado-${s.sorteio_id}`}
-                    onPress={() => handleRemoverSelecionado(s.sorteio_id)}
-                    accessibilityLabel="Remover extração"
-                  >
-                    <Ionicons name="close-circle-outline" size={20} color={colors.danger.DEFAULT} />
-                  </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.sectionTitle}>Sorteios Disponíveis</Text>
+            <View style={styles.sorteiosCard}>
+              <TouchableOpacity
+                testID="botao-data-sorteio"
+                style={styles.dataRow}
+                onPress={() => setSeletorAberto(true)}
+                disabled={datasDisponiveis.length === 0}
+              >
+                <Text style={styles.dataLabel}>Data do Sorteio</Text>
+                <View style={styles.dataValueRow}>
+                  <Text style={styles.dataValue}>{dataSorteio ? formatarDataBR(dataSorteio) : '—'}</Text>
+                  <Ionicons name="calendar-outline" size={20} color={colors.blue[600]} />
                 </View>
-              ))}
-            </View>
-          )}
+              </TouchableOpacity>
 
-          {podeRatear && extracoesSelecionadas.length > 1 && (
-            <View style={styles.ratearRow}>
-              <Text style={styles.ratearLabel}>
-                Ratear Valor (Dividir entre as extrações?)
-              </Text>
-              <Switch
-                testID="ratear-switch"
-                value={ratearExtracoes}
-                onValueChange={setRatearExtracoes}
-              />
+              {loading ? (
+                <ActivityIndicator color={colors.blue[500]} />
+              ) : !dataSorteio ? (
+                <Text style={styles.emptyExtracoes}>Nenhuma extração aberta.</Text>
+              ) : extracoes.length === 0 ? (
+                <Text style={styles.emptyExtracoes}>Nenhuma extração aberta para esta data.</Text>
+              ) : (
+                <View>
+                  {extracoes.map((ext) => {
+                    const isSelected = extracoesSelecionadas.includes(ext.sorteio_id);
+                    return (
+                      <TouchableOpacity
+                        key={ext.sorteio_id}
+                        testID={`extracao-${ext.sorteio_id}`}
+                        onPress={() => handleToggleExtracao(ext)}
+                        style={styles.extracaoRow}
+                      >
+                        <View style={styles.extracaoInfo}>
+                          <Text
+                            style={[
+                              styles.extracaoTitle,
+                              isSelected ? styles.extracaoSelected : styles.extracaoUnselected,
+                            ]}
+                            numberOfLines={2}
+                          >
+                            {`Extração ${ext.descricao || ext.descricao_mobile}`}
+                          </Text>
+                          <Text style={styles.extracaoHora}>Até {ext.hora_limite}</Text>
+                        </View>
+                        <View
+                          testID={isSelected ? `extracao-${ext.sorteio_id}-check` : undefined}
+                          style={[
+                            styles.checkbox,
+                            isSelected ? styles.checkboxSelected : styles.checkboxUnselected,
+                          ]}
+                        >
+                          {isSelected && (
+                            <Ionicons name="checkmark" size={16} color={colors.white} />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+
+              {selecionadosOrdenados.length > 0 && (
+                <View style={styles.selecionadosBox}>
+                  <Text style={styles.selecionadosTitulo}>
+                    Selecionadas ({selecionadosOrdenados.length})
+                  </Text>
+                  {selecionadosOrdenados.map((s) => (
+                    <View key={s.sorteio_id} style={styles.selecionadoRow}>
+                      <Text testID={`selecionado-${s.sorteio_id}`} style={styles.selecionadoTexto}>
+                        {`${formatarDataBR(s.data_sorteio)} · ${s.descricao}`}
+                      </Text>
+                      <TouchableOpacity
+                        testID={`remover-selecionado-${s.sorteio_id}`}
+                        onPress={() => handleRemoverSelecionado(s.sorteio_id)}
+                        accessibilityLabel="Remover extração"
+                      >
+                        <Ionicons name="close-circle-outline" size={20} color={colors.danger.DEFAULT} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {podeRatear && extracoesSelecionadas.length > 1 && (
+                <View style={styles.ratearRow}>
+                  <Text style={styles.ratearLabel}>
+                    Ratear Valor (Dividir entre as extrações?)
+                  </Text>
+                  <Switch
+                    testID="ratear-switch"
+                    value={ratearExtracoes}
+                    onValueChange={setRatearExtracoes}
+                  />
+                </View>
+              )}
             </View>
-          )}
-        </View>
+          </>
+        )}
 
         <View style={styles.totalsBox}>
           <View style={styles.totalRow}>
@@ -544,12 +563,14 @@ export default function PreviewScreen() {
               R$ {getTotalEstimado().toFixed(2).replace('.', ',')}
             </Text>
           </View>
-          <View style={[styles.totalRow, styles.totalRowSpaced]}>
-            <Text style={styles.totalMuted}>Multiplicador</Text>
-            <Text style={styles.totalMutedBold}>
-              x {ratear ? 1 : Math.max(1, extracoesSelecionadas.length)} extração(ões)
-            </Text>
-          </View>
+          {!instantaneo && (
+            <View style={[styles.totalRow, styles.totalRowSpaced]}>
+              <Text style={styles.totalMuted}>Multiplicador</Text>
+              <Text style={styles.totalMutedBold}>
+                x {ratear ? 1 : Math.max(1, extracoesSelecionadas.length)} extração(ões)
+              </Text>
+            </View>
+          )}
           <View style={styles.totalFinalRow}>
             <Text style={styles.totalFinalLabel}>Total do Bilhete</Text>
             <Text style={styles.totalFinalValue} testID="total-bilhete">
@@ -579,7 +600,7 @@ export default function PreviewScreen() {
             />
           )}
           <Text style={styles.confirmText}>
-            {loading ? 'Registrando...' : 'Confirmar e Enviar'}
+            {loading ? (instantaneo ? 'Aguarde o sorteio...' : 'Registrando...') : 'Confirmar e Enviar'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -741,6 +762,15 @@ const styles = StyleSheet.create({
     color: colors.gray[800],
     marginTop: 24,
     marginBottom: 16,
+  },
+  instantaneoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  instantaneoTexto: {
+    flex: 1,
+    color: colors.gray[700],
   },
   sorteiosCard: {
     backgroundColor: colors.white,
