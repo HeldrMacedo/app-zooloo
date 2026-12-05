@@ -56,7 +56,7 @@ const mockModalidades = [
     filtro_banca: 1,
   },
   { id: 9, nome: 'Milhar Invertida', sigla: 'MI', digitos: 10, ativa: true, filtro_banca: 1 },
-  { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, ativa: true, filtro_banca: 1 },
+  { id: 22, nome: 'Bilhetinho', sigla: 'BIL', digitos: 4, ativa: true, filtro_banca: 1 },
 ];
 
 describe('ModalidadesScreen', () => {
@@ -189,7 +189,7 @@ describe('ModalidadesScreen', () => {
     });
   });
 
-  it('nao navega para modalidade ativa sem fluxo no app (milhar instantanea)', async () => {
+  it('nao navega para modalidade ativa sem fluxo no app (bilhetinho)', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
 
     const { getByTestId } = renderScreen();

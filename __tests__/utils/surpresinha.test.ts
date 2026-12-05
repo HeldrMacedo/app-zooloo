@@ -66,7 +66,7 @@ describe('gerarSurpresinha', () => {
   });
 
   it('modalidade sem fluxo no app não gera nada', () => {
-    expect(gerarSurpresinha(mod('MINST', 4), 5, aleatorioComSemente(1))).toEqual([]);
+    expect(gerarSurpresinha(mod('BIL', 4), 5, aleatorioComSemente(1))).toEqual([]);
   });
 
   it('quantidade zero ou negativa não gera nada', () => {
@@ -80,6 +80,8 @@ describe('capacidadeSurpresinha', () => {
     expect(capacidadeSurpresinha(mod('G', 2))).toBe(25);
     expect(capacidadeSurpresinha(mod('DG1/5', 5, 2))).toBe(300);
     expect(capacidadeSurpresinha(mod('GCOMB', 5, 1))).toBe(300);
-    expect(capacidadeSurpresinha(mod('MINST', 4))).toBe(0);
+    expect(capacidadeSurpresinha(mod('BIL', 4))).toBe(0);
+    expect(capacidadeSurpresinha(mod('GINST', 2))).toBe(25);
+    expect(capacidadeSurpresinha(mod('DINST', 2))).toBe(100);
   });
 });

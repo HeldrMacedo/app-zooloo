@@ -187,7 +187,7 @@ describe('PalpitesScreen', () => {
   });
 
   it('modalidade sem fluxo no app mostra aviso', () => {
-    setParams({ modalidadeId: '22', modalidadeNome: 'Milhar Instantânea', modalidadeSigla: 'MINST', digitos: '4' });
+    setParams({ modalidadeId: '22', modalidadeNome: 'Bilhetinho', modalidadeSigla: 'BIL', digitos: '4' });
 
     const { getByText } = render(<PalpitesScreen />);
 
