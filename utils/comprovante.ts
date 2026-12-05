@@ -1,5 +1,6 @@
 import type { BilheteRegistroResponse, SorteioDetalhe } from '@/types/aposta';
 import { formatarDataBR } from '@/utils/datasSorteio';
+import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 
 /**
  * Largura util do cupom termico em colunas de fonte monoespacada.
@@ -79,6 +80,41 @@ export function linhaColocacao(s: SorteioDetalhe, sigla: string): string {
     : `${sigla} ${s.colocao_inicial} ao ${s.colocao_final}`;
 }
 
+const reais = (valor: number) => `R$ ${valor.toFixed(2).replace('.', ',')}`;
+
+/**
+ * Segunda linha de "Pule - Sorteio": número e extração do primeiro sorteio ou, no bilhete
+ * instantâneo (cada item tem o seu sorteio), o número do bilhete e "Instantâneo", como no app-base.
+ */
+export function cabecalhoPule(data: BilheteRegistroResponse): string {
+  const primeiro = data.sorteios?.[0];
+  if (bilheteInstantaneo(data)) {
+    return `${String(data.bilhete_numero || data.jb_id || 0).padStart(6, '0')} Instantâneo`;
+  }
+  const numero = primeiro?.sorteio_numero ? String(primeiro.sorteio_numero).padStart(6, '0') : '000001';
+  const extracao = primeiro ? primeiro.extracao_descricao.toUpperCase() : 'JOGO DO BICHO';
+  return `${numero} ${extracao}`;
+}
+
+/** "Resultado JI:" + "1 - 8219 05" por prêmio do item instantâneo. Números e grupos vêm do backend. */
+export function linhasResultadoJI(s: SorteioDetalhe): string[] {
+  const numeros = s.instantanea ? (s.numeros_sorteados ?? []) : [];
+  if (numeros.length === 0) return [];
+  return [
+    'Resultado JI:',
+    ...numeros.map((n) =>
+      n.grupo === null ? `${n.posicao} - ${n.numero}` : `${n.posicao} - ${n.numero} ${String(n.grupo).padStart(2, '0')}`,
+    ),
+  ];
+}
+
+/** Frase e prêmio do bilhete instantâneo (`premio_total` calculado pelo backend). */
+export function linhasPremioJI(data: BilheteRegistroResponse): string[] {
+  if (!bilheteInstantaneo(data)) return [];
+  const premio = data.premio_total ?? 0;
+  return [premio > 0 ? 'parabéns !' : 'Não foi desta vez! Tente a sorte novamente!', `Prêmio: ${reais(premio)}`];
+}
+
 /** Marca impressa/exibida só em reimpressões, para o pule não passar pelo original. */
 export const MARCA_SEGUNDA_VIA = '*** 2ª VIA ***';
 
@@ -98,16 +134,6 @@ export function gerarLinhasComprovante(
   const bilheteNo = String(data.bilhete_numero || data.jb_id || 0).padStart(6, '0');
   const terminal = data.terminal_id || 'POS-MOBILE';
 
-  const extracaoDesc =
-    data.sorteios && data.sorteios.length > 0
-      ? data.sorteios[0].extracao_descricao.toUpperCase()
-      : 'JOGO DO BICHO';
-
-  const sorteioNo =
-    data.sorteios && data.sorteios[0]?.sorteio_numero
-      ? String(data.sorteios[0].sorteio_numero).padStart(6, '0')
-      : '000001';
-
   const lines: string[] = [];
 
   lines.push('ZOOLOO - COMPROVANTE');
@@ -115,7 +141,7 @@ export function gerarLinhasComprovante(
   lines.push(`Aut: ${autorizacao}`);
   lines.push(`Data: ${dataHora.split(' ')[0] || dataHora}`);
   lines.push('Pule - Sorteio');
-  lines.push(`${sorteioNo} ${extracaoDesc}`);
+  lines.push(cabecalhoPule(data));
   lines.push(`Ponto: ${ponto}`);
   lines.push(`Data: ${dataHora}`);
   lines.push(`Terminal: ${terminal}`);
@@ -140,6 +166,7 @@ export function gerarLinhasComprovante(
       const valor = `R$ ${s.total_sorteio.toFixed(2).replace('.', ',')}`;
       lines.push(coloc);
       lines.push(valor);
+      lines.push(...linhasResultadoJI(s));
     });
   } else {
     lines.push('APOSTA REGISTRADA');
@@ -150,6 +177,8 @@ export function gerarLinhasComprovante(
   lines.push('Total:');
   lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
   lines.push(DIVISOR);
+  const premioJI = linhasPremioJI(data);
+  if (premioJI.length > 0) lines.push(...premioJI, DIVISOR);
   lines.push('ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00');
   lines.push('TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ');
   lines.push('PREMIADA NO VALOR DE 300,00.');
