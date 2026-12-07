@@ -149,6 +149,9 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
 - Se a checagem falhar (rede, versão, 5xx), `validarBilhete` devolve `null` e a venda segue: o
   `registrar` valida de novo e trata esses casos. `valido: true` também não garante a venda (hora
   limite e limites podem mudar entre as chamadas).
+- As mensagens de limite (palpite e venda, em `erros[].mensagem`, `erro_geral` e no `registrar`)
+  trazem os valores formatados em `R$ 0,00` (ex.: `Valor R$ 50,00 excede o limite de R$ 20,00
+  para esta modalidade`). Só texto para exibir; não interprete a mensagem.
 
 ### `BilheteRestService::repetir` (botão "Repetir aposta")
 
