@@ -73,8 +73,15 @@ describe('regraDaModalidade', () => {
     expect(mod('M', 4).janela).toBeNull();
   });
 
-  it('milhar instantânea, bilhetinho e sigla desconhecida não são suportadas', () => {
-    expect(mod('MINST', 4).tipo).toBe('nao_suportada');
+  it('jogos instantâneos: milhar, centena e dezena fixas; grupo de 01 a 25', () => {
+    expect(mod('MINST', 4)).toMatchObject({ tipo: 'fixo', minDigitos: 4, maxDigitos: 4, janela: null });
+    expect(mod('CINST', 3)).toMatchObject({ tipo: 'fixo', minDigitos: 3, maxDigitos: 3 });
+    expect(mod('DINST', 2)).toMatchObject({ tipo: 'fixo', minDigitos: 2, maxDigitos: 2 });
+    expect(mod('GINST', 2)).toMatchObject({ tipo: 'grupo', minDigitos: 2, maxDigitos: 2, faixa: 'grupo' });
+  });
+
+  it('bilhetinho e sigla desconhecida não são suportadas', () => {
+    expect(mod('BIL', 4).tipo).toBe('nao_suportada');
     // Sem ramo em func_trg_mv_sorteio_regular: nunca premiariam.
     expect(mod('PS', 5, 2).tipo).toBe('nao_suportada');
     expect(mod('DDCOMB', 5, 2).tipo).toBe('nao_suportada');
@@ -135,7 +142,17 @@ describe('validarPalpite', () => {
   });
 
   it('modalidade não suportada nunca valida', () => {
-    expect(validarPalpite('1234', mod('MINST', 4))).toMatch(/não disponível/);
+    expect(validarPalpite('1234', mod('BIL', 4))).toMatch(/não disponível/);
+  });
+
+  it('palpites das pules dos jogos instantâneos', () => {
+    ['2545', '6545', '0000'].forEach((p) => expect(validarPalpite(p, mod('MINST', 4))).toBeNull());
+    ['667', '498', '846'].forEach((p) => expect(validarPalpite(p, mod('CINST', 3))).toBeNull());
+    ['85', '94'].forEach((p) => expect(validarPalpite(p, mod('DINST', 2))).toBeNull());
+    expect(validarPalpite('15', mod('GINST', 2))).toBeNull();
+    expect(validarPalpite('254', mod('MINST', 4))).toMatch(/4 dígitos/);
+    expect(validarPalpite('26', mod('GINST', 2))).toMatch(/01 a 25/);
+    expect(validarPalpite('5', mod('GINST', 2))).toMatch(/01 a 25/);
   });
 });
 

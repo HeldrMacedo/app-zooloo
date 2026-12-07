@@ -245,4 +245,47 @@ describe('PremiosScreen', () => {
       expect(router.back).toHaveBeenCalled();
     });
   });
+
+  describe('jogo instantâneo', () => {
+    const paramsDezena = {
+      modalidadeId: '39',
+      modalidadeNome: 'Dezena Instantânea',
+      modalidadeSigla: 'DINST',
+      digitos: '2',
+      filtroBanca: '5',
+      qtdPremios: '5',
+      palpites: JSON.stringify(['85', '94']),
+    };
+
+    it('prêmios só de 1 até qtd_premios', () => {
+      setParams({ ...paramsDezena, qtdPremios: '3' });
+      const { getByTestId, queryByTestId, getByText } = render(<PremiosScreen />);
+
+      expect(getByText(/1º ao 3º/)).toBeTruthy();
+      expect(getByTestId('premio-3')).toBeTruthy();
+      expect(queryByTestId('premio-4')).toBeNull();
+    });
+
+    it('dezena do 1º ao 5º vai para o carrinho como jogo 5', () => {
+      setParams(paramsDezena);
+      const { getByTestId, getByText, getByPlaceholderText } = render(<PremiosScreen />);
+
+      fireEvent.press(getByTestId('premio-5'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '0,50');
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+
+      expect(adicionarItens).toHaveBeenCalledWith([
+        expect.objectContaining({
+          filtro_banca: 5,
+          modalidade: expect.objectContaining({ id: 39, sigla: 'DINST', digitos: 2, qtd_premios: 5 }),
+          palpites: ['85', '94'],
+          colocacao_inicial: 1,
+          colocacao_final: 5,
+          valor_palpite: 0.5,
+          total_item: 5,
+          bitT_rateado: false,
+        }),
+      ]);
+    });
+  });
 });

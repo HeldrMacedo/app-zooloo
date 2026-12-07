@@ -266,3 +266,45 @@ describe('PuleTermica — compartilhar comprovante', () => {
     expect(shareTexto).not.toHaveBeenCalled();
   });
 });
+
+describe('PuleTermica — jogo instantâneo', () => {
+  const inst = {
+    ...data,
+    total_bilhete: 1,
+    premio_total: 0,
+    sorteios: [
+      {
+        jb_sorteio_id: 3, sorteio_id: 31, sorteio_numero: 31, data_sorteio: '2026-12-05',
+        extracao_descricao: 'Instantânea', modalidade_id: 22, modalidade_apresentacao: 'Milhar Instantânea',
+        modalidade_sigla: 'MINST', palpites: ['2545', '6545'], colocao_inicial: 1, colocao_final: 1,
+        valor_palpites: 0.5, total_sorteio: 1, instantanea: true,
+        numeros_sorteados: [
+          { posicao: 1, numero: '8219', grupo: 5, grupo_descricao: 'CACHORRO' },
+          { posicao: 2, numero: '4500', grupo: 25, grupo_descricao: 'VACA' },
+        ],
+      },
+    ],
+  } as any;
+
+  it('mostra cabeçalho, resultado JI e a frase de não premiado', () => {
+    const { getByText } = render(<PuleTermica data={inst} onFechar={jest.fn()} />);
+    expect(getByText('000012 Instantâneo')).toBeTruthy();
+    expect(getByText('Resultado JI:')).toBeTruthy();
+    expect(getByText('1 - 8219 05')).toBeTruthy();
+    expect(getByText('2 - 4500 25')).toBeTruthy();
+    expect(getByText('Não foi desta vez! Tente a sorte novamente!')).toBeTruthy();
+    expect(getByText('Prêmio: R$ 0,00')).toBeTruthy();
+  });
+
+  it('premiado mostra "parabéns !" e o prêmio do backend', () => {
+    const { getByText } = render(<PuleTermica data={{ ...inst, premio_total: 4000 }} onFechar={jest.fn()} />);
+    expect(getByText('parabéns !')).toBeTruthy();
+    expect(getByText('Prêmio: R$ 4000,00')).toBeTruthy();
+  });
+
+  it('bilhete comum não mostra resultado JI', () => {
+    const { queryByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    expect(queryByText('Resultado JI:')).toBeNull();
+    expect(queryByText(/^Prêmio:/)).toBeNull();
+  });
+});

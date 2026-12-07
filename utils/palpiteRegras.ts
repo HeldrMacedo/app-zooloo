@@ -43,14 +43,16 @@ const JANELA_PADRAO: JanelaColocacao = { inicial: 1, final: 5 };
 const MIN_INVERTIDA: Record<string, number> = { MI: 4, CI: 3, MCI: 4 };
 
 /** Siglas de tamanho fixo que a trigger fatia em `tamanho_max` caracteres. */
-const FIXAS = new Set(['M', 'C', 'D', 'MC', 'MCD', 'CD', 'MB', 'MBP']);
+const FIXAS = new Set(['M', 'C', 'D', 'MC', 'MCD', 'CD', 'MB', 'MBP', 'MINST', 'CINST', 'DINST']);
+
+/** Grupo de 01 a 25: o do JB e o instantâneo (`GINST`). */
+const GRUPOS = new Set(['G', 'GINST']);
 
 /**
- * Sem fluxo no app: milhar instantânea sorteia na hora; bilhetinho está inativo; `PS` sem
- * sufixo e `DDCOMB` não têm ramo em `func_trg_mv_sorteio_regular` (nunca premiariam) e o
- * backend recusa no `registrar`.
+ * Sem fluxo no app: bilhetinho está inativo; `PS` sem sufixo e `DDCOMB` não têm ramo em
+ * `func_trg_mv_sorteio_regular` (nunca premiariam) e o backend recusa no `registrar`.
  */
-const NAO_SUPORTADAS = new Set(['MINST', 'BIL', 'PS', 'DDCOMB']);
+const NAO_SUPORTADAS = new Set(['BIL', 'PS', 'DDCOMB']);
 
 /** Combinações apuradas em um único número sorteado (`qtd_colocacao_premio = 1`): vendedor escolhe colocações. */
 const SEM_JANELA_FIXA = new Set(['GCOMB', 'DD3LI', 'TD3LI']);
@@ -83,7 +85,7 @@ export const regraDaModalidade = (modalidade: ModalidadeRegraInput): RegraPalpit
     return { ...naoSuportada, tipo: 'invertida', minDigitos: MIN_INVERTIDA[sigla], maxDigitos: tamanho };
   }
 
-  if (sigla === 'G') {
+  if (GRUPOS.has(sigla)) {
     return { ...naoSuportada, tipo: 'grupo', minDigitos: 2, maxDigitos: 2, faixa: 'grupo' };
   }
 

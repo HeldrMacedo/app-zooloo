@@ -5,7 +5,9 @@ o que o app usa hoje, para o agente não precisar abrir o outro repo para cada p
 Fonte da verdade: `app/service/rest/` e `app/service/auth/` no backend.
 
 Roteamento: `rest.php` chama `Classe::metodo`. `login`, `refreshToken` e
-`AppVersaoRestService::info` são públicos; o resto exige `Authorization: Bearer <jwt>`. Resposta
+`AppVersaoRestService::info` são públicos; o resto exige `Authorization: Bearer <jwt>`.
+Só os pares classe/método da allowlist do backend (`RestEndpoints::MAPA`) rodam; qualquer outro
+responde 404 `Endpoint not found`. Endpoint novo no backend precisa entrar nessa lista. Resposta
 sempre no envelope
 `{ status: 'success'|'error', data }`.
 
@@ -238,6 +240,9 @@ O login devolve `coletor` (`{ coletor_id, nome, area_id, outras_areas }` ou `nul
 redireciona para `/(tabs)` quem não é coletor, inclusive por deep link). Coletor sem `cad_vendedor`
 entra só em terminal `multi_usuario = 'S'` (em `'N'` o login é recusado: "Terminal vinculado a outro
 vendedor."). O perfil é lido no login: mudança no cadastro só aparece no próximo login.
+Carteira (2026-12-05): os pontos são os vendedores das áreas do gerente (um gerente pode ter várias
+áreas; cada área tem no máximo um gerente). O campo `outras_areas` do login continua vindo, mas não
+tem mais efeito no backend; `area_id` é a área principal (a menor). O app não precisa mudar.
 
 - `saldos` → `saldo_desde` (início da coleta, `cfg_parametros.coleta_data_inicio`, ou `null`) +
   `pontos[]` (`saldo_dia`, `acertado_dia`, `saldo_atual`, `tipo_sugerido`) + `totais`. `saldo_atual`
@@ -291,7 +296,7 @@ nunca texto. Tipos: `types/resultado.ts`.
 2. Atualize esta tabela e `types/aposta.ts`.
 3. Ajuste o service do app e os testes em `__tests__/services/`.
 
-Última verificação contra o código do backend: 2026-12-04.
+Última verificação contra o código do backend: 2026-12-05.
 
 ### Quininha, Seninha e Lotinha (cartela de dezenas)
 
@@ -312,3 +317,45 @@ nunca texto. Tipos: `types/resultado.ts`.
   vez (`total_sorteio = valor_palpite`). `colocacao_*` e `rateado` enviados pelo app são ignorados.
 - Detalhes: `../zooloo/docs/references/api-contract.md` e `../zooloo/docs/product-specs/dominio.md`
   § Cartela de dezenas.
+
+### Jogos instantâneos (Milhar, Centena, Dezena e Grupo)
+
+Backend pronto para venda e listagens em 2026-12-05 (plano `../zooloo/docs/exec-plans/completed/2026-12-03-milhar-instantanea.md`).
+
+- `ModalidadeRestService::listar` com `filtro_banca` 5 traz as modalidades instantâneas, com
+  `qtd_premios` (colocação máxima) e `qtd_max_palpites` (`null` = sem limite). Elas não vêm mais no
+  `filtro_banca` 1: o app não precisa marcar `MINST` como `nao_suportada` no JB.
+- `ResultadoRestService::recentes` (`filtro_banca` 1) inclui os sorteios instantâneos, um por item
+  vendido, com `instantanea: true` (campo novo em todo resultado; `false` nos demais). Aparecem
+  em toda área, sem vínculo da extração com a área (desde 2026-12-05, como a venda).
+
+- `ModalidadeRestService::jogos` passa a trazer `{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' }`
+  quando há modalidade instantânea ativa e `cfg_parametros.ativo_instantaneo` não é `'N'`. É um
+  tipo de jogo próprio na Home, com carrinho só de instantâneos (os quatro misturam entre si).
+- `BilheteRestService::registrar`: item de modalidade `MINST`, `CINST`, `DINST` ou `GINST` vai
+  **sem** `sorteio_id`. Sem tela de sorteio. Colocação de 1 até a `qtd_premios` da modalidade.
+  Palpites: Milhar 4 dígitos (`0000` aceita desde 2026-12-05: o sorteio vai de 0000 a 9999),
+  Centena 3, Dezena 2, Grupo `01`–`25` com dois dígitos (`05`). Quantidade de palpites até
+  `qtd_max_palpites` (nula = sem limite). Não pode ter todos os palpites do jogo (100 dezenas, 25
+  grupos...). **`chave_idempotencia` é obrigatória** no bilhete instantâneo.
+- A resposta já traz o resultado: por item `instantanea: true`, `numeros_sorteados`
+  (`[{ posicao, numero, grupo, grupo_descricao }]`), `sorteado`, `sorteado_valor`,
+  `sorteado_colocacao`; no bilhete, `premio_total`. Os campos novos valem para todo bilhete
+  (`numeros_sorteados` vem `[]` enquanto o sorteio do JB não sai).
+- Mostrar "Aguarde o sorteio..." durante a chamada. Em erro de rede, reenviar com a mesma
+  `chave_idempotencia`: volta o mesmo bilhete e os mesmos números, sem sortear de novo.
+- Erros novos (422): `Jogo instantâneo é vendido em bilhete separado.` (no `validar`, em
+  `erro_geral`), `Jogo instantâneo não está liberado para venda.`, `Jogos instantâneos não estão
+  configurados.`, `Milhar inválida: X` / `Centena inválida: X` / `Dezena inválida: X` / `Grupo
+  inválido: X` (e "repetida/repetido"), `Esta modalidade aceita no máximo N palpite(s) por
+  aposta.`, `Colocação inválida: ...`, `Não foi possível fazer o sorteio desta aposta dentro do
+  limite da banca. Diminua o valor ou a quantidade de palpites.`, `A aposta não pode ter todos os
+  palpites possíveis do jogo.` e `Bilhete instantâneo precisa da chave_idempotencia.`
+  (`Jogo instantâneo não está liberado para venda.` também quando a extração instantânea está
+  inativa).
+- `cancelar` recusa bilhete instantâneo: `Bilhete instantâneo não pode ser cancelado: o sorteio
+  já foi feito.` Esconder o botão para esses bilhetes (`sorteios[].instantanea`).
+- Pule (como o app-base): cabeçalho "Pule - Sorteio" / "{bilhete} Instantâneo", bloco "Resultado
+  JI" com `posicao - numero grupo`, a frase "parabéns !" quando `premio_total > 0` ou "Não foi
+  desta vez! Tente a sorte novamente!", e "Prêmio: R$ {premio_total}".
+- Detalhes: `../zooloo/docs/references/api-contract.md` § `BilheteRestService::registrar`.

@@ -187,7 +187,7 @@ describe('PalpitesScreen', () => {
   });
 
   it('modalidade sem fluxo no app mostra aviso', () => {
-    setParams({ modalidadeId: '22', modalidadeNome: 'Milhar Instantânea', modalidadeSigla: 'MINST', digitos: '4' });
+    setParams({ modalidadeId: '22', modalidadeNome: 'Bilhetinho', modalidadeSigla: 'BIL', digitos: '4' });
 
     const { getByText } = render(<PalpitesScreen />);
 
@@ -294,5 +294,60 @@ describe('PalpitesScreen', () => {
     expect(getByTestId('aviso-palpite-cotado')).toHaveTextContent(
       'Palpite cotado (regra da banca): 8765: prêmio pago a 50% do normal; 8765: centena 765 pago a 40% do normal.',
     );
+  });
+
+  describe('jogo instantâneo', () => {
+    const paramsMilhar = {
+      modalidadeId: '22',
+      modalidadeNome: 'Milhar Instantânea',
+      modalidadeSigla: 'MINST',
+      digitos: '4',
+      filtroBanca: '5',
+      qtdPremios: '5',
+      maxPalpites: '2',
+    };
+
+    it('aceita os palpites da pule e repassa os params do instantâneo', () => {
+      setParams(paramsMilhar);
+      const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+      fireEvent.changeText(getByTestId('palpite-input'), '2545');
+      fireEvent.changeText(getByTestId('palpite-input'), '6545');
+      fireEvent.press(getByText('Próximo'));
+
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/aposta/premios',
+        params: expect.objectContaining({
+          modalidadeSigla: 'MINST',
+          filtroBanca: '5',
+          qtdPremios: '5',
+          maxPalpites: '2',
+          palpites: JSON.stringify(['2545', '6545']),
+        }),
+      });
+    });
+
+    it('não passa de qtd_max_palpites (digitar, surpresinha e avançar)', () => {
+      setParams(paramsMilhar);
+      const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+      fireEvent.changeText(getByTestId('palpite-input'), '2545');
+      fireEvent.changeText(getByTestId('palpite-input'), '6545');
+      fireEvent.changeText(getByTestId('palpite-input'), '1111');
+      expect(getByText('Esta modalidade aceita no máximo 2 palpites por aposta.')).toBeTruthy();
+      expect(queryByText('1111')).toBeNull();
+
+      fireEvent.press(getByTestId('botao-surpresinha'));
+      expect(getByText('Esta modalidade aceita no máximo 2 palpites por aposta.')).toBeTruthy();
+
+      // O palpite a mais segue digitado e trava o avanço até ser apagado.
+      fireEvent.press(getByText('Próximo'));
+      expect(router.push).not.toHaveBeenCalled();
+      fireEvent.changeText(getByTestId('palpite-input'), '');
+      fireEvent.press(getByText('Próximo'));
+      expect(router.push).toHaveBeenCalledWith(
+        expect.objectContaining({ params: expect.objectContaining({ palpites: JSON.stringify(['2545', '6545']) }) }),
+      );
+    });
   });
 });

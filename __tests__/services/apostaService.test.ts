@@ -317,6 +317,27 @@ describe('ApostaService', () => {
     });
   });
 
+  describe('listarModalidades — jogos instantâneos', () => {
+    it('mapeia qtd_premios e qtd_max_palpites (null = sem limite)', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { modalidade_id: 22, apresentacao: 'Milhar Instantânea', abreviacao: 'MINST', tamanho_max: 4, ativo: 'S', filtro_banca: 5, qtd_premios: 5, qtd_max_palpites: 10 },
+        { modalidade_id: 40, apresentacao: 'Grupo Instantâneo', abreviacao: 'GINST', tamanho_max: 2, ativo: 'S', filtro_banca: 5, qtd_premios: 3, qtd_max_palpites: null },
+        { modalidade_id: 2, apresentacao: 'Milhar', abreviacao: 'M', tamanho_max: 4, ativo: 'S' },
+      ]);
+
+      const [milhar, grupo, comum] = await ApostaService.listarModalidades(5);
+
+      expect(apiCall).toHaveBeenCalledWith(
+        expect.objectContaining({ class: 'ModalidadeRestService', method: 'listar', data: { filtro_banca: 5 } }),
+      );
+      expect(milhar).toMatchObject({ sigla: 'MINST', filtro_banca: 5, qtd_premios: 5, qtd_max_palpites: 10 });
+      expect(grupo.qtd_premios).toBe(3);
+      expect(grupo.qtd_max_palpites).toBeNull();
+      expect(comum.qtd_premios).toBeUndefined();
+      expect(comum.qtd_max_palpites).toBeUndefined();
+    });
+  });
+
   describe('listarExtracoes — envelope vazio', () => {
     it('envelope sem data devolve lista vazia', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce({});

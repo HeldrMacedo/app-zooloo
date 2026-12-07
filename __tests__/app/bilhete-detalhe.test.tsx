@@ -417,4 +417,40 @@ describe('BilheteDetalheScreen', () => {
       expect(BilheteService.cancelar).not.toHaveBeenCalled();
     });
   });
+
+  describe('bilhete instantâneo', () => {
+    const instantaneo = () =>
+      detalhe({
+        total_bilhete: 1,
+        premio_total: 0,
+        sorteios: [
+          {
+            jb_sorteio_id: 3, sorteio_id: 31, sorteio_numero: 31, data_sorteio: '2026-12-05',
+            extracao_descricao: 'Instantânea', modalidade_id: 22, modalidade_apresentacao: 'Milhar Instantânea',
+            modalidade_sigla: 'MINST', palpites: ['2545', '6545'], colocao_inicial: 1, colocao_final: 1,
+            valor_palpites: 0.5, total_sorteio: 1, sorteado: 'N', sorteado_valor: 0, instantanea: true,
+            numeros_sorteados: [
+              { posicao: 1, numero: '8219', grupo: 5, grupo_descricao: 'CACHORRO' },
+              { posicao: 2, numero: '4500', grupo: 25, grupo_descricao: 'VACA' },
+            ],
+          },
+        ],
+      });
+
+    it('não oferece cancelar, mas reimprime', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(instantaneo());
+      const { findByText, queryByText, getByText } = render(<BilheteDetalheScreen />);
+      await findByText('Bilhete 000012');
+      expect(queryByText('Cancelar bilhete')).toBeNull();
+      expect(getByText('Reimprimir')).toBeTruthy();
+    });
+
+    it('mostra os números sorteados de cada item', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(instantaneo());
+      const { findByText, getByText } = render(<BilheteDetalheScreen />);
+      expect(await findByText('Resultado JI:')).toBeTruthy();
+      expect(getByText('1 - 8219 05')).toBeTruthy();
+      expect(getByText('2 - 4500 25')).toBeTruthy();
+    });
+  });
 });

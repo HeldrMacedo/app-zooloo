@@ -6,11 +6,14 @@ import {
   DIVISOR,
   DIVISOR_APOSTAS,
   MARCA_SEGUNDA_VIA,
+  cabecalhoPule,
   ehCartelaDezenas,
   gerarLinhasComprovante,
   getSiglaModalidade,
   linhaColocacao,
   linhaSorteio,
+  linhasPremioJI,
+  linhasResultadoJI,
   quebrarDezenas,
 } from '@/utils/comprovante';
 import { conteudoQrPule, matrizQr } from '@/utils/qrCode';
@@ -130,9 +133,8 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
   const bilheteNo = String(data.bilhete_numero || data.jb_id || 0).padStart(6, '0');
   const terminal = data.terminal_id || 'POS-MOBILE';
 
-  const primeiroSorteio = data.sorteios && data.sorteios.length > 0 ? data.sorteios[0] : null;
-  const extracaoDesc = primeiroSorteio ? primeiroSorteio.extracao_descricao.toUpperCase() : 'JOGO DO BICHO';
-  const sorteioNo = primeiroSorteio?.sorteio_numero ? String(primeiroSorteio.sorteio_numero).padStart(6, '0') : '000001';
+  // Jogo instantâneo: frase e prêmio do bilhete (vazio nos demais).
+  const premioJI = linhasPremioJI(data);
 
   return (
     <View style={styles.root}>
@@ -156,7 +158,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           <Text style={[styles.mono, styles.line]}>Aut: {autorizacao}</Text>
           <Text style={[styles.mono, styles.line]}>Data: {dataHora.split(' ')[0] || dataHora}</Text>
           <Text style={[styles.mono, styles.line]}>Pule - Sorteio</Text>
-          <Text style={[styles.mono, styles.lineBold]}>{sorteioNo} {extracaoDesc}</Text>
+          <Text style={[styles.mono, styles.lineBold]}>{cabecalhoPule(data)}</Text>
           <Text style={[styles.mono, styles.line]}>Ponto: {ponto}</Text>
           <Text style={[styles.mono, styles.line]}>Data: {dataHora}</Text>
           <Text style={[styles.mono, styles.line]}>Terminal: {terminal}</Text>
@@ -193,6 +195,11 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
                   )}
                   <Text style={[styles.mono, styles.line]}>{coloc}</Text>
                   <Text style={[styles.mono, styles.valorText]}>R$ {s.total_sorteio.toFixed(2).replace('.', ',')}</Text>
+                  {linhasResultadoJI(s).map((linha, i) => (
+                    <Text key={linha} style={[styles.mono, i === 0 ? styles.lineBold : styles.line]}>
+                      {linha}
+                    </Text>
+                  ))}
                 </View>
               );
             })
@@ -217,6 +224,19 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
             {DIVISOR}
           </Text>
+
+          {premioJI.length > 0 && (
+            <View testID="premio-ji">
+              {premioJI.map((linha) => (
+                <Text key={linha} style={[styles.mono, styles.lineBold]}>
+                  {linha}
+                </Text>
+              ))}
+              <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
+                {DIVISOR}
+              </Text>
+            </View>
+          )}
 
           <Text style={[styles.mono, styles.disclaimer]}>
             ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ PREMIADA NO VALOR DE 300,00.

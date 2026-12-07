@@ -818,3 +818,111 @@ describe('PreviewScreen — cartela de dezenas', () => {
     expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 4,00');
   });
 });
+
+describe('PreviewScreen — jogo instantâneo', () => {
+  const MILHAR_INST = {
+    id_interno: 'i1',
+    filtro_banca: 5,
+    modalidade: { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, qtd_premios: 5 },
+    palpites: ['2545', '6545'],
+    colocacao_inicial: 1,
+    colocacao_final: 1,
+    valor_palpite: 0.5,
+    bitT_rateado: false,
+    total_item: 1,
+  };
+  const DEZENA_INST = {
+    ...MILHAR_INST,
+    id_interno: 'i2',
+    modalidade: { id: 39, nome: 'Dezena Instantânea', sigla: 'DINST', digitos: 2, qtd_premios: 5 },
+    palpites: ['85', '94'],
+    colocacao_final: 5,
+    total_item: 5,
+  };
+
+  beforeEach(() => {
+    mockCarrinho.itens = [MILHAR_INST, DEZENA_INST];
+    mockCarrinho.getTotalEstimado.mockReturnValue(6);
+  });
+
+  it('não busca datas nem extrações e mostra o sorteio na hora', async () => {
+    const { findByText, queryByTestId, getByTestId } = renderPreview();
+    expect(await findByText(/sorteio é feito na hora/)).toBeTruthy();
+    expect(svc.listarDatasSorteio).not.toHaveBeenCalled();
+    expect(svc.listarExtracoes).not.toHaveBeenCalled();
+    expect(queryByTestId('botao-data-sorteio')).toBeNull();
+    expect(getByTestId('total-bilhete')).toHaveTextContent('R$ 6,00');
+    expect(getByTestId('confirmar-aposta')).not.toBeDisabled();
+  });
+
+  it('envia um jogo por item, sem sorteio_id, e mostra a pule', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77 } });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText(/sorteio é feito na hora/);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    const payload = svc.iniciarVenda.mock.calls[0][0];
+    expect(payload.data.terminal_id).toBe(7);
+    expect(payload.data.jogos).toEqual([
+      { modalidade_id: 22, palpites: ['2545', '6545'], colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 0.5, rateado: false },
+      { modalidade_id: 39, palpites: ['85', '94'], colocacao_inicial: 1, colocacao_final: 5, valor_palpite: 0.5, rateado: false },
+    ]);
+    expect(svc.validarBilhete).toHaveBeenCalledWith(payload);
+    expect(svc.iniciarVenda.mock.calls[0][1]).toEqual([MILHAR_INST, DEZENA_INST]);
+    expect(await findByText('PULE 77')).toBeTruthy();
+    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+  });
+
+  it('durante o envio mostra "Aguarde o sorteio..."', async () => {
+    let concluir: (v: unknown) => void = () => {};
+    svc.iniciarVenda.mockReturnValue(new Promise((r) => (concluir = r)));
+    const { findByText, getByTestId } = renderPreview();
+    await findByText(/sorteio é feito na hora/);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(await findByText('Aguarde o sorteio...')).toBeTruthy();
+
+    await act(async () => {
+      concluir({ status: 'confirmada', bilhete: { jb_id: 78 } });
+    });
+    expect(await findByText('PULE 78')).toBeTruthy();
+  });
+
+  it('erro da pré-validação aparece no item', async () => {
+    svc.validarBilhete.mockResolvedValue({
+      valido: false,
+      total_bilhete: 1,
+      erro_geral: null,
+      erros: [{ indice: 1, sorteio_id: 0, modalidade_id: 39, mensagem: 'Dezena repetida: 85' }],
+    });
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText(/sorteio é feito na hora/);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(queryByTestId('erro-item-i1')).toBeNull();
+    expect(getByTestId('erro-item-i2')).toHaveTextContent('Dezena repetida: 85');
+  });
+
+  it('recusa do backend aparece na tela e não recarrega sorteios', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Jogo instantâneo é vendido em bilhete separado.' });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText(/sorteio é feito na hora/);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Jogo instantâneo é vendido em bilhete separado.');
+    expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([MILHAR_INST, DEZENA_INST]);
+    expect(svc.listarDatasSorteio).not.toHaveBeenCalled();
+  });
+});

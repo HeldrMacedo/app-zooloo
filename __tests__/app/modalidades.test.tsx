@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import ModalidadesScreen from '../../app/aposta/modalidades';
 import { ApostaService } from '@/services/apostaService';
 import { RelatorioService } from '@/services/relatorioService';
@@ -56,7 +56,7 @@ const mockModalidades = [
     filtro_banca: 1,
   },
   { id: 9, nome: 'Milhar Invertida', sigla: 'MI', digitos: 10, ativa: true, filtro_banca: 1 },
-  { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, ativa: true, filtro_banca: 1 },
+  { id: 22, nome: 'Bilhetinho', sigla: 'BIL', digitos: 4, ativa: true, filtro_banca: 1 },
 ];
 
 describe('ModalidadesScreen', () => {
@@ -189,7 +189,7 @@ describe('ModalidadesScreen', () => {
     });
   });
 
-  it('nao navega para modalidade ativa sem fluxo no app (milhar instantanea)', async () => {
+  it('nao navega para modalidade ativa sem fluxo no app (bilhetinho)', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
 
     const { getByTestId } = renderScreen();
@@ -260,5 +260,48 @@ describe('ModalidadesScreen', () => {
 
     fireEvent.press(getByTestId('cart-button'));
     expect(router.push).toHaveBeenCalledWith('/aposta/preview');
+  });
+
+  describe('jogo instantâneo (filtroBanca 5)', () => {
+    const instantaneas = [
+      { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, ativa: true, filtro_banca: 5, qtd_colocacao_premio: 1, qtd_premios: 5, qtd_max_palpites: 10 },
+      { id: 40, nome: 'Grupo Instantâneo', sigla: 'GINST', digitos: 2, ativa: true, filtro_banca: 5, qtd_colocacao_premio: 1, qtd_premios: 3, qtd_max_palpites: null },
+    ];
+
+    beforeEach(() => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ filtroBanca: '5' });
+    });
+    afterEach(() => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({});
+    });
+
+    it('lista as modalidades do filtro 5 com o título do jogo', async () => {
+      (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(instantaneas);
+      const setOptions = jest.fn();
+      (useNavigation as jest.Mock).mockReturnValue({ setOptions });
+
+      const { findByTestId } = renderScreen();
+      await findByTestId('modalidade-card-22');
+
+      expect(ApostaService.listarModalidades).toHaveBeenCalledWith(5);
+      expect(setOptions).toHaveBeenCalledWith(expect.objectContaining({ title: 'Mod. Instantânea' }));
+    });
+
+    it('repassa filtroBanca, qtdPremios e maxPalpites para os palpites', async () => {
+      (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(instantaneas);
+
+      const { findByTestId, getByTestId } = renderScreen();
+      fireEvent.press(await findByTestId('modalidade-card-22'));
+
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/aposta/palpites',
+        params: expect.objectContaining({ modalidadeSigla: 'MINST', filtroBanca: '5', qtdPremios: '5', maxPalpites: '10' }),
+      });
+
+      fireEvent.press(getByTestId('modalidade-card-40'));
+      const params = (router.push as jest.Mock).mock.calls[1][0].params;
+      expect(params).toMatchObject({ filtroBanca: '5', qtdPremios: '3' });
+      expect(params).not.toHaveProperty('maxPalpites');
+    });
   });
 });

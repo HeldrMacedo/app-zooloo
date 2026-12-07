@@ -27,6 +27,17 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 - [ ] `README.md` antigo citava um ADR `001-por-que-expo-router` que estava vazio — escrever
       o ADR de verdade se a decisão ainda importa.
 
+## Jogos instantâneos
+
+- [ ] Pule instantâneo imprime o rodapé fixo "ATENÇÃO... MILHAR BRINDE", mas o app-base nunca
+      dava brinde no JI. Decidir com a banca se o rodapé sai nesse bilhete.
+- [ ] Item instantâneo que volte sem `numeros_sorteados` (só com backend quebrado) ainda mostra
+      "Não foi desta vez!". O app-base mostrava "Falha ao receber jogo.".
+- [ ] Carrinho vazio aberto pelo fluxo instantâneo mostra a seção de data/extração do JB (o
+      jogo do Preview sai dos itens do carrinho).
+- [ ] `npm run test:coverage` falha com "Coverage data for ./app/aposta/dezenas.tsx was not
+      found" (também `utils/cartelaDezenas.ts`), de antes desta branch.
+
 ## Cobertura e verificação de app rodando
 
 - [ ] Gate de cobertura ainda não inclui `app/aposta/modalidades.tsx`, `utils/apostaHelpers.ts`,

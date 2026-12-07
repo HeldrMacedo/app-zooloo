@@ -43,6 +43,11 @@ export default function PremiosScreen() {
   const modalidadeSigla = stringParam(params.modalidadeSigla, 'M');
   const digitos = numberParam(params.digitos, 4);
   const qtdColocacao = numberParam(params.qtdColocacao, 1);
+  const filtroBanca = numberParam(params.filtroBanca, 1);
+  // Instantâneo: o backend sorteia `qtd_premios` milhares; a colocação vai de 1 até ela.
+  const qtdPremios = numberParam(params.qtdPremios, 0);
+  const numerosPremio = qtdPremios > 0 ? NUMEROS_PREMIO.filter((n) => n <= qtdPremios) : NUMEROS_PREMIO;
+  const ultimoPremio = numerosPremio[numerosPremio.length - 1];
   // jsonArrayParam nunca lanca: param malformado vira [] e cai no estado de erro.
   const palpites = jsonArrayParam(params.palpites);
 
@@ -149,13 +154,15 @@ export default function PremiosScreen() {
       // Todos os intervalos ou nenhum: o carrinho checa o limite de 150 no lote inteiro.
       adicionarItens(
         intervalos.map((intervalo) => ({
-          filtro_banca: 1,
+          filtro_banca: filtroBanca,
           modalidade: {
             id: modalidadeId,
             nome: modalidadeNome,
             sigla: modalidadeSigla,
             digitos,
             qtd_colocacao_premio: qtdColocacao,
+            filtro_banca: filtroBanca,
+            ...(qtdPremios > 0 ? { qtd_premios: qtdPremios } : {}),
           },
           palpites,
           colocacao_inicial: intervalo.minPremio,
@@ -219,13 +226,14 @@ export default function PremiosScreen() {
               </Text>
             ) : (
               <>
-                <Text style={styles.sectionTitle}>Selecione os Prêmios (1º ao 10º): </Text>
+                <Text style={styles.sectionTitle}>Selecione os Prêmios (1º ao {ultimoPremio}º): </Text>
                 <View style={styles.premiosGrid}>
-                  {NUMEROS_PREMIO.map((num) => {
+                  {numerosPremio.map((num) => {
                     const selecionado = premiosSelecionados.includes(num);
                     return (
                       <TouchableOpacity
                         key={num}
+                        testID={`premio-${num}`}
                         onPress={() => handlePressPremio(num)}
                         style={[
                           styles.premioCircle,

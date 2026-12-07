@@ -37,6 +37,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-05-jogos-instantaneos](completed/2026-12-05-jogos-instantaneos.md) — Mod. Instantânea (Milhar, Centena, Dezena e Grupo) com resultado no pule (validar em aparelho)
 - [2026-11-26-pagamento-premio](completed/2026-11-26-pagamento-premio.md) — consulta e pagamento de bilhete premiado (comprovante impresso)
 - [2026-11-26-recursos-venda](completed/2026-11-26-recursos-venda.md) — repetir aposta, surpresinha e pré-validação do carrinho; prêmio/valor fixo descartado
 - [2026-11-26-resultados](completed/2026-11-26-resultados.md) — resultados do JB por dia, impressão e imagem (validar em aparelho)

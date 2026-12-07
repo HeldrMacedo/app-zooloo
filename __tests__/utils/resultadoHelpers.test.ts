@@ -1,6 +1,6 @@
 import type { ResultadosResponse } from '@/types/resultado';
 import { COLUNAS_CUPOM, DIVISOR } from '@/utils/comprovante';
-import { gerarLinhasResultados, linhaExtracao, linhaPremio, somarDias } from '@/utils/resultadoHelpers';
+import { gerarLinhasResultados, linhaExtracao, linhaPremio, rotuloExtracao, somarDias } from '@/utils/resultadoHelpers';
 
 const resposta = (over: Partial<ResultadosResponse> = {}): ResultadosResponse => ({
   data: '2026-12-03',
@@ -71,5 +71,23 @@ describe('linhas do cupom', () => {
       'Nenhum resultado lançado.',
       DIVISOR,
     ]);
+  });
+});
+
+describe('sorteio instantâneo nos resultados', () => {
+  const base = resposta().resultados[0];
+
+  it('rotuloExtracao marca o sorteio instantâneo', () => {
+    expect(rotuloExtracao(base)).toBe('PB10:40');
+    expect(rotuloExtracao({ ...base, instantanea: false })).toBe('PB10:40');
+    expect(rotuloExtracao({ ...base, extracao_descricao: 'Rapidinha', instantanea: true })).toBe('RAPIDINHA - INSTANTÂNEA');
+    // Descrição que já diz "instantânea" não repete a marca.
+    expect(rotuloExtracao({ ...base, extracao_descricao: 'Instantânea', instantanea: true })).toBe('INSTANTÂNEA');
+  });
+
+  it('cupom leva a marca na linha da extração', () => {
+    const r = { ...base, sorteio_numero: 31, extracao_descricao: 'Rapidinha', instantanea: true };
+    expect(linhaExtracao(r)).toBe('000031 RAPIDINHA - INSTANTÂNEA');
+    expect(gerarLinhasResultados(resposta({ resultados: [r] }))).toContain('000031 RAPIDINHA - INSTANTÂNEA');
   });
 });

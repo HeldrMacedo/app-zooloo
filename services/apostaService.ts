@@ -37,7 +37,8 @@ export const AVISO_VENDA_PENDENTE =
 export class ApostaService {
   /**
    * Lista as modalidades cadastradas no backend.
-   * Filtra por filtro_banca (1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha).
+   * Filtra por filtro_banca (1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha,
+   * 5 = jogos instantâneos).
    * Consulta a API `ModalidadeRestService::listar`.
    */
   static async listarModalidades(filtroBanca: number = 1): Promise<Modalidade[]> {
@@ -104,6 +105,10 @@ export class ApostaService {
           : {}),
         ...(item.multiplicador_colocacao_01 !== undefined
           ? { multiplicador_colocacao_01: Number(item.multiplicador_colocacao_01) }
+          : {}),
+        ...(item.qtd_premios !== undefined ? { qtd_premios: Number(item.qtd_premios) } : {}),
+        ...(item.qtd_max_palpites !== undefined
+          ? { qtd_max_palpites: item.qtd_max_palpites === null ? null : Number(item.qtd_max_palpites) }
           : {}),
       };
     });

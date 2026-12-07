@@ -1,4 +1,12 @@
-import { COLUNAS_CUPOM, gerarLinhasComprovante, linhaSorteio, quebrarDezenas } from '@/utils/comprovante';
+import {
+  COLUNAS_CUPOM,
+  cabecalhoPule,
+  gerarLinhasComprovante,
+  linhaSorteio,
+  linhasPremioJI,
+  linhasResultadoJI,
+  quebrarDezenas,
+} from '@/utils/comprovante';
 
 const DIVISOR = '-'.repeat(47);
 const DIVISOR_APOSTAS = '-'.repeat(21) + 'APOSTAS' + '-'.repeat(19);
@@ -236,5 +244,102 @@ describe('cartela de dezenas no pule', () => {
     expect(linhas).toContain('QUI 45 dezenas');
     expect(linhas).not.toContain('QUI 1 ao 3');
     expect(linhas).toContain('01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16');
+  });
+});
+
+describe('jogo instantâneo no pule', () => {
+  const numeros = [
+    { posicao: 1, numero: '8219', grupo: 5, grupo_descricao: 'CACHORRO' },
+    { posicao: 2, numero: '4500', grupo: 25, grupo_descricao: 'VACA' },
+    { posicao: 3, numero: '0937', grupo: 10, grupo_descricao: 'COELHO' },
+  ];
+  const inst = (over: Record<string, unknown> = {}) =>
+    sorteio({
+      sorteio_numero: 31,
+      data_sorteio: '2026-12-05',
+      extracao_descricao: 'Instantânea',
+      modalidade_apresentacao: 'Milhar Instantânea',
+      modalidade_sigla: 'MINST',
+      palpites: ['2545', '6545'],
+      colocao_inicial: 1,
+      colocao_final: 1,
+      total_sorteio: 1,
+      instantanea: true,
+      numeros_sorteados: numeros,
+      ...over,
+    });
+
+  it('linhasResultadoJI: "posicao - numero grupo" só no item instantâneo', () => {
+    expect(linhasResultadoJI(inst() as any)).toEqual(['Resultado JI:', '1 - 8219 05', '2 - 4500 25', '3 - 0937 10']);
+    expect(linhasResultadoJI(sorteio() as any)).toEqual([]);
+    expect(linhasResultadoJI(inst({ numeros_sorteados: [] }) as any)).toEqual([]);
+  });
+
+  it('linhasPremioJI: frase conforme o prêmio do backend', () => {
+    expect(linhasPremioJI({ ...bilhete([inst()]), premio_total: 0 })).toEqual([
+      'Não foi desta vez! Tente a sorte novamente!',
+      'Prêmio: R$ 0,00',
+    ]);
+    expect(linhasPremioJI({ ...bilhete([inst()]), premio_total: 4000 })).toEqual(['parabéns !', 'Prêmio: R$ 4000,00']);
+    expect(linhasPremioJI(bilhete([sorteio()]))).toEqual([]);
+  });
+
+  it('cabeçalho com o número do bilhete e "Instantâneo"', () => {
+    expect(cabecalhoPule(bilhete([inst()]))).toBe('000012 Instantâneo');
+    expect(cabecalhoPule(bilhete([sorteio()]))).toBe('000002 CM 17:00');
+    expect(cabecalhoPule(bilhete(undefined))).toBe('000001 JOGO DO BICHO');
+  });
+
+  it('pule impresso: resultado abaixo de cada item e prêmio depois do total', () => {
+    const dezena = inst({
+      jb_sorteio_id: 2,
+      sorteio_numero: 32,
+      modalidade_apresentacao: 'Dezena Instantânea',
+      modalidade_sigla: 'DINST',
+      palpites: ['85', '94'],
+      colocao_final: 5,
+      total_sorteio: 5,
+      numeros_sorteados: [{ posicao: 1, numero: '1185', grupo: 22, grupo_descricao: 'TIGRE' }],
+    });
+    const linhas = gerarLinhasComprovante({ ...bilhete([inst(), dezena]), total_bilhete: 6, premio_total: 0 });
+
+    expect(linhas.slice(0, 10)).toEqual([
+      'ZOOLOO - COMPROVANTE',
+      'Aut: AB12CD34',
+      'Data: 2026-11-15',
+      'Pule - Sorteio',
+      '000012 Instantâneo',
+      'Ponto: CENTRO',
+      'Data: 2026-11-15 10:30:00',
+      'Terminal: 7',
+      'Operador: JOÃO',
+      DIVISOR_APOSTAS,
+    ]);
+    const milhar = linhas.indexOf('MINST 1');
+    expect(linhas.slice(milhar, milhar + 6)).toEqual([
+      'MINST 1',
+      'R$ 1,00',
+      'Resultado JI:',
+      '1 - 8219 05',
+      '2 - 4500 25',
+      '3 - 0937 10',
+    ]);
+    const dez = linhas.indexOf('DINST 1 ao 5');
+    expect(linhas.slice(dez, dez + 4)).toEqual(['DINST 1 ao 5', 'R$ 5,00', 'Resultado JI:', '1 - 1185 22']);
+    const total = linhas.indexOf('Total:');
+    expect(linhas.slice(total, total + 6)).toEqual([
+      'Total:',
+      'R$ 6,00',
+      DIVISOR,
+      'Não foi desta vez! Tente a sorte novamente!',
+      'Prêmio: R$ 0,00',
+      DIVISOR,
+    ]);
+  });
+
+  it('bilhete comum não muda', () => {
+    const linhas = gerarLinhasComprovante(bilhete([sorteio()]));
+    expect(linhas).not.toContain('Resultado JI:');
+    expect(linhas.some((l) => l.startsWith('Prêmio:'))).toBe(false);
   });
 });
