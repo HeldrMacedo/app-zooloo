@@ -99,11 +99,12 @@ export const montarRoteiro = (bilhete: BilheteRegistroResponse): RoteiroRevelaca
   return { itens, premioTotal, ganhou: premioTotal > 0 };
 };
 
-/** Revela só a venda instantânea com números, nos modos C e A. */
-export const deveRevelar = (
-  bilhete: BilheteRegistroResponse,
-  modo: ModoResultadoInstantaneo,
-): modo is ModoRevelacao =>
+/**
+ * Revela só a venda instantânea com números, nos modos C e A. Não é um type predicate: o
+ * resultado também depende do `bilhete`, então "falso" não garante que `modo` não seja
+ * `ModoRevelacao` — narrow `modo` à parte no call site (`modo === 'C' || modo === 'A'`).
+ */
+export const deveRevelar = (bilhete: BilheteRegistroResponse, modo: ModoResultadoInstantaneo): boolean =>
   (modo === 'C' || modo === 'A') && bilheteInstantaneo(bilhete) && montarRoteiro(bilhete).itens.length > 0;
 
 export type FaseCarta = 'suspense' | 'verso' | 'girando' | 'bicho' | 'rolando' | 'aberta';
@@ -127,6 +128,18 @@ const FASES_PRIMEIRO: { fase: FaseCarta; ms: number }[] = [
 ];
 
 export const fasesDaCarta = (posicao: number) => (posicao === 1 ? FASES_PRIMEIRO : FASES_COMUM);
+
+/**
+ * Duração da rolagem de um dígito: cabe dentro da fase 'rolando' mesmo somando o atraso do
+ * stagger entre dígitos, pra não travar ("snap") quando o `withTiming` ainda está em curso e o
+ * timer já avançou de fase. Teto de 450ms (visual do plano); piso de 150ms pra nunca ficar
+ * instantâneo demais.
+ */
+export const duracaoRolagem = (posicao: number, atraso: number): number => {
+  const rolando = fasesDaCarta(posicao).find((f) => f.fase === 'rolando')?.ms ?? 450;
+  const margem = 40;
+  return Math.max(150, Math.min(450, rolando - atraso - margem));
+};
 
 export const voltasDaCarta = (posicao: number): number => (posicao === 1 ? 3 : 2);
 
@@ -168,8 +181,9 @@ export const avancarFase = (p: PassoRevelacao, roteiro: RoteiroRevelacao): Passo
 /** Toque na tela: a carta atual vai direto para aberta. */
 export const acelerar = (p: PassoRevelacao, roteiro: RoteiroRevelacao): PassoRevelacao => {
   const carta = cartaDoPasso(p, roteiro);
-  if (p.tela !== 'cartas' || !carta) return p;
-  return { ...p, fase: fasesDaCarta(carta.posicao).length - 1 };
+  const ultimaFase = carta ? fasesDaCarta(carta.posicao).length - 1 : 0;
+  if (p.tela !== 'cartas' || !carta || p.fase === ultimaFase) return p;
+  return { ...p, fase: ultimaFase };
 };
 
 /** Botão do resumo: próximo item ou fechamento. */

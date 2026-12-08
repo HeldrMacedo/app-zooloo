@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native';
 import React from 'react';
+import { colors } from '@/assets/styles/colors';
 import CartaResultado from '@/components/revelacao/CartaResultado';
 
 jest.mock('@/services/PrinterService', () => ({
@@ -39,4 +40,23 @@ it('número fora do formato aparece como veio, mesmo rolando', () => {
     <CartaResultado carta={{ ...carta, numero: '12a', numeroValido: false }} destaque="milhar" fase="rolando" animada leve={false} />,
   );
   expect(getByTestId('carta-numero-1')).toHaveTextContent('12a');
+});
+
+it('a parte não apostada fica num cinza apagado; a marcada, na cor cheia (sem opacity aninhado)', () => {
+  const { getByTestId, getByText } = render(
+    <CartaResultado carta={carta} destaque="centena" fase="aberta" animada={false} leve={false} />,
+  );
+  expect(getByTestId('carta-numero-1')).toHaveStyle({ color: colors.gray[500] });
+  expect(getByTestId('carta-numero-1')).not.toHaveStyle({ opacity: expect.anything() });
+  expect(getByText('545')).toHaveStyle({ color: colors.revelacao.textoCarta });
+  expect(getByText('545')).not.toHaveStyle({ opacity: expect.anything() });
+});
+
+it('carta pequena usa fontes menores pra não cortar bicho, placa e grupo', () => {
+  const { getByTestId, getByText } = render(
+    <CartaResultado carta={carta} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
+  );
+  expect(getByTestId('carta-bicho-texto-1')).toHaveStyle({ fontSize: 20 });
+  expect(getByText('1º')).toHaveStyle({ fontSize: 10 });
+  expect(getByText('12 · Elefante')).toHaveStyle({ fontSize: 9 });
 });

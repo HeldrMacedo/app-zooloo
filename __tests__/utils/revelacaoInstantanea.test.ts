@@ -5,6 +5,7 @@ import {
   colocacoesPremiadas,
   destaquePorSigla,
   deveRevelar,
+  duracaoRolagem,
   faseAtual,
   fasesDaCarta,
   inicioRevelacao,
@@ -148,6 +149,20 @@ describe('fases da carta', () => {
   });
 });
 
+describe('duracaoRolagem', () => {
+  it('cabe dentro da fase rolando mesmo com o atraso do último dígito (sem travar)', () => {
+    // Comum: rolando=700ms, stagger 120ms, 4º dígito (i=3) atrasa 360ms.
+    expect(duracaoRolagem(3, 0)).toBe(450);
+    expect(duracaoRolagem(3, 360)).toBe(300);
+    // 1º prêmio: rolando=1250ms, stagger 250ms, 4º dígito atrasa 750ms — cabe nos 450ms do plano.
+    expect(duracaoRolagem(1, 750)).toBe(450);
+  });
+
+  it('nunca fica abaixo do piso, mesmo com atraso maior que a fase', () => {
+    expect(duracaoRolagem(3, 700)).toBe(150);
+  });
+});
+
 describe('navegação', () => {
   const dois = montarRoteiro(bilhete([item({ numeros_sorteados: numeros(2) }), item({ numeros_sorteados: numeros(1) })]));
 
@@ -175,6 +190,11 @@ describe('navegação', () => {
     expect(faseAtual(p, dois)).toBe('aberta');
     const resumo = { tela: 'resumo' as const, item: 0, carta: 0, fase: 0 };
     expect(acelerar(resumo, dois)).toBe(resumo);
+  });
+
+  it('acelerar numa carta já aberta devolve o mesmo passo (toque repetido não reinicia o timer)', () => {
+    const p = acelerar(inicioRevelacao('A'), dois);
+    expect(acelerar(p, dois)).toBe(p);
   });
 
   it('próximo item: cartas no A, resumo no C, fechamento no fim', () => {

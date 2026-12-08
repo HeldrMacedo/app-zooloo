@@ -2,6 +2,7 @@ import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
 import { IMAGEM_BICHO, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
 import {
+  duracaoRolagem,
   fasesDaCarta,
   partesDoNumero,
   voltasDaCarta,
@@ -85,7 +86,7 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
         style={[styles.face, styles.frente, aberta && carta.premiada && styles.premiada, frenteStyle]}
       >
         <View style={styles.placa}>
-          <Text style={styles.placaTexto}>{carta.posicao}º</Text>
+          <Text style={[styles.placaTexto, pequena && styles.placaTextoPequena]}>{carta.posicao}º</Text>
         </View>
 
         {chegou(fase, 'bicho') && (
@@ -93,7 +94,10 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
             {imagem ? (
               <Image source={imagem} style={styles.imagem} resizeMode="contain" />
             ) : (
-              <Text testID={`carta-bicho-texto-${carta.posicao}`} style={styles.bichoTexto}>
+              <Text
+                testID={`carta-bicho-texto-${carta.posicao}`}
+                style={[styles.bichoTexto, pequena && styles.bichoTextoPequeno]}
+              >
                 {carta.grupo ?? '—'}
               </Text>
             )}
@@ -104,7 +108,12 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
           (rolar ? (
             <View style={styles.digitos}>
               {carta.numero.split('').map((d, i) => (
-                <DigitoRolante key={i} digito={Number(d)} atraso={i * (carta.posicao === 1 ? 250 : 120)} />
+                <DigitoRolante
+                  key={i}
+                  digito={Number(d)}
+                  atraso={i * (carta.posicao === 1 ? 250 : 120)}
+                  posicao={carta.posicao}
+                />
               ))}
             </View>
           ) : (
@@ -115,7 +124,7 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
           ))}
 
         {chegou(fase, 'bicho') && (
-          <Text style={styles.grupo} numberOfLines={1}>
+          <Text style={[styles.grupo, pequena && styles.grupoPequeno]} numberOfLines={1}>
             {carta.grupo !== null ? `${carta.grupo} · ${carta.grupoDescricao ?? ''}` : (carta.grupoDescricao ?? '')}
           </Text>
         )}
@@ -131,11 +140,15 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
 }
 
 /** Coluna 0–9 repetida três vezes que rola até o dígito sorteado. */
-function DigitoRolante({ digito, atraso }: { digito: number; atraso: number }) {
+function DigitoRolante({ digito, atraso, posicao }: { digito: number; atraso: number; posicao: number }) {
   const y = useSharedValue(0);
+  const duracao = duracaoRolagem(posicao, atraso);
   useEffect(() => {
-    y.value = withDelay(atraso, withTiming(-(20 + digito) * ALTURA_DIGITO, { duration: 450, easing: Easing.out(Easing.back(1.2)) }));
-  }, [digito, atraso, y]);
+    y.value = withDelay(
+      atraso,
+      withTiming(-(20 + digito) * ALTURA_DIGITO, { duration: duracao, easing: Easing.out(Easing.back(1.2)) }),
+    );
+  }, [digito, atraso, duracao, y]);
   const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <View style={styles.janelaDigito}>
@@ -176,8 +189,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   placaTexto: { color: colors.revelacao.ciano, fontFamily: fontFamily.bold, fontSize: 16 },
+  placaTextoPequena: { fontSize: 10 },
   bicho: { height: '45%', width: '100%', alignItems: 'center', justifyContent: 'center' },
   bichoTexto: { fontSize: 56, color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
+  bichoTextoPequeno: { fontSize: 20 },
   digitos: { flexDirection: 'row' },
   janelaDigito: { height: ALTURA_DIGITO, overflow: 'hidden' },
   digito: {
@@ -187,10 +202,14 @@ const styles = StyleSheet.create({
     color: colors.revelacao.textoCarta,
     fontFamily: fontFamily.bold,
   },
-  numero: { fontSize: 36, color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold, opacity: 0.55 },
+  // Sem opacity: Text aninhado dentro de outro com opacity<1 não "reacende" no RN (a opacidade
+  // do pai se acumula). A parte não apostada fica num cinza mais apagado; a marcada, no tom
+  // cheio da carta.
+  numero: { fontSize: 36, color: colors.gray[500], fontFamily: fontFamily.bold },
   numeroPequeno: { fontSize: 14 },
-  marcado: { opacity: 1, color: colors.revelacao.textoCarta },
+  marcado: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
   grupo: { marginTop: 4, color: colors.revelacao.textoCarta, fontFamily: fontFamily.medium, fontSize: 14 },
+  grupoPequeno: { fontSize: 9 },
   selo: {
     position: 'absolute',
     bottom: 8,

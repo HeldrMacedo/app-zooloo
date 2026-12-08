@@ -295,7 +295,11 @@ export default function PreviewScreen() {
     try {
       const modo = ApostaService.modoResultadoInstantaneo();
       const b = bilhete as BilheteRegistroResponse;
-      setRevelacao(deveRevelar(b, modo) ? { roteiro: montarRoteiro(b), modo } : null);
+      setRevelacao(
+        deveRevelar(b, modo) && (modo === 'C' || modo === 'A')
+          ? { roteiro: montarRoteiro(b), modo }
+          : null,
+      );
     } catch {
       setRevelacao(null);
     }

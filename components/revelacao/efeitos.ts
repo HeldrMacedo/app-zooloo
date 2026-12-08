@@ -49,7 +49,8 @@ export function useSonsRevelacao(): (som: Som) => void {
     try {
       const player = players.current[som] ?? createAudioPlayer(arquivo);
       players.current[som] = player;
-      player.seekTo(0);
+      // seekTo devolve Promise (pode rejeitar fora do try/catch síncrono); nunca deve travar o som.
+      player.seekTo(0).catch(() => {});
       player.play();
     } catch {
       // sem som: segue a animação
