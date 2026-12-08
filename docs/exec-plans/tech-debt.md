@@ -70,6 +70,12 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
   [2026-12-08-revelacao-cartas-instantaneo](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md) § Arte).
   Entram só acrescentando arquivos e `require` em `components/revelacao/efeitos.ts`.
 - **Cobertura do `catch` do player de som**: só exercitada quando houver som em `SONS`.
+- **Beats de animação do spec ainda não implementados** (revisão final de 2026-12-08, Task 11
+  do plano): verso entrando pro centro em 300ms, bicho aparecendo em 300ms, escurecimento de
+  suspense, último dígito "com suspense", carta encolhendo pra faixa em 400ms, premiadas
+  pulsando na grade, brilho estático como fallback quando falta Lottie/POS, moldura dourada
+  sempre no 1º prêmio; sons são criados sob demanda em vez de pré-carregados na abertura. Ver
+  Task 11 em [2026-12-08-revelacao-cartas-instantaneo](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md).
 
 ## Cobertura e verificação de app rodando
 

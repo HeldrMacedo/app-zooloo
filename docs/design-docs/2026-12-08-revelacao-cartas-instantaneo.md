@@ -1,7 +1,7 @@
 # Revelação em cartas do resultado instantâneo
 
 **Data:** 2026-12-08
-**Status:** proposto (aguardando revisão)
+**Status:** aprovado em 2026-12-08; implementado (falta Task 11: assets e smoke em aparelho)
 **Depende de:** [jogos instantâneos](../exec-plans/completed/2026-12-05-jogos-instantaneos.md)
 (venda e pule já prontos)
 
