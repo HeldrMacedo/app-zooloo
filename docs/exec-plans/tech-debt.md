@@ -2,6 +2,34 @@
 
 Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no mesmo PR.
 
+## Decisões pendentes do negócio (auditoria app-base, 2026-12-07)
+
+Itens da [auditoria de paridade com o app-base](../references/auditoria-paridade-app-base-2026-12-07.md)
+que o legado tinha e que só viram plano depois que a banca decidir. O que não depende de decisão
+já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
+
+- [ ] **Imposto no prêmio:** limite de isenção, dados do apostador (nome, CPF validado, telefone,
+      chave PIX). Hoje está fora por decisão (`design-docs/pagamento-premio.md`); validar com o
+      jurídico.
+- [ ] **Valor mínimo** por prêmio e por pule (`numValorMinimoAposta` no legado). Hoje só `> 0`.
+- [ ] **Teto de "valor elevado"** com senha do operador acima de um valor. Hoje só `limite_venda`.
+- [ ] **Modo de rateio por modalidade** (padrão "P/ Cada" ou "P/ Todos"; "só P/ Todos").
+      Hoje o switch é livre.
+- [ ] **Várias extrações e rateio entre elas** dependiam de `bitRateiaExtracao`; hoje estão sempre
+      liberados, e o rateio é dividido no app (`utils/apostaHelpers.ts:280`).
+- [ ] **Dias da semana por modalidade** (`TipoJogoDiaSemana`).
+- [ ] **Janela de horário de venda do instantâneo** ("Limite horario venda excedido").
+- [ ] **Milhar brinde automático** (sugestão, mínimo, `ValidaBrinde`); o texto do rodapé sai do
+      backend no plano `2026-12-07-pule-parametrizado-colunas`.
+- [ ] **Cancelamento por solicitação** com aprovação e consulta de status, e lista fixa de
+      motivos; senha gerencial em telas sensíveis.
+- [ ] **Coleta:** lançamento por boletim e confirmação de cancelamento de pule pelo coletor.
+- [ ] **GPS** do coletor e localização do ponto: ADR no plano `2026-11-26-observabilidade-atualizacao`.
+- [ ] **Login numérico** (usuário de 8 dígitos e senha de 4) e lembrar o último usuário.
+- [ ] **Diálogo "Valor total: X. Deseja enviar?"** antes de registrar a venda.
+- [ ] **"Possível retorno" da cartela** calculado no app (`utils/cartelaDezenas.ts:70-71`): pedir
+      ao backend se a banca quiser manter o número na tela.
+
 ## Verificação mecânica (transformar regra escrita em checagem)
 
 - [ ] Regra ESLint `no-restricted-syntax` contra literais hex em `app/` e `components/`.
