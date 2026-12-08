@@ -62,7 +62,8 @@
       "./plugins/withZoolooAndroidTheme",
       "./plugins/withCloudPosMavenRepo",
       "./plugins/withReleaseSigning",
-      "./plugins/withCleartextTraffic"
+      "./plugins/withCleartextTraffic",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
