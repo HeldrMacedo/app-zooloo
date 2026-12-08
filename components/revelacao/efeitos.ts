@@ -2,8 +2,12 @@ import { PrinterService } from '@/services/PrinterService';
 import type { Som } from '@/utils/revelacaoInstantanea';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
+import type { LottieViewProps } from 'lottie-react-native';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ImageSourcePropType } from 'react-native';
+
+/** Tipo real aceito pela prop `source` do `LottieView` (brief dizia `object`; ver Log de progresso). */
+type FonteLottie = LottieViewProps['source'];
 
 /**
  * Assets da revelação. Todos opcionais: sem o arquivo, a carta cai no texto, o fundo na cor e o
@@ -13,8 +17,8 @@ import type { ImageSourcePropType } from 'react-native';
 export const IMAGEM_BICHO: Partial<Record<number, ImageSourcePropType>> = {};
 export const IMAGEM_VERSO: ImageSourcePropType | null = null;
 export const IMAGEM_FUNDO: ImageSourcePropType | null = null;
-export const LOTTIE_MOEDAS: object | null = null;
-export const LOTTIE_RAIOS: object | null = null;
+export const LOTTIE_MOEDAS: FonteLottie | null = null;
+export const LOTTIE_RAIOS: FonteLottie | null = null;
 const SONS: Partial<Record<Som, number>> = {};
 
 /** Maquineta POS (impressora interna CloudPOS): revelação sem Lottie nem sombra animada. */

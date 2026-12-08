@@ -1,0 +1,143 @@
+import { act, fireEvent, render } from '@testing-library/react-native';
+import React from 'react';
+import { BackHandler } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
+import { ehModoLeve } from '@/components/revelacao/efeitos';
+import type { RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
+
+jest.mock('@/services/PrinterService', () => ({
+  PrinterService: { isInternalPrinterAvailable: jest.fn() },
+}));
+
+jest.mock('@/components/revelacao/efeitos', () => ({
+  ...jest.requireActual('@/components/revelacao/efeitos'),
+  ehModoLeve: jest.fn(() => Promise.resolve(false)),
+  useSonsRevelacao: () => mockTocar,
+  vibrar: jest.fn(),
+  LOTTIE_MOEDAS: { fake: true },
+  LOTTIE_RAIOS: { fake: true },
+}));
+const mockTocar = jest.fn();
+
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  useReducedMotion: jest.fn(() => false),
+}));
+
+const carta = (posicao: number, premiada = false) => ({
+  posicao, numero: String(1000 + posicao), numeroValido: true, grupo: posicao, grupoDescricao: 'Bicho', premiada,
+});
+const roteiro = (premioTotal = 0): RoteiroRevelacao => ({
+  itens: [
+    { modalidade: 'Milhar Instantânea', sigla: 'MINST', palpites: ['2545', '6545'], destaque: 'milhar', cartas: [carta(2), carta(1, true)] },
+    { modalidade: 'Grupo Instantâneo', sigla: 'GINST', palpites: ['15'], destaque: 'grupo', cartas: [carta(1)] },
+  ],
+  premioTotal,
+  ganhou: premioTotal > 0,
+});
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockTocar.mockClear();
+  (useReducedMotion as jest.Mock).mockReturnValue(false);
+  (ehModoLeve as jest.Mock).mockResolvedValue(false);
+});
+afterEach(() => jest.useRealTimers());
+
+it('modo C abre o primeiro item com tudo visível e navega até o fechamento', async () => {
+  const onConcluir = jest.fn();
+  const { getByText, getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro(12.5)} modo="C" onConcluir={onConcluir} />);
+  expect(getByText('Milhar Instantânea — 2545, 6545')).toBeTruthy();
+  expect(getByText('Item 1/2')).toBeTruthy();
+  expect(getByTestId('carta-numero-2')).toHaveTextContent('1002');
+  expect(getByTestId('carta-premiada-1')).toBeTruthy();
+  expect(getByTestId('revelacao-proximo')).toHaveTextContent('Próximo item (2/2)');
+
+  fireEvent.press(getByTestId('revelacao-proximo'));
+  expect(getByText('Grupo Instantâneo — 15')).toBeTruthy();
+  expect(getByTestId('revelacao-proximo')).toHaveTextContent('Ver resultado');
+
+  fireEvent.press(getByTestId('revelacao-proximo'));
+  expect(getByText('Parabéns!')).toBeTruthy();
+  act(() => jest.advanceTimersByTime(1000));
+  expect(getByTestId('revelacao-premio')).toHaveTextContent('R$ 12,50');
+  expect(mockTocar).toHaveBeenCalledWith('vitoria');
+
+  fireEvent.press(getByTestId('revelacao-ver-pule'));
+  expect(onConcluir).toHaveBeenCalledTimes(1);
+});
+
+it('sem prêmio: "Não foi desta vez!"', () => {
+  const { getByTestId, getByText } = render(<RevelacaoInstantanea roteiro={roteiro(0)} modo="C" onConcluir={jest.fn()} />);
+  fireEvent.press(getByTestId('revelacao-proximo'));
+  fireEvent.press(getByTestId('revelacao-proximo'));
+  expect(getByText('Não foi desta vez! Tente a sorte novamente!')).toBeTruthy();
+  expect(mockTocar).toHaveBeenCalledWith('neutro');
+});
+
+it('modo A revela carta a carta, com som por fase, e toque acelera', () => {
+  const { getByTestId, queryByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+  expect(queryByTestId('carta-numero-2')).toBeNull();
+  act(() => jest.advanceTimersByTime(300));
+  expect(mockTocar).toHaveBeenCalledWith('giro');
+  fireEvent.press(getByTestId('revelacao-toque'));
+  expect(getByTestId('carta-numero-2')).toHaveTextContent('1002');
+  act(() => jest.advanceTimersByTime(400));
+  expect(mockTocar).toHaveBeenCalledWith('rufar'); // 1º prêmio começa com suspense
+  expect(queryByTestId('revelacao-efeito-1')).toBeNull();
+  // Cada `act()` cobre só uma fase: o efeito que agenda o próximo timeout só roda depois que
+  // `act()` esvazia a fila de efeitos pendentes (mesma observação da Task 7, ver Log de
+  // progresso da Task 8).
+  act(() => jest.advanceTimersByTime(800)); // suspense
+  act(() => jest.advanceTimersByTime(300)); // verso: começa o giro
+  expect(getByTestId('revelacao-efeito-1')).toBeTruthy();
+  act(() => jest.advanceTimersByTime(1500)); // girando
+  act(() => jest.advanceTimersByTime(300)); // bicho
+  act(() => jest.advanceTimersByTime(1250)); // rolando
+  act(() => jest.advanceTimersByTime(400)); // aberta
+  expect(getByTestId('revelacao-proximo')).toBeTruthy();
+});
+
+it('pular duas vezes chama onConcluir uma vez; voltar do Android também pula', () => {
+  const onConcluir = jest.fn();
+  const remove = jest.fn();
+  let voltar: () => boolean = () => false;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, fn) => {
+    voltar = fn as () => boolean;
+    return { remove };
+  });
+  const { getByTestId, unmount } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={onConcluir} />);
+  fireEvent.press(getByTestId('revelacao-pular'));
+  fireEvent.press(getByTestId('revelacao-pular'));
+  expect(voltar()).toBe(true);
+  expect(onConcluir).toHaveBeenCalledTimes(1);
+  unmount();
+  expect(remove).toHaveBeenCalled();
+});
+
+it('POS: sem Lottie no 1º prêmio', async () => {
+  (ehModoLeve as jest.Mock).mockResolvedValue(true);
+  const { queryByTestId, getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+  await act(async () => {});
+  fireEvent.press(getByTestId('revelacao-toque'));
+  act(() => jest.advanceTimersByTime(400)); // pousa a 2ª
+  act(() => jest.advanceTimersByTime(800)); // suspense do 1º
+  act(() => jest.advanceTimersByTime(300)); // verso do 1º
+  expect(queryByTestId('revelacao-efeito-1')).toBeNull();
+});
+
+it('reduzir animações transforma A em C', () => {
+  (useReducedMotion as jest.Mock).mockReturnValue(true);
+  const { getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+  expect(getByTestId('carta-numero-2')).toHaveTextContent('1002');
+  expect(getByTestId('revelacao-proximo')).toBeTruthy();
+});
+
+it('erro de render cai no onConcluir', () => {
+  const onConcluir = jest.fn();
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  const quebrado = { ...roteiro(), itens: [{ ...roteiro().itens[0], cartas: null as never }] };
+  render(<RevelacaoInstantanea roteiro={quebrado} modo="C" onConcluir={onConcluir} />);
+  expect(onConcluir).toHaveBeenCalledTimes(1);
+});
