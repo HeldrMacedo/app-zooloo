@@ -65,17 +65,19 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
       jogo do Preview sai dos itens do carrinho).
 - [ ] `npm run test:coverage` falha com "Coverage data for ./app/aposta/dezenas.tsx was not
       found" (também `utils/cartelaDezenas.ts`), de antes desta branch.
-- **Arte e sons da revelação em cartas** (2026-12-08): a v1 usa carta em texto, fundo em cor e
-  nenhum som/Lottie até os assets chegarem (pedido no spec
+- **Arte da revelação em cartas** (2026-12-08): sons já entraram (cortes do Pixabay, ver
+  `assets/revelacao/LICENCAS.md`); vagalumes, raios e moedas são desenhados em código. Ainda
+  faltam as 25 cabeças dos bichos (hoje emoji do sistema, `EMOJI_BICHO`), moldura, verso e fundo
+  (pedido no spec
   [2026-12-08-revelacao-cartas-instantaneo](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md) § Arte).
   Entram só acrescentando arquivos e `require` em `components/revelacao/efeitos.ts`.
-- **Cobertura do `catch` do player de som**: só exercitada quando houver som em `SONS`.
-- **Beats de animação do spec ainda não implementados** (revisão final de 2026-12-08, Task 11
-  do plano): verso entrando pro centro em 300ms, bicho aparecendo em 300ms, escurecimento de
-  suspense, último dígito "com suspense", carta encolhendo pra faixa em 400ms, premiadas
-  pulsando na grade, brilho estático como fallback quando falta Lottie/POS, moldura dourada
-  sempre no 1º prêmio; sons são criados sob demanda em vez de pré-carregados na abertura. Ver
-  Task 11 em [2026-12-08-revelacao-cartas-instantaneo](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md).
+- **Emoji do bicho em maquineta antiga**: Android sem o glifo (pavão `🦚` é Unicode 11, Android 9+)
+  mostra um quadrado. Conferir na CloudPOS no smoke da Task 11.
+- **Sons da revelação não foram ouvidos por quem cortou**: os cortes saíram da duração e do
+  envelope de volume. Conferir no aparelho se `trava`, `rufar` e `neutro` soam bem.
+- **Beats de animação do spec ainda não implementados**: último dígito do 1º prêmio "com
+  suspense" e "clack" em cada dígito travado (hoje um `tique` por rolagem). O resto da lista de
+  2026-12-08 entrou na mesma data.
 
 ## Cobertura e verificação de app rodando
 

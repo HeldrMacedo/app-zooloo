@@ -2209,7 +2209,7 @@ git commit -m "docs(instantaneo): revelação em cartas no fluxo, dívidas e roa
 
 Não é código; precisa de decisão humana (origem e licença) e de aparelho.
 
-- [ ] **Step 1: sons** — escolher com o usuário 8 sons de licença comercial livre (giro, tique,
+- [x] **Step 1: sons** — escolher com o usuário 8 sons de licença comercial livre (giro, tique,
   trava, acerto, rufar, fanfarra, vitória, neutro), salvar em `assets/revelacao/sons/*.mp3`,
   registrar em `LICENCAS.md` e preencher `SONS` em `efeitos.ts`:
 
@@ -2222,7 +2222,7 @@ const SONS: Partial<Record<Som, number>> = {
 
   Acrescentar ao `efeitos.test.ts` o teste do `catch` do player (agora há arquivo), e tirar a
   linha correspondente do `tech-debt.md`.
-- [ ] **Step 2: Lottie** — moedas e raios (LottieFiles, licença livre) em `assets/revelacao/lottie/`,
+- [x] **Step 2: Lottie** (trocado por efeitos em código, ver Log) — moedas e raios (LottieFiles, licença livre) em `assets/revelacao/lottie/`,
   `LOTTIE_MOEDAS`/`LOTTIE_RAIOS` com `require`, linha em `LICENCAS.md`.
 - [ ] **Step 3: APK** — dependências nativas novas:
   `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
@@ -2257,3 +2257,10 @@ const SONS: Partial<Record<Som, number>> = {
   Falta a Task 11 (assets, APK, smoke). Beats de animação adiados estão no `tech-debt.md`.
   **Deploy:** aplicar a migration `2026-12-08_cfg_parametros_modo_resultado_instantaneo.sql`
   antes de publicar o backend (sem a coluna, `jogos` falha e a Home fica vazia).
+- 2026-12-08: Task 11 Step 1 (sons) feito: 8 cortes de efeitos do Pixabay em
+  `assets/revelacao/sons/`, origem e licença em `LICENCAS.md`, pré-carregados na abertura.
+  Step 2 trocado: em vez de Lottie, vagalumes (`Vagalumes.tsx`), raios (`RaiosLuz.tsx`) e moedas
+  (`ChuvaMoedas.tsx`) em Reanimated, sem arquivo nem licença; `LOTTIE_*` continuam opcionais.
+  Entraram também: carta caindo com mola, bicho e selo com zoom, tela escura e placa descendo no
+  1º prêmio, tranco na premiada, pulso das premiadas, pouso na faixa, moldura dourada no 1º,
+  emoji do bicho. `npm run check` verde (822 testes). Faltam Steps 3–5 (APK, smoke, fechar).

@@ -1,6 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
-import { IMAGEM_BICHO, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
+import { EMOJI_BICHO, IMAGEM_BICHO, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
 import {
   duracaoRolagem,
   fasesDaCarta,
@@ -13,12 +13,15 @@ import {
 import { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  BounceIn,
   Easing,
+  ZoomIn,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -31,6 +34,8 @@ type Props = {
   /** Maquineta POS: sem tremor nem brilho animado. */
   leve: boolean;
   pequena?: boolean;
+  /** Premiada pulsando (grade e carta aberta). Desligado no modo C e na maquineta. */
+  pulsar?: boolean;
 };
 
 const ORDEM: FaseCarta[] = ['suspense', 'verso', 'girando', 'bicho', 'rolando', 'aberta'];
@@ -38,12 +43,36 @@ const chegou = (fase: FaseCarta, alvo: FaseCarta) => ORDEM.indexOf(fase) >= ORDE
 const ALTURA_DIGITO = 44;
 
 /** Uma carta do resultado: verso, giro, bicho, milhar rolando e frente aberta. */
-export default function CartaResultado({ carta, destaque, fase, animada, leve, pequena = false }: Props) {
+export default function CartaResultado({ carta, destaque, fase, animada, leve, pequena = false, pulsar = false }: Props) {
   const voltas = voltasDaCarta(carta.posicao);
   const giroFinal = voltas * 360 + 180;
   const rot = useSharedValue(animada ? 0 : giroFinal);
   const tremor = useSharedValue(0);
+  // Entrada: a carta cai de cima e quica no centro.
+  const queda = useSharedValue(animada ? -520 : 0);
+  const escala = useSharedValue(1);
   const msGiro = fasesDaCarta(carta.posicao).find((f) => f.fase === 'girando')?.ms ?? 0;
+  const aberta = fase === 'aberta';
+  const destacada = aberta && carta.premiada;
+
+  useEffect(() => {
+    if (animada) queda.value = withSpring(0, { damping: 13, stiffness: 150 });
+  }, [animada, queda]);
+
+  useEffect(() => {
+    if (destacada && pulsar) {
+      escala.value = withRepeat(withSequence(withTiming(1.06, { duration: 450 }), withTiming(1, { duration: 450 })), -1, false);
+    } else if (animada && !leve && fase === 'suspense') {
+      // 1º prêmio: a carta cresce enquanto o tambor rufa.
+      escala.value = withTiming(1.08, { duration: 800 });
+    } else {
+      escala.value = withTiming(1, { duration: 150 });
+    }
+  }, [destacada, pulsar, animada, leve, fase, escala]);
+
+  const cartaStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: queda.value }, { scale: escala.value }],
+  }));
 
   useEffect(() => {
     if (!animada) {
@@ -71,26 +100,29 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
     transform: [{ perspective: 800 }, { rotateY: `${rot.value + 180}deg` }],
   }));
 
-  const aberta = fase === 'aberta';
   const imagem = carta.grupo !== null ? IMAGEM_BICHO[carta.grupo] : undefined;
+  const emoji = carta.grupo !== null ? EMOJI_BICHO[carta.grupo] : undefined;
   const { antes, marcado } = partesDoNumero(carta.numero, destaque);
   const rolar = animada && fase === 'rolando' && carta.numeroValido;
+  // Moldura dourada: premiada, e sempre no 1º prêmio aberto.
+  const dourada = aberta && (carta.premiada || carta.posicao === 1);
 
   return (
-    <View testID={`carta-${carta.posicao}`} style={[styles.carta, pequena && styles.pequena]}>
+    <Animated.View testID={`carta-${carta.posicao}`} style={[styles.carta, pequena && styles.pequena, cartaStyle]}>
       <Animated.View style={[styles.face, styles.verso, versoStyle]}>
         {IMAGEM_VERSO ? <Image source={IMAGEM_VERSO} style={styles.imagem} /> : <Text style={styles.interrogacao}>?</Text>}
       </Animated.View>
 
       <Animated.View
-        style={[styles.face, styles.frente, aberta && carta.premiada && styles.premiada, frenteStyle]}
+        testID={`carta-frente-${carta.posicao}`}
+        style={[styles.face, styles.frente, dourada && styles.premiada, pequena && dourada && styles.premiadaPequena, frenteStyle]}
       >
         <View style={styles.placa}>
           <Text style={[styles.placaTexto, pequena && styles.placaTextoPequena]}>{carta.posicao}º</Text>
         </View>
 
         {chegou(fase, 'bicho') && (
-          <View style={styles.bicho}>
+          <Animated.View style={styles.bicho} entering={animada ? ZoomIn.duration(300) : undefined}>
             {imagem ? (
               <Image source={imagem} style={styles.imagem} resizeMode="contain" />
             ) : (
@@ -98,10 +130,10 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
                 testID={`carta-bicho-texto-${carta.posicao}`}
                 style={[styles.bichoTexto, pequena && styles.bichoTextoPequeno]}
               >
-                {carta.grupo ?? '—'}
+                {emoji ?? carta.grupo ?? '—'}
               </Text>
             )}
-          </View>
+          </Animated.View>
         )}
 
         {chegou(fase, 'rolando') &&
@@ -130,12 +162,16 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
         )}
 
         {aberta && carta.premiada && (
-          <View testID={`carta-premiada-${carta.posicao}`} style={styles.selo}>
-            <Text style={styles.seloTexto}>PREMIADO</Text>
-          </View>
+          <Animated.View
+            testID={`carta-premiada-${carta.posicao}`}
+            style={[styles.selo, pequena && styles.seloPequeno]}
+            entering={animada ? BounceIn.duration(450) : undefined}
+          >
+            <Text style={[styles.seloTexto, pequena && styles.seloTextoPequeno]}>PREMIADO</Text>
+          </Animated.View>
         )}
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -218,4 +254,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   seloTexto: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold, fontSize: 12 },
+  seloPequeno: { bottom: 2, paddingHorizontal: 3 },
+  seloTextoPequeno: { fontSize: 6 },
+  premiadaPequena: { borderWidth: 3 },
 });

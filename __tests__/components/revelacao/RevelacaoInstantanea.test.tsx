@@ -117,6 +117,39 @@ it('POS: sem Lottie no 1º prêmio', async () => {
   act(() => jest.advanceTimersByTime(800)); // suspense do 1º
   act(() => jest.advanceTimersByTime(300)); // verso do 1º
   expect(queryByTestId('revelacao-efeito-1')).toBeNull();
+  // Sem vagalumes nem raios girando: fica o brilho parado.
+  expect(queryByTestId('revelacao-vagalumes')).toBeNull();
+  expect(queryByTestId('revelacao-raios')).toBeNull();
+  act(() => jest.advanceTimersByTime(1500)); // girando
+  expect(queryByTestId('revelacao-brilho')).toBeTruthy();
+});
+
+it('modo A no celular: vagalumes, tela escura e raios no 1º prêmio', async () => {
+  const { getByTestId, queryByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+  await act(async () => {});
+  expect(getByTestId('revelacao-vagalumes')).toBeTruthy();
+  expect(queryByTestId('revelacao-escuro')).toBeNull(); // 2º prêmio: sem suspense
+  fireEvent.press(getByTestId('revelacao-toque'));
+  act(() => jest.advanceTimersByTime(400)); // pousa a 2ª
+  expect(getByTestId('revelacao-escuro')).toBeTruthy();
+  expect(queryByTestId('revelacao-raios')).toBeNull();
+  act(() => jest.advanceTimersByTime(800)); // suspense
+  act(() => jest.advanceTimersByTime(300)); // verso
+  expect(getByTestId('revelacao-raios')).toBeTruthy();
+});
+
+it('moedas só na vitória animada; modo C e derrota ficam sem', async () => {
+  const ateFechamento = (r: RoteiroRevelacao, modo: 'A' | 'C') => {
+    const tela = render(<RevelacaoInstantanea roteiro={r} modo={modo} onConcluir={jest.fn()} />);
+    for (let item = 0; item < 2; item++) {
+      for (let i = 0; i < 20 && !tela.queryByTestId('revelacao-proximo'); i++) act(() => jest.advanceTimersByTime(1500));
+      fireEvent.press(tela.getByTestId('revelacao-proximo'));
+    }
+    return tela;
+  };
+  expect(ateFechamento(roteiro(10), 'A').getByTestId('revelacao-moedas')).toBeTruthy();
+  expect(ateFechamento(roteiro(10), 'C').queryByTestId('revelacao-moedas')).toBeNull();
+  expect(ateFechamento(roteiro(0), 'A').queryByTestId('revelacao-moedas')).toBeNull();
 });
 
 it('reduzir animações transforma A em C', () => {

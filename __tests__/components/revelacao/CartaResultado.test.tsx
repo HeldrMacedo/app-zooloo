@@ -24,7 +24,40 @@ it('sem premiação não tem selo; sem imagem cai no texto do grupo', () => {
     <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />,
   );
   expect(queryByTestId('carta-premiada-1')).toBeNull();
-  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('12');
+  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('🐘');
+});
+
+it('grupo sem emoji mostra o número; sem grupo, traço', () => {
+  const { getByTestId, rerender } = render(
+    <CartaResultado carta={{ ...carta, grupo: 99 }} destaque="milhar" fase="aberta" animada={false} leve />,
+  );
+  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('99');
+  rerender(<CartaResultado carta={{ ...carta, grupo: null }} destaque="milhar" fase="aberta" animada={false} leve />);
+  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('—');
+});
+
+it('moldura dourada na premiada e sempre no 1º prêmio aberto', () => {
+  const borda = { borderColor: colors.revelacao.dourado };
+  const { getByTestId, rerender } = render(
+    <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />,
+  );
+  const frente = () => getByTestId('carta-frente-1');
+  expect(frente()).toHaveStyle(borda);
+  rerender(<CartaResultado carta={{ ...carta, posicao: 3, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />);
+  expect(getByTestId('carta-frente-3')).not.toHaveStyle(borda);
+  rerender(<CartaResultado carta={{ ...carta, posicao: 3 }} destaque="milhar" fase="aberta" animada={false} leve />);
+  expect(getByTestId('carta-frente-3')).toHaveStyle(borda);
+});
+
+it('suspense, pulso da premiada e modo leve renderizam sem quebrar', () => {
+  const { rerender, getByTestId } = render(
+    <CartaResultado carta={carta} destaque="milhar" fase="suspense" animada leve={false} />,
+  );
+  rerender(<CartaResultado carta={carta} destaque="milhar" fase="girando" animada leve={false} />);
+  rerender(<CartaResultado carta={carta} destaque="milhar" fase="aberta" animada leve={false} pulsar />);
+  expect(getByTestId('carta-premiada-1')).toBeTruthy();
+  rerender(<CartaResultado carta={carta} destaque="milhar" fase="suspense" animada leve />);
+  expect(getByTestId('carta-1')).toBeTruthy();
 });
 
 it('antes de rolar não mostra o número; selo só quando aberta', () => {

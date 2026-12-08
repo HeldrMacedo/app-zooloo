@@ -26,7 +26,22 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import ChuvaMoedas from '@/components/revelacao/ChuvaMoedas';
+import RaiosLuz from '@/components/revelacao/RaiosLuz';
+import Vagalumes from '@/components/revelacao/Vagalumes';
+import Animated, {
+  BounceIn,
+  BounceInDown,
+  FadeIn,
+  FadeOut,
+  ZoomIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 /** `ImageBackground` (com arte) ou `View` (sem arte): mesmas props de fundo usadas abaixo. */
 type FundoProps = { source?: ImageSourcePropType; style?: StyleProp<ViewStyle>; children?: ReactNode };
@@ -84,6 +99,18 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
     if (passo.tela === 'fechamento') tocar(roteiro.ganhou ? 'vitoria' : 'neutro');
   }, [passo.tela, roteiro.ganhou, tocar]);
 
+  // Carta premiada abrindo: a tela inteira dá um tranco.
+  const tranco = useSharedValue(0);
+  const premiadaAberta = animada && !leve && fase === 'aberta' && !!cartaAtual?.premiada;
+  useEffect(() => {
+    if (!premiadaAberta) return;
+    tranco.value = withRepeat(withSequence(withTiming(-6, { duration: 40 }), withTiming(6, { duration: 40 })), 4, true);
+  }, [premiadaAberta, tranco]);
+  const trancoStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tranco.value }] }));
+
+  const primeiro = cartaAtual?.posicao === 1;
+  const comLuz = primeiro && animada && fase !== null && fase !== 'suspense' && fase !== 'verso';
+
   const conteudo =
     passo.tela === 'fechamento' ? (
       <Fechamento roteiro={roteiro} animada={animada && !leve} onVerPule={onConcluir} />
@@ -96,16 +123,49 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
 
         {passo.tela === 'cartas' && fase ? (
           <Pressable testID="revelacao-toque" style={styles.palco} onPress={acelerar}>
-            {fase === 'suspense' && <Text style={styles.placaPrimeiro}>1º PRÊMIO</Text>}
-            {cartaAtual.posicao === 1 && !leve && LOTTIE_RAIOS && (fase === 'girando' || fase === 'aberta') && (
+            {primeiro && animada && (
+              <Animated.View
+                testID="revelacao-escuro"
+                pointerEvents="none"
+                style={styles.escuro}
+                entering={leve ? undefined : FadeIn.duration(600)}
+                exiting={leve ? undefined : FadeOut.duration(300)}
+              />
+            )}
+            {comLuz && <RaiosLuz girando={!leve} />}
+            {primeiro && !leve && LOTTIE_RAIOS && (fase === 'girando' || fase === 'aberta') && (
               <LottieView testID="revelacao-efeito-1" source={LOTTIE_RAIOS} autoPlay loop={false} style={styles.efeito} />
             )}
-            <CartaResultado carta={cartaAtual} destaque={item.destaque} fase={fase} animada={animada} leve={leve} />
+            {primeiro && animada && (
+              <Animated.Text style={styles.placaPrimeiro} entering={leve ? undefined : BounceInDown.duration(700)}>
+                1º PRÊMIO
+              </Animated.Text>
+            )}
+            <Animated.View style={trancoStyle}>
+              <CartaResultado
+                key={`${passo.item}-${cartaAtual.posicao}`}
+                carta={cartaAtual}
+                destaque={item.destaque}
+                fase={fase}
+                animada={animada}
+                leve={leve}
+                pulsar={animada && !leve}
+              />
+            </Animated.View>
           </Pressable>
         ) : (
           <View style={styles.grade}>
             {[...item.cartas].reverse().map((c) => (
-              <CartaResultado key={c.posicao} carta={c} destaque={item.destaque} fase="aberta" animada={false} leve={leve} pequena />
+              <CartaResultado
+                key={c.posicao}
+                carta={c}
+                destaque={item.destaque}
+                fase="aberta"
+                animada={false}
+                leve={leve}
+                pequena
+                pulsar={animada && !leve}
+              />
             ))}
           </View>
         )}
@@ -113,7 +173,10 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
         {passo.tela === 'cartas' && (
           <View style={styles.faixa}>
             {item.cartas.slice(0, passo.carta).map((c) => (
-              <CartaResultado key={c.posicao} carta={c} destaque={item.destaque} fase="aberta" animada={false} leve={leve} pequena />
+              // Carta revelada pousa na faixa encolhendo.
+              <Animated.View key={c.posicao} entering={animada && !leve ? ZoomIn.duration(400) : undefined}>
+                <CartaResultado carta={c} destaque={item.destaque} fase="aberta" animada={false} leve={leve} pequena />
+              </Animated.View>
             ))}
           </View>
         )}
@@ -133,6 +196,7 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
   const Fundo = (IMAGEM_FUNDO ? ImageBackground : View) as ComponentType<FundoProps>;
   return (
     <Fundo source={IMAGEM_FUNDO ?? undefined} style={styles.fundo}>
+      {animada && !leve && <Vagalumes />}
       <TouchableOpacity testID="revelacao-pular" style={styles.pular} onPress={onConcluir}>
         <Text style={styles.pularTexto}>Pular</Text>
       </TouchableOpacity>
@@ -162,9 +226,12 @@ function Fechamento({ roteiro, animada, onVerPule }: { roteiro: RoteiroRevelacao
       {roteiro.ganhou && animada && LOTTIE_MOEDAS && (
         <LottieView source={LOTTIE_MOEDAS} autoPlay loop={false} style={styles.efeito} />
       )}
+      {roteiro.ganhou && animada && <ChuvaMoedas />}
       {roteiro.ganhou ? (
         <>
-          <Text style={styles.parabens}>Parabéns!</Text>
+          <Animated.Text style={styles.parabens} entering={animada ? BounceIn.duration(700) : undefined}>
+            Parabéns!
+          </Animated.Text>
           <Text testID="revelacao-premio" style={styles.premio}>{formatarMoeda(valor)}</Text>
         </>
       ) : (
@@ -185,9 +252,12 @@ const styles = StyleSheet.create({
   titulo: { color: colors.text.inverse, fontFamily: fontFamily.bold, fontSize: 18, textAlign: 'center' },
   subtitulo: { color: colors.revelacao.ciano, fontFamily: fontFamily.medium, fontSize: 14, marginTop: 4 },
   palco: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  escuro: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.revelacao.fundoEscuro, opacity: 0.8 },
   placaPrimeiro: {
     position: 'absolute',
     top: 24,
+    zIndex: 1,
+    overflow: 'hidden',
     backgroundColor: colors.revelacao.madeira,
     color: colors.revelacao.douradoClaro,
     fontFamily: fontFamily.bold,
