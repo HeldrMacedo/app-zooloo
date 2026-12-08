@@ -68,16 +68,18 @@ it('modo C abre o primeiro item com tudo visível e navega até o fechamento', a
   expect(onConcluir).toHaveBeenCalledTimes(1);
 });
 
-it('sem prêmio: "Não foi desta vez!"', () => {
+it('sem prêmio: "Não foi desta vez!"', async () => {
   const { getByTestId, getByText } = render(<RevelacaoInstantanea roteiro={roteiro(0)} modo="C" onConcluir={jest.fn()} />);
+  await act(async () => {});
   fireEvent.press(getByTestId('revelacao-proximo'));
   fireEvent.press(getByTestId('revelacao-proximo'));
   expect(getByText('Não foi desta vez! Tente a sorte novamente!')).toBeTruthy();
   expect(mockTocar).toHaveBeenCalledWith('neutro');
 });
 
-it('modo A revela carta a carta, com som por fase, e toque acelera', () => {
+it('modo A revela carta a carta, com som por fase, e toque acelera', async () => {
   const { getByTestId, queryByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+  await act(async () => {});
   expect(queryByTestId('carta-numero-2')).toBeNull();
   act(() => jest.advanceTimersByTime(300));
   expect(mockTocar).toHaveBeenCalledWith('giro');
