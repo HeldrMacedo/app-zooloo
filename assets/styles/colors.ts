@@ -81,6 +81,18 @@ export const colors = {
   success: {
     DEFAULT: '#10B981',
   },
+
+  /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
+  revelacao: {
+    fundo: '#0B1E3F',
+    fundoEscuro: '#050D1F',
+    dourado: '#F5B301',
+    douradoClaro: '#FFE08A',
+    madeira: '#7A4A22',
+    pergaminho: '#F3E3C3',
+    ciano: '#38E1F2',
+    textoCarta: '#3B2410',
+  },
 } as const;
 
 export type Colors = typeof colors;

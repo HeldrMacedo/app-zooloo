@@ -92,3 +92,23 @@ jest.mock('expo-router', () => ({
     hideAsync: jest.fn(async () => {}),
   },
 }));
+
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({ play: jest.fn(), seekTo: jest.fn(), remove: jest.fn() })),
+  setAudioModeAsync: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('lottie-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return { __esModule: true, default: (props: { testID?: string }) => React.createElement(View, { testID: props.testID ?? 'lottie' }) };
+});
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success' },
+}));
