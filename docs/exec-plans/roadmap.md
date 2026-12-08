@@ -28,6 +28,7 @@ kanban-plugin: board
 ## 🟢 Em Andamento
 
 - [ ] Fase 3 — Bluetooth ESC/POS hardening: falta smoke test no device [[2026-08-04-printer-hardening]] #fase/3
+- [ ] Revelação em cartas do instantâneo [[2026-12-08-revelacao-cartas-instantaneo]] #fase/4
 
 
 ## ✅ Concluído

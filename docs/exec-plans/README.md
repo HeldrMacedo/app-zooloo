@@ -22,6 +22,8 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
   falta a Task 9 (smoke test no device).
+- [2026-12-08-revelacao-cartas-instantaneo](active/2026-12-08-revelacao-cartas-instantaneo.md) —
+  resultado instantâneo em cartas (modos N/C/A da banca); backend primeiro
 
 Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Os restantes estão `a-fazer`,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):

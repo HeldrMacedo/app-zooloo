@@ -200,6 +200,14 @@ cabeçalho, o bloco "Resultado JI" abaixo de cada item e, depois do total, "para
 foi desta vez! Tente a sorte novamente!" com o prêmio do backend. A venda pendente (ADR-001)
 vale igual: o reenvio usa a mesma `chave_idempotencia` e devolve os mesmos números.
 
+Com o modo de resultado da banca em `C` ou `A` (`ModalidadeRestService::jogos`, item 5), o pule
+vem depois de uma revelação em cartas: um item por vez, cartas do 5º ao 1º com bicho e milhar,
+premiadas (`sorteado_colocacao`) com selo, fechamento "Parabéns!" com o `premio_total` ou "Não foi
+desta vez!", e só então o pule. `A` anima (giro, rolagem, efeito no 1º, som e vibração); `C` mostra
+as cartas abertas. "Pular" e o voltar do Android vão direto ao pule. Maquineta POS sem Lottie;
+"reduzir animações" vira `C`. Reimpressão e detalhe não revelam.
+Spec: [[2026-12-08-revelacao-cartas-instantaneo]].
+
 ---
 
 ### 6. Carrinho
