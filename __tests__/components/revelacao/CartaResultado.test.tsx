@@ -1,0 +1,42 @@
+import { render } from '@testing-library/react-native';
+import React from 'react';
+import CartaResultado from '@/components/revelacao/CartaResultado';
+
+jest.mock('@/services/PrinterService', () => ({
+  PrinterService: { isInternalPrinterAvailable: jest.fn() },
+}));
+
+const carta = { posicao: 1, numero: '2545', numeroValido: true, grupo: 12, grupoDescricao: 'Elefante', premiada: true };
+
+it('aberta mostra posição, número, grupo e selo da premiada', () => {
+  const { getByTestId, getByText } = render(
+    <CartaResultado carta={carta} destaque="centena" fase="aberta" animada={false} leve={false} />,
+  );
+  expect(getByText('1º')).toBeTruthy();
+  expect(getByTestId('carta-numero-1')).toHaveTextContent('2545');
+  expect(getByText('12 · Elefante')).toBeTruthy();
+  expect(getByTestId('carta-premiada-1')).toBeTruthy();
+});
+
+it('sem premiação não tem selo; sem imagem cai no texto do grupo', () => {
+  const { queryByTestId, getByTestId } = render(
+    <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />,
+  );
+  expect(queryByTestId('carta-premiada-1')).toBeNull();
+  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('12');
+});
+
+it('antes de rolar não mostra o número; selo só quando aberta', () => {
+  const { queryByTestId } = render(
+    <CartaResultado carta={carta} destaque="milhar" fase="bicho" animada leve={false} />,
+  );
+  expect(queryByTestId('carta-numero-1')).toBeNull();
+  expect(queryByTestId('carta-premiada-1')).toBeNull();
+});
+
+it('número fora do formato aparece como veio, mesmo rolando', () => {
+  const { getByTestId } = render(
+    <CartaResultado carta={{ ...carta, numero: '12a', numeroValido: false }} destaque="milhar" fase="rolando" animada leve={false} />,
+  );
+  expect(getByTestId('carta-numero-1')).toHaveTextContent('12a');
+});
