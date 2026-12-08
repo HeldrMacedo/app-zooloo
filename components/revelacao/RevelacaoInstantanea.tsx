@@ -16,7 +16,6 @@ import { somDaFase, type ModoRevelacao, type RoteiroRevelacao } from '@/utils/re
 import LottieView from 'lottie-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
-  BackHandler,
   ImageBackground,
   Pressable,
   StyleSheet,
@@ -37,11 +36,12 @@ type Props = { roteiro: RoteiroRevelacao; modo: ModoRevelacao; onConcluir: () =>
 /** Revelação em cartas do resultado instantâneo (spec 2026-12-08). Sempre termina no pule. */
 export default function RevelacaoInstantanea(props: Props) {
   const concluido = useRef(false);
+  const { onConcluir } = props;
   const concluir = useCallback(() => {
     if (concluido.current) return;
     concluido.current = true;
-    props.onConcluir();
-  }, [props]);
+    onConcluir();
+  }, [onConcluir]);
 
   return (
     <LimiteErro onErro={concluir}>
@@ -67,14 +67,6 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
       vivo = false;
     };
   }, []);
-
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onConcluir();
-      return true;
-    });
-    return () => sub.remove();
-  }, [onConcluir]);
 
   const item = roteiro.itens[passo.item];
   const cartaAtual = item.cartas[passo.carta];

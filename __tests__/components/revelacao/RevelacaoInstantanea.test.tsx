@@ -1,6 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { BackHandler } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { ehModoLeve } from '@/components/revelacao/efeitos';
@@ -101,21 +100,12 @@ it('modo A revela carta a carta, com som por fase, e toque acelera', async () =>
   expect(getByTestId('revelacao-proximo')).toBeTruthy();
 });
 
-it('pular duas vezes chama onConcluir uma vez; voltar do Android também pula', () => {
+it('pular duas vezes chama onConcluir uma vez', () => {
   const onConcluir = jest.fn();
-  const remove = jest.fn();
-  let voltar: () => boolean = () => false;
-  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, fn) => {
-    voltar = fn as () => boolean;
-    return { remove };
-  });
-  const { getByTestId, unmount } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={onConcluir} />);
+  const { getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={onConcluir} />);
   fireEvent.press(getByTestId('revelacao-pular'));
   fireEvent.press(getByTestId('revelacao-pular'));
-  expect(voltar()).toBe(true);
   expect(onConcluir).toHaveBeenCalledTimes(1);
-  unmount();
-  expect(remove).toHaveBeenCalled();
 });
 
 it('POS: sem Lottie no 1º prêmio', async () => {

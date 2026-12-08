@@ -286,12 +286,19 @@ export default function PreviewScreen() {
     itens.length === daVenda.length && itens.every((i, n) => i.id_interno === daVenda[n].id_interno);
 
   const mostrarRecibo = (bilhete: unknown, daVenda: ApostaItem[]) => {
+    // A venda já foi registrada no backend: o pule tem que aparecer e o carrinho tem que esvaziar
+    // mesmo que o roteiro da revelação não dê pra montar (resposta malformada). Por isso isso vem
+    // antes do try/catch, que só protege o calculo da revelação (cosmético).
     setPendente(null);
-    const modo = ApostaService.modoResultadoInstantaneo();
-    const b = bilhete as BilheteRegistroResponse;
-    setRevelacao(deveRevelar(b, modo) ? { roteiro: montarRoteiro(b), modo } : null);
     setReciboData(bilhete);
     if (carrinhoEhDaVenda(daVenda)) limparCarrinho();
+    try {
+      const modo = ApostaService.modoResultadoInstantaneo();
+      const b = bilhete as BilheteRegistroResponse;
+      setRevelacao(deveRevelar(b, modo) ? { roteiro: montarRoteiro(b), modo } : null);
+    } catch {
+      setRevelacao(null);
+    }
   };
 
   const tratarResultado = async (r: ResultadoVenda, daVenda: ApostaItem[]) => {
@@ -355,7 +362,15 @@ export default function PreviewScreen() {
 
   if (reciboData) {
     return (
-      <Modal visible animationType="slide">
+      <Modal
+        visible
+        animationType="slide"
+        onRequestClose={() => {
+          // Android: o Dialog da Modal consome a tecla voltar antes do BackHandler. Durante a
+          // revelação, volta pro pule; sobre o pule, mantém o comportamento de hoje (nada).
+          if (revelacao) setRevelacao(null);
+        }}
+      >
         {/* Modal e outra janela no Android: os insets da raiz nao propagam. */}
         <SafeAreaProvider>
           <Screen contentStyle={styles.reciboScreen}>

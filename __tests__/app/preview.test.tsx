@@ -2,7 +2,7 @@
 import { act, configure, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Modal } from 'react-native';
 import PreviewScreen from '../../app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
 import { BilheteService } from '@/services/bilheteService';
@@ -1016,5 +1016,40 @@ describe('PreviewScreen — jogo instantâneo', () => {
       fireEvent.press(botao);
     });
     expect(await findByText('REVELACAO A 1')).toBeTruthy();
+  });
+
+  it('voltar do Android durante a revelação mostra o pule, sem fechar a modal', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('A');
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: BILHETE_INST });
+    const { findByText, UNSAFE_getByType } = await vender();
+    expect(await findByText('REVELACAO A 1')).toBeTruthy();
+    act(() => {
+      UNSAFE_getByType(Modal).props.onRequestClose();
+    });
+    expect(await findByText('PULE 80')).toBeTruthy();
+  });
+
+  it('bilhete malformado no modo A ainda mostra a pule e limpa o carrinho, sem alerta de erro', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('A');
+    const BILHETE_QUEBRADO = {
+      jb_id: 81,
+      premio_total: 0,
+      sorteios: [
+        {
+          instantanea: true,
+          modalidade_apresentacao: 'Milhar Instantânea',
+          modalidade_sigla: 'MINST',
+          palpites: ['2545'],
+          numeros_sorteados: [null],
+          sorteado_colocacao: '0',
+        },
+      ],
+    };
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: BILHETE_QUEBRADO });
+    const { findByText, queryByTestId } = await vender();
+    expect(await findByText('PULE 81')).toBeTruthy();
+    expect(queryByTestId('revelacao')).toBeNull();
+    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalledWith('Erro ao Registrar', expect.anything());
   });
 });
