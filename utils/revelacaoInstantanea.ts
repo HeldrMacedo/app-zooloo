@@ -105,3 +105,94 @@ export const deveRevelar = (
   modo: ModoResultadoInstantaneo,
 ): modo is ModoRevelacao =>
   (modo === 'C' || modo === 'A') && bilheteInstantaneo(bilhete) && montarRoteiro(bilhete).itens.length > 0;
+
+export type FaseCarta = 'suspense' | 'verso' | 'girando' | 'bicho' | 'rolando' | 'aberta';
+
+const FASES_COMUM: { fase: FaseCarta; ms: number }[] = [
+  { fase: 'verso', ms: 300 },
+  { fase: 'girando', ms: 900 },
+  { fase: 'bicho', ms: 300 },
+  { fase: 'rolando', ms: 700 },
+  { fase: 'aberta', ms: 400 },
+];
+
+/** 1º prêmio: escurece com rufar, gira mais devagar e trava os dígitos com mais suspense. */
+const FASES_PRIMEIRO: { fase: FaseCarta; ms: number }[] = [
+  { fase: 'suspense', ms: 800 },
+  { fase: 'verso', ms: 300 },
+  { fase: 'girando', ms: 1500 },
+  { fase: 'bicho', ms: 300 },
+  { fase: 'rolando', ms: 1250 },
+  { fase: 'aberta', ms: 400 },
+];
+
+export const fasesDaCarta = (posicao: number) => (posicao === 1 ? FASES_PRIMEIRO : FASES_COMUM);
+
+export const voltasDaCarta = (posicao: number): number => (posicao === 1 ? 3 : 2);
+
+export type TelaRevelacao = 'cartas' | 'resumo' | 'fechamento';
+
+/** Onde a revelação está: item, carta (índice em `cartas`) e fase (índice em `fasesDaCarta`). */
+export interface PassoRevelacao {
+  tela: TelaRevelacao;
+  item: number;
+  carta: number;
+  fase: number;
+}
+
+export const inicioRevelacao = (modo: ModoRevelacao): PassoRevelacao => ({
+  tela: modo === 'A' ? 'cartas' : 'resumo',
+  item: 0,
+  carta: 0,
+  fase: 0,
+});
+
+const cartaDoPasso = (p: PassoRevelacao, roteiro: RoteiroRevelacao): CartaRevelacao | undefined =>
+  roteiro.itens[p.item]?.cartas[p.carta];
+
+export const faseAtual = (p: PassoRevelacao, roteiro: RoteiroRevelacao): FaseCarta | null => {
+  const carta = cartaDoPasso(p, roteiro);
+  if (p.tela !== 'cartas' || !carta) return null;
+  return fasesDaCarta(carta.posicao)[p.fase].fase;
+};
+
+/** Tique do timer: próxima fase; depois da última, próxima carta; depois da última carta, resumo. */
+export const avancarFase = (p: PassoRevelacao, roteiro: RoteiroRevelacao): PassoRevelacao => {
+  const carta = cartaDoPasso(p, roteiro);
+  if (p.tela !== 'cartas' || !carta) return p;
+  if (p.fase < fasesDaCarta(carta.posicao).length - 1) return { ...p, fase: p.fase + 1 };
+  if (p.carta < roteiro.itens[p.item].cartas.length - 1) return { ...p, carta: p.carta + 1, fase: 0 };
+  return { ...p, tela: 'resumo', fase: 0 };
+};
+
+/** Toque na tela: a carta atual vai direto para aberta. */
+export const acelerar = (p: PassoRevelacao, roteiro: RoteiroRevelacao): PassoRevelacao => {
+  const carta = cartaDoPasso(p, roteiro);
+  if (p.tela !== 'cartas' || !carta) return p;
+  return { ...p, fase: fasesDaCarta(carta.posicao).length - 1 };
+};
+
+/** Botão do resumo: próximo item ou fechamento. */
+export const proximoItem = (p: PassoRevelacao, roteiro: RoteiroRevelacao, modo: ModoRevelacao): PassoRevelacao =>
+  p.item < roteiro.itens.length - 1
+    ? { ...inicioRevelacao(modo), item: p.item + 1 }
+    : { tela: 'fechamento', item: p.item, carta: 0, fase: 0 };
+
+export type Som = 'giro' | 'tique' | 'trava' | 'acerto' | 'rufar' | 'fanfarra' | 'vitoria' | 'neutro';
+
+/** Som ao entrar na fase. Carta premiada fecha com acerto (inclusive a do 1º). */
+export const somDaFase = (fase: FaseCarta, carta: CartaRevelacao): Som | null => {
+  switch (fase) {
+    case 'suspense':
+      return 'rufar';
+    case 'girando':
+      return 'giro';
+    case 'rolando':
+      return 'tique';
+    case 'aberta':
+      if (carta.premiada) return 'acerto';
+      return carta.posicao === 1 ? 'fanfarra' : 'trava';
+    default:
+      return null;
+  }
+};

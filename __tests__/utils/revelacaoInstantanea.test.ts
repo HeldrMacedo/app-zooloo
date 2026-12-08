@@ -1,10 +1,18 @@
 import type { BilheteRegistroResponse, SorteioDetalhe } from '@/types/aposta';
 import {
+  acelerar,
+  avancarFase,
   colocacoesPremiadas,
   destaquePorSigla,
   deveRevelar,
+  faseAtual,
+  fasesDaCarta,
+  inicioRevelacao,
   montarRoteiro,
   partesDoNumero,
+  proximoItem,
+  somDaFase,
+  voltasDaCarta,
 } from '@/utils/revelacaoInstantanea';
 
 const numeros = (qtd: number) =>
@@ -124,5 +132,70 @@ describe('deveRevelar', () => {
     expect(deveRevelar(inst, 'X' as never)).toBe(false);
     expect(deveRevelar(bilhete([item({ instantanea: false })]), 'A')).toBe(false);
     expect(deveRevelar(bilhete([item({ numeros_sorteados: [] })]), 'A')).toBe(false);
+  });
+});
+
+describe('fases da carta', () => {
+  it('cartas comuns ~2,6 s; 1º prêmio mais longo, com suspense', () => {
+    const comum = fasesDaCarta(3);
+    expect(comum.map((f) => f.fase)).toEqual(['verso', 'girando', 'bicho', 'rolando', 'aberta']);
+    expect(comum.reduce((s, f) => s + f.ms, 0)).toBe(2600);
+    const primeiro = fasesDaCarta(1);
+    expect(primeiro.map((f) => f.fase)).toEqual(['suspense', 'verso', 'girando', 'bicho', 'rolando', 'aberta']);
+    expect(primeiro.reduce((s, f) => s + f.ms, 0)).toBe(4550);
+    expect(voltasDaCarta(3)).toBe(2);
+    expect(voltasDaCarta(1)).toBe(3);
+  });
+});
+
+describe('navegação', () => {
+  const dois = montarRoteiro(bilhete([item({ numeros_sorteados: numeros(2) }), item({ numeros_sorteados: numeros(1) })]));
+
+  it('modo A começa na primeira fase da primeira carta; C no resumo', () => {
+    expect(inicioRevelacao('A')).toEqual({ tela: 'cartas', item: 0, carta: 0, fase: 0 });
+    expect(inicioRevelacao('C')).toEqual({ tela: 'resumo', item: 0, carta: 0, fase: 0 });
+  });
+
+  it('avança fase, depois carta, depois resumo do item', () => {
+    let p = inicioRevelacao('A');
+    for (let i = 0; i < 4; i++) p = avancarFase(p, dois);
+    expect(p).toEqual({ tela: 'cartas', item: 0, carta: 0, fase: 4 });
+    expect(faseAtual(p, dois)).toBe('aberta');
+    p = avancarFase(p, dois);
+    expect(p).toEqual({ tela: 'cartas', item: 0, carta: 1, fase: 0 });
+    expect(faseAtual(p, dois)).toBe('suspense'); // carta 1 do item = 1º prêmio
+    for (let i = 0; i < 6; i++) p = avancarFase(p, dois);
+    expect(p).toEqual({ tela: 'resumo', item: 0, carta: 1, fase: 0 });
+    expect(faseAtual(p, dois)).toBeNull();
+    expect(avancarFase(p, dois)).toBe(p);
+  });
+
+  it('acelerar leva a carta atual para aberta', () => {
+    const p = acelerar(inicioRevelacao('A'), dois);
+    expect(faseAtual(p, dois)).toBe('aberta');
+    const resumo = { tela: 'resumo' as const, item: 0, carta: 0, fase: 0 };
+    expect(acelerar(resumo, dois)).toBe(resumo);
+  });
+
+  it('próximo item: cartas no A, resumo no C, fechamento no fim', () => {
+    const resumo = { tela: 'resumo' as const, item: 0, carta: 1, fase: 0 };
+    expect(proximoItem(resumo, dois, 'A')).toEqual({ tela: 'cartas', item: 1, carta: 0, fase: 0 });
+    expect(proximoItem(resumo, dois, 'C')).toEqual({ tela: 'resumo', item: 1, carta: 0, fase: 0 });
+    expect(proximoItem({ ...resumo, item: 1 }, dois, 'A')).toEqual({ tela: 'fechamento', item: 1, carta: 0, fase: 0 });
+  });
+});
+
+describe('somDaFase', () => {
+  const carta = { posicao: 3, numero: '1234', numeroValido: true, grupo: 1, grupoDescricao: 'Avestruz', premiada: false };
+  it('mapeia cada fase', () => {
+    expect(somDaFase('verso', carta)).toBeNull();
+    expect(somDaFase('bicho', carta)).toBeNull();
+    expect(somDaFase('girando', carta)).toBe('giro');
+    expect(somDaFase('rolando', carta)).toBe('tique');
+    expect(somDaFase('aberta', carta)).toBe('trava');
+    expect(somDaFase('aberta', { ...carta, premiada: true })).toBe('acerto');
+    expect(somDaFase('suspense', { ...carta, posicao: 1 })).toBe('rufar');
+    expect(somDaFase('aberta', { ...carta, posicao: 1 })).toBe('fanfarra');
+    expect(somDaFase('aberta', { ...carta, posicao: 1, premiada: true })).toBe('acerto');
   });
 });
