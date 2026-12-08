@@ -293,6 +293,37 @@ describe('ApostaService', () => {
       (apiCall as jest.Mock).mockResolvedValueOnce({});
       await expect(ApostaService.listarJogos()).resolves.toEqual([]);
     });
+
+    it('guarda o modo do resultado instantâneo do item 5', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'A' },
+      ]);
+
+      const jogos = await ApostaService.listarJogos();
+
+      expect(jogos[1]).toEqual({ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'A' });
+      expect(jogos[0]).not.toHaveProperty('modo_resultado');
+      expect(ApostaService.modoResultadoInstantaneo()).toBe('A');
+    });
+
+    it('modo ausente, desconhecido ou sem item 5 vale N', async () => {
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'X' }]);
+      await ApostaService.listarJogos();
+      expect(ApostaService.modoResultadoInstantaneo()).toBe('N');
+
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'C' }]);
+      await ApostaService.listarJogos();
+      expect(ApostaService.modoResultadoInstantaneo()).toBe('C');
+
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' }]);
+      await ApostaService.listarJogos();
+      expect(ApostaService.modoResultadoInstantaneo()).toBe('N');
+
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' }]);
+      const [inst] = await ApostaService.listarJogos();
+      expect(inst.modo_resultado).toBe('N');
+    });
   });
 
   describe('listarModalidades — cartela de dezenas', () => {

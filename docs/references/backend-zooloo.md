@@ -332,6 +332,10 @@ Backend pronto para venda e listagens em 2026-12-05 (plano `../zooloo/docs/exec-
 - `ModalidadeRestService::jogos` passa a trazer `{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' }`
   quando há modalidade instantânea ativa e `cfg_parametros.ativo_instantaneo` não é `'N'`. É um
   tipo de jogo próprio na Home, com carrinho só de instantâneos (os quatro misturam entre si).
+- Desde 2026-12-08 o item `filtro_banca` 5 de `jogos` traz `modo_resultado` (`N` pule direto, `C`
+  cartas, `A` cartas com revelação; ausente = `N`). O app guarda o valor em
+  `ApostaService.modoResultadoInstantaneo()` e decide a revelação depois do `registrar`
+  ([spec](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md)).
 - `BilheteRestService::registrar`: item de modalidade `MINST`, `CINST`, `DINST` ou `GINST` vai
   **sem** `sorteio_id`. Sem tela de sorteio. Colocação de 1 até a `qtd_premios` da modalidade.
   Palpites: Milhar 4 dígitos (`0000` aceita desde 2026-12-05: o sorteio vai de 0000 a 9999),

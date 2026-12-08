@@ -12,9 +12,11 @@ import {
   Extracao,
   JogoDisponivel,
   Modalidade,
+  ModoResultadoInstantaneo,
   PalpiteCotado,
 } from '@/types/aposta';
 import { gerarChave } from '@/utils/coletaHelpers';
+import { FILTRO_BANCA_INSTANTANEO } from '@/utils/jogoInstantaneo';
 
 /** Resultado de um envio de venda (ADR-001). */
 export type ResultadoVenda =
@@ -35,6 +37,14 @@ export const AVISO_VENDA_PENDENTE =
   'Sem resposta do servidor. A venda pode ter sido registrada. Reenviar não duplica o bilhete.';
 
 export class ApostaService {
+  /** Último modo do resultado instantâneo lido em `listarJogos` (a Home recarrega ao focar). */
+  private static modoInstantaneo: ModoResultadoInstantaneo = 'N';
+
+  /** Modo da revelação em cartas; `N` enquanto a Home não carregou os jogos. */
+  static modoResultadoInstantaneo(): ModoResultadoInstantaneo {
+    return ApostaService.modoInstantaneo;
+  }
+
   /**
    * Lista as modalidades cadastradas no backend.
    * Filtra por filtro_banca (1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha,
@@ -121,11 +131,21 @@ export class ApostaService {
       method: 'jogos',
     });
     const lista = Array.isArray(response) ? response : (response.data ?? []);
-    return lista.map((j) => ({
-      filtro_banca: Number(j.filtro_banca),
-      sigla: String(j.sigla ?? ''),
-      nome: String(j.nome ?? ''),
-    }));
+    const jogos = lista.map((j): JogoDisponivel => {
+      const jogo: JogoDisponivel = {
+        filtro_banca: Number(j.filtro_banca),
+        sigla: String(j.sigla ?? ''),
+        nome: String(j.nome ?? ''),
+      };
+      if (jogo.filtro_banca === FILTRO_BANCA_INSTANTANEO) {
+        const modo = String(j.modo_resultado ?? '');
+        jogo.modo_resultado = modo === 'C' || modo === 'A' ? modo : 'N';
+      }
+      return jogo;
+    });
+    ApostaService.modoInstantaneo =
+      jogos.find((j) => j.filtro_banca === FILTRO_BANCA_INSTANTANEO)?.modo_resultado ?? 'N';
+    return jogos;
   }
   /**
    * Registra um bilhete JB no backend.

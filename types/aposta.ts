@@ -40,12 +40,17 @@ export interface Modalidade {
   qtd_max_palpites?: number | null;
 }
 
+/** Como a banca mostra o resultado da venda instantânea: N pule direto, C cartas, A cartas com revelação. */
+export type ModoResultadoInstantaneo = 'N' | 'C' | 'A';
+
 /** Jogo oferecido na Home (`ModalidadeRestService::jogos`). */
 export interface JogoDisponivel {
   /** 1 = Jogo do Bicho, 2 = Quininha, 3 = Seninha, 4 = Lotinha, 5 = Mod. Instantânea. */
   filtro_banca: number;
   sigla: string;
   nome: string;
+  /** Só no `filtro_banca` 5 (`cfg_parametros.modo_resultado_instantaneo`). */
+  modo_resultado?: ModoResultadoInstantaneo;
 }
 
 export interface ApostaItem {
