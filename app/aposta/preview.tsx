@@ -1,6 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
+import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
@@ -10,11 +11,17 @@ import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
 import { BilheteService } from '@/services/bilheteService';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
-import { ApostaItem, Extracao } from '@/types/aposta';
+import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
 import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
 import { avisoIgnorados } from '@/utils/repeticao';
+import {
+  deveRevelar,
+  montarRoteiro,
+  type ModoRevelacao,
+  type RoteiroRevelacao,
+} from '@/utils/revelacaoInstantanea';
 import { errosPorItem } from '@/utils/validacaoBilhete';
 import {
   escolherDataInicial,
@@ -70,6 +77,8 @@ export default function PreviewScreen() {
   const [loading, setLoading] = useState(false);
 
   const [reciboData, setReciboData] = useState<any>(null);
+  // Revelação em cartas do instantâneo (modo da banca), mostrada antes do pule.
+  const [revelacao, setRevelacao] = useState<{ roteiro: RoteiroRevelacao; modo: ModoRevelacao } | null>(null);
   // Erros da pré-validação por item (`id_interno`). Somem quando o carrinho ou as extrações mudam.
   const [errosItens, setErrosItens] = useState<Record<string, string[]>>({});
   // Venda enviada sem resposta definitiva (ADR-001). Enquanto existir, não se começa outra.
@@ -278,6 +287,9 @@ export default function PreviewScreen() {
 
   const mostrarRecibo = (bilhete: unknown, daVenda: ApostaItem[]) => {
     setPendente(null);
+    const modo = ApostaService.modoResultadoInstantaneo();
+    const b = bilhete as BilheteRegistroResponse;
+    setRevelacao(deveRevelar(b, modo) ? { roteiro: montarRoteiro(b), modo } : null);
     setReciboData(bilhete);
     if (carrinhoEhDaVenda(daVenda)) limparCarrinho();
   };
@@ -347,14 +359,22 @@ export default function PreviewScreen() {
         {/* Modal e outra janela no Android: os insets da raiz nao propagam. */}
         <SafeAreaProvider>
           <Screen contentStyle={styles.reciboScreen}>
-            <PuleTermica
-              data={reciboData}
-              onFechar={() => {
-                setReciboData(null);
-                router.dismissAll();
-              }}
-              onRepetir={repetirVenda}
-            />
+            {revelacao ? (
+              <RevelacaoInstantanea
+                roteiro={revelacao.roteiro}
+                modo={revelacao.modo}
+                onConcluir={() => setRevelacao(null)}
+              />
+            ) : (
+              <PuleTermica
+                data={reciboData}
+                onFechar={() => {
+                  setReciboData(null);
+                  router.dismissAll();
+                }}
+                onRepetir={repetirVenda}
+              />
+            )}
           </Screen>
         </SafeAreaProvider>
       </Modal>

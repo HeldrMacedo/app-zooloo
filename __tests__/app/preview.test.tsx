@@ -39,6 +39,7 @@ jest.mock('@/services/apostaService', () => ({
     iniciarVenda: jest.fn(),
     enviarVenda: jest.fn(),
     resolverPendente: jest.fn(),
+    modoResultadoInstantaneo: jest.fn(() => 'N'),
   },
 }));
 
@@ -85,6 +86,17 @@ jest.mock('@/components/PuleTermica', () => {
       onRepetir
         ? React.createElement(TouchableOpacity, { testID: 'pule-repetir', onPress: onRepetir })
         : null,
+    );
+});
+
+jest.mock('@/components/revelacao/RevelacaoInstantanea', () => {
+  const React = require('react');
+  const { Text, TouchableOpacity } = require('react-native');
+  return ({ roteiro, modo, onConcluir }: any) =>
+    React.createElement(
+      TouchableOpacity,
+      { testID: 'revelacao', onPress: onConcluir },
+      React.createElement(Text, null, `REVELACAO ${modo} ${roteiro.itens.length}`),
     );
 });
 
@@ -141,6 +153,7 @@ beforeEach(() => {
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
   svc.validarBilhete.mockResolvedValue(null);
+  svc.modoResultadoInstantaneo.mockReturnValue('N');
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 
@@ -598,6 +611,18 @@ describe('PreviewScreen — confirmar', () => {
     });
     expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Houve um erro.');
   });
+
+  it('venda JB nunca revela, mesmo com modo A', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('A');
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 90, sorteios: [{ instantanea: false }] } });
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+    expect(await findByText('PULE 90')).toBeTruthy();
+    expect(queryByTestId('revelacao')).toBeNull();
+  });
 });
 
 describe('PreviewScreen — venda pendente (ADR-001)', () => {
@@ -924,5 +949,72 @@ describe('PreviewScreen — jogo instantâneo', () => {
     expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Jogo instantâneo é vendido em bilhete separado.');
     expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([MILHAR_INST, DEZENA_INST]);
     expect(svc.listarDatasSorteio).not.toHaveBeenCalled();
+  });
+
+  const BILHETE_INST = {
+    jb_id: 80,
+    premio_total: 0,
+    sorteios: [
+      {
+        instantanea: true,
+        modalidade_apresentacao: 'Milhar Instantânea',
+        modalidade_sigla: 'MINST',
+        palpites: ['2545'],
+        numeros_sorteados: [{ posicao: 1, numero: '2545', grupo: 12, grupo_descricao: 'Elefante' }],
+        sorteado_colocacao: '0',
+      },
+    ],
+  };
+
+  const vender = async () => {
+    const tela = renderPreview();
+    await tela.findByText(/sorteio é feito na hora/);
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    return tela;
+  };
+
+  it('modo A: revela e depois mostra o pule; carrinho já limpo', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('A');
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: BILHETE_INST });
+    const { findByText, getByTestId, queryByText } = await vender();
+    expect(await findByText('REVELACAO A 1')).toBeTruthy();
+    expect(queryByText('PULE 80')).toBeNull();
+    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    fireEvent.press(getByTestId('revelacao'));
+    expect(await findByText('PULE 80')).toBeTruthy();
+  });
+
+  it('modo C também revela', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('C');
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: BILHETE_INST });
+    const { findByText } = await vender();
+    expect(await findByText('REVELACAO C 1')).toBeTruthy();
+  });
+
+  it('modo N: pule direto', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('N');
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: BILHETE_INST });
+    const { findByText, queryByTestId } = await vender();
+    expect(await findByText('PULE 80')).toBeTruthy();
+    expect(queryByTestId('revelacao')).toBeNull();
+  });
+
+  it('pendente reenviada e confirmada revela', async () => {
+    svc.modoResultadoInstantaneo.mockReturnValue('A');
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({
+      chave: 'v-inst-123456',
+      payload: { data: { terminal_id: 7, chave_idempotencia: 'v-inst-123456', jogos: [] } },
+      itens: [MILHAR_INST],
+      em: 1,
+    });
+    svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { ...BILHETE_INST, reenvio: true } });
+    const { findByTestId, findByText } = renderPreview();
+    const botao = await findByTestId('reenviar-venda');
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+    expect(await findByText('REVELACAO A 1')).toBeTruthy();
   });
 });
