@@ -168,9 +168,10 @@ O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camada
 
 - global (80% linhas/funções/statements, 70% branches) sobre `services/`, `context/`,
   `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `app/aposta/palpites.tsx`,
-  `app/aposta/premios.tsx`, `components/aposta/`, `utils/datasSorteio.ts`, `utils/comprovante.ts`
-  e `utils/palpiteRegras.ts`;
+  `app/aposta/premios.tsx`, `components/aposta/`, `components/revelacao/`, `utils/datasSorteio.ts`,
+  `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
   `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`, `components/aposta/SeletorDataSorteio.tsx`,
   `utils/datasSorteio.ts`, `utils/comprovante.ts`, `utils/palpiteRegras.ts`,
-  `services/apostaService.ts` e `services/vendaPendente.ts`. Arquivo novo de regra de venda entra nessa lista.
+  `utils/revelacaoInstantanea.ts`, `services/apostaService.ts` e `services/vendaPendente.ts`.
+  Arquivo novo de regra de venda entra nessa lista.
