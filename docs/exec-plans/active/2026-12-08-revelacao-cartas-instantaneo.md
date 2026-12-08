@@ -2249,3 +2249,11 @@ const SONS: Partial<Record<Som, number>> = {
 
 - 2026-12-08: spec aprovado e plano escrito. Backend primeiro (Tasks 1–2), depois app (3–10),
   assets e smoke com o usuário (11).
+- 2026-12-08: Tasks 1–10 implementadas (subagentes em lotes, revisão final da branch inteira +
+  uma rodada de correção: voltar do Android via `onRequestClose` do `Modal` e venda isolada de
+  erro na revelação). Backend `../zooloo` branch `feat/revelacao-cartas` (`33a1f91`, `61ef222`).
+  `npm run check` verde (815 testes; exige Node 22 — o Node 16 do PATH não roda o `jest-expo`).
+  `composer check` estoura o timeout de 300 s do Composer: os scripts rodados direto passam.
+  Falta a Task 11 (assets, APK, smoke). Beats de animação adiados estão no `tech-debt.md`.
+  **Deploy:** aplicar a migration `2026-12-08_cfg_parametros_modo_resultado_instantaneo.sql`
+  antes de publicar o backend (sem a coluna, `jogos` falha e a Home fica vazia).
