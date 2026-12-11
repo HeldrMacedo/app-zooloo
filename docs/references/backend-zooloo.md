@@ -28,6 +28,12 @@ sempre no envelope
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
+### `ApplicationAuthenticationRestService::login` (login sem caixa)
+
+Desde 2026-12-09 o login não diferencia maiúsculas: `Fulano` e `fulano` entram no mesmo usuário,
+e o backend grava logins novos em minúsculas. O app não precisa mudar nada; só não deve tratar o
+login digitado e o `user`/`login` devolvido como iguais byte a byte (o devolvido vem em minúsculas).
+
 ### `SorteioRestService::datas` e `::abertos` (venda antecipada)
 
 - Os dois aceitam `filtro_banca` (1 = JB, 2 = Quininha, 3 = Seninha, 4 = Lotinha; padrão 1) e
