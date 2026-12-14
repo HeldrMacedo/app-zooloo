@@ -17,7 +17,7 @@ tags: [tarefa, status/a-fazer, pos-venda]
 > - **Resultados:** Quininha, Seninha e Lotinha não aparecem.
 > - **2ª via:** o comprovante de prêmio reimpresso sai sem a marca.
 
-**Depende do backend:** `../zooloo/docs/exec-plans/active/2026-12-07-app-pos-venda-barreiras.md`
+**Depende do backend:** `../zooloo/docs/exec-plans/completed/2026-12-07-app-pos-venda-barreiras.md`
 (filtro `premiados`, `pode_pagar` no `situacao`, `total_comissao` anulável). As subtarefas 1 a 3, 6 e
 7 não dependem dele.
 

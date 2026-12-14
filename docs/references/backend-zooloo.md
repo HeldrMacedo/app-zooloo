@@ -43,22 +43,37 @@ login digitado e o `user`/`login` devolvido como iguais byte a byte (o devolvido
   são os dias habilitados no calendário do Preview.
 - `abertos` com `{ data_sorteio }` devolve as extrações vendáveis daquele dia. Data anterior a
   hoje (fuso São Paulo) → erro `Data do sorteio não pode ser anterior a hoje`; formato errado →
-  `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece.
+  `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece. Cada sorteio traz
+  `premiacao_maxima` (int, desde 2026-12-14): a colocação final máxima que o `registrar` aceita no
+  JB comum naquela extração.
 - O backend revalida na venda (`registrar`): data + hora limite. Detalhes:
   `../zooloo/docs/references/api-contract.md`.
 
 ### `BilheteRestService::lista`, `::detalhe` e `::cancelar` (pós-venda)
 
-- `lista` com `data_inicio`, `data_fim` (`AAAA-MM-DD`), `situacao` (`todos|ativos|cancelados`),
+- `lista` com `data_inicio`, `data_fim` (`AAAA-MM-DD`), `situacao` (`todos|ativos|cancelados|premiados`),
   `pagina`, `por_pagina` (o backend limita a 10–50). Devolve `{ total, pagina, por_pagina, bilhetes[] }`;
   cada bilhete traz `jb_id`, `bilhete_numero`, `data_hora`, `total_bilhete`, `cancelado` (`'S'|'N'`),
-  `string_autorizacao`, `nome_cliente`. **`situacao=premiados` o backend ainda ignora** (devolve tudo),
-  por isso o app não oferece esse filtro — ver `tech-debt.md`.
+  `string_autorizacao`, `nome_cliente`. `situacao=premiados` = não cancelado com algum item
+  `sorteado = 'S'` (`total` e paginação contam só esses).
 - `detalhe` com `bilhete_id`. Mesmo formato do `registrar` mais `cancelado` e `reimpressao`. Com
-  `reimprimir=1` o backend valida `pode_reimprimir`/limite, **incrementa** `reimpressao` e erra se
-  recusar: o app só envia depois de o vendedor confirmar, e marca o pule como 2ª via.
-- `cancelar` com `bilhete_id` e `data.motivo`. Backend valida `pode_cancelar`, dono do bilhete,
-  tempo limite e quantidade diária; devolve `{ jb_id, cancelado, data_cancelamento }`. É cancelamento
+  `reimprimir=1` o backend valida `pode_reimprimir`, limite, tempo desde a venda
+  (`pode_reimprimir_tempo`) e situação do prêmio (`pode_reimprimir_sort_pago` /
+  `pode_reimprimir_sort_naopg`), **incrementa** `reimpressao` e erra se recusar (422: `Tempo limite
+  para reimpressão esgotado`, `Sem permissão para reimprimir bilhete premiado pago`, `Sem permissão
+  para reimprimir bilhete premiado`, além das antigas): o app só envia depois de o vendedor
+  confirmar, e marca o pule como 2ª via.
+- Desde 2026-12-14 o `detalhe` (e com ele `registrar`, `porChave`, `porAutorizacao` e a
+  reimpressão) traz `pule: { nome_banca, dias_reclamacao, milhar_brinde }` lido de
+  `cfg_parametros` na hora: substitui o "ZOOLOO", o "Reclamações: 6 dia(s)" e a milhar brinde fixos
+  do comprovante. `milhar_brinde` = `{ valor_minimo, valor_premio }` em string decimal ou `null`
+  (desligada, sem valor ou bilhete instantâneo): com `null` o pule não imprime a linha do brinde.
+  Contrato: `../zooloo/docs/references/api-contract.md` § Campos do `detalhe`.
+- `cancelar` com `bilhete_id` e `data.motivo` (**obrigatório**, 3 a 200 caracteres: 422 `Informe o
+  motivo do cancelamento (3 a 200 caracteres)`). Backend valida `pode_cancelar`, dono do bilhete,
+  estado (422: `Bilhete com prêmio pago não pode ser cancelado`, `Bilhete com sorteio encerrado não
+  pode ser cancelado`, `Dia já fechado: o bilhete não pode ser cancelado`), tempo limite e
+  quantidade diária; devolve `{ jb_id, cancelado, data_cancelamento }`. É cancelamento
   **direto** (não há fluxo de solicitação aprovada). O app nunca marca o bilhete como cancelado
   localmente: relê o `detalhe` depois do sucesso e exibe a mensagem do backend em caso de erro.
 
@@ -72,6 +87,8 @@ Pagamento de bilhete premiado, só pelo vendedor que vendeu. Regra em
   extracao_descricao, modalidade_apresentacao, palpites[], sorteado_colocacao, sorteado_valor, pago
   ('S'|'N'), pago_em ('AAAA-MM-DD HH:MM:SS' ou null), prazo_ate ('AAAA-MM-DD'), expirado }`.
   `motivo` é `null` quando há o que pagar; senão a mesma mensagem que `pagar` devolveria.
+  Vendedor sem `pode_pagar` recebe `pode_pagar: false` e `motivo: "Vendedor sem permissão para
+  pagar prêmios"`; `pagar` devolve 422 com a mesma mensagem.
 - `pagar` — `{ bilhete_id, chave_idempotencia }` (8–64 caracteres, letras, dígitos e `-`; gerada
   pelo app por tentativa). Paga todos os itens premiados, não pagos e no prazo
   (`cfg_parametros.dias_prazo_premio`, padrão 6, contado da data do sorteio). Resposta
@@ -115,6 +132,17 @@ carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"). 
 em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". A resposta traz
 `modalidade_sigla` (`int_jogo.abreviacao`) e os `palpites` brutos por item; na pule, o valor do
 item é `total_sorteio`, não `valor_palpites`.
+
+**Validações do JB comum no servidor (desde 2026-12-14).** O backend (`PalpiteJb`) é a referência
+do formato do palpite; `utils/palpiteRegras.ts` é espelho de UX. Erros 422, também em
+`validar.erros[].mensagem`: formato (`O palpite deve ter N dígitos: X`, `O grupo deve ser de 01 a
+25: X`, `O palpite deve ter de N a M dígitos: X`, `Informe N números de 2 dígitos (grupos): X`,
+`Cada grupo deve ser de 01 a 25: X`, `O palpite não pode ter dezenas repetidos: X`),
+`Palpite repetido: X`, `Esta modalidade aceita no máximo N palpites por aposta.`
+(`qtd_max_palpites`), `Colocação inválida: esta extração paga do 1º ao Nº.` (`premiacao_maxima`
+do `abertos`), `Número N indisponível` (cotação 0 em `palpites_cotados`) e `Modalidade não
+disponível nesta extração.` (`cfg_extracao_modalidade`). O palpite é gravado sem espaços nas
+pontas. Detalhes em `../zooloo/docs/references/api-contract.md` § `registrar`.
 
 **Idempotência ([ADR-001](../design-docs/adr/ADR-001-venda-sem-offline.md)).** O body leva
 `chave_idempotencia` (`gerarChave('v')`, uma por tentativa; o backend aceita `[A-Za-z0-9-]{8,64}`).
@@ -217,7 +245,8 @@ Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
 `data_inicio`/`data_fim` (é o que a tela e o cupom mostram). O backend também aceita
 `data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias) e escopa pelo vendedor do token.
 Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
-`total_comissao`, `total_premios_pagos`, `saldo_liquido` — o saldo **não** desconta a comissão),
+`total_comissao` (**`null`** quando `exibe_comissao <> 'S'`), `total_premios_pagos`,
+`saldo_liquido` — o saldo **não** desconta a comissão),
 `exibe_comissao` (`S`/`N`), `por_extracao[]` (com `extracao_id`) e `por_modalidade[]` (com
 `modalidade_id`). Contrato completo no backend: `docs/references/api-contract.md`.
 

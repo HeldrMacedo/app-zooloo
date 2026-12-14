@@ -57,15 +57,15 @@ Abreviações de caminho:
   (`BRS:1008-1027`). Legado: `AB/a5/j4.java:286-322`.
 - **Teto de "valor elevado" com senha do operador**: o backend só tem `limite_venda`
   (`BRS:1038-1045`). Legado: `AB/a5/w.java:59-79,1232-1236`.
-- **Modalidade bloqueada em certas extrações**: `cfg_extracao_modalidade` só é lida em
+- ✔ (backend, 2026-12-14: "sem linha = todas", na venda e no `disponiveis`) **Modalidade bloqueada em certas extrações**: `cfg_extracao_modalidade` só é lida em
   `ModalidadeRestService::disponiveis` (`:278`). O app usa `listar` e o `registrar` não confere.
   Legado: `AB/a5/j4.java:132-160`.
 - **Dias da semana por modalidade** (`TipoJogoDiaSemana`): não existe. Legado: `AB/a5/p4.java:13-30`.
-- **Quantidade mínima e máxima de palpites** no JB comum (`intQtdMinPule/MaxPule`): só existe no
+- ✔ só a máxima (backend, 2026-12-14: `qtd_max_palpites` vale no JB comum) **Quantidade mínima e máxima de palpites** no JB comum (`intQtdMinPule/MaxPule`): só existe no
   instantâneo. Legado: `AB/b3/k.java:216-218,286-287`.
-- **Repetição de dígitos** (`tnyQtdRepPermitidas`): só no app, por uma lista fixa de siglas
+- ✔ (backend `PalpiteJb`, 2026-12-14) **Repetição de dígitos** (`tnyQtdRepPermitidas`): só no app, por uma lista fixa de siglas
   (`utils/palpiteRegras.ts:96,167`). Entra no validador do item 1.
-- **Cotação 0** ("Número X indisponível"): o legado bloqueava; o app só avisa
+- ✔ (backend recusa na venda, 2026-12-14) **Cotação 0** ("Número X indisponível"): o legado bloqueava; o app só avisa
   (`utils/palpiteRegras.ts:200-226`) e não está confirmado se o backend bloqueia. Legado:
   `AB/a5/m4.java:62-79`.
 - **Modo de rateio por modalidade** (`tnyTipoRateioPadrao`, `bitPermiteT`, `bitPermiteApenasT`): no
@@ -77,12 +77,13 @@ Abreviações de caminho:
   `tech-debt.md`). Legado: `AB/m3/k2.java:1120-1129`.
 
 ### Pós-venda
-- **Reimpressão:** `pode_reimprimir_tempo` e `pode_reimprimir_sort_*` vão no login, mas
+- ✔ **Reimpressão:** `pode_reimprimir_tempo` e `pode_reimprimir_sort_*` vão no login, mas
   `processarReimpressao` não os aplica (`ZB/auth/ApplicationAuthenticationRestService.php:167-172`).
+  Backend aplica desde 2026-12-14 (`ZB/jb/PosVenda.php`).
 - **Cancelamento por solicitação/aprovação** e consulta de status: o legado tinha
   (`CM/activity/menu_lateral/cancelamento/*`, tela do Odin); o zooloo cancela direto. Decisão de produto.
-- **Filtro de bilhetes:** `situacao=premiados` é ignorado no backend (`BRS:712,727-728`) e não há
-  faixa de datas livre (o app só oferece hoje/7/30 dias, `app/(tabs)/bilhetes.tsx:32-63`).
+- **Filtro de bilhetes:** ✔ `situacao=premiados` filtra no backend desde 2026-12-14 (falta o chip
+  no app). Não há faixa de datas livre (o app só oferece hoje/7/30 dias, `app/(tabs)/bilhetes.tsx:32-63`).
 - **Resultados de Quininha/Seninha/Lotinha** não aparecem no app (backend pronto; já está no `tech-debt.md`).
 
 ### Sessão, menu e observabilidade
@@ -110,10 +111,12 @@ Abreviações de caminho:
   último usuário. No app, texto livre (`app/login.tsx:28-31`).
 - Troca de senha: no legado, 4 dígitos numéricos; no backend, de 4 a 72 caracteres.
 - Motivo do cancelamento: no legado, lista fixa (erro de impressão, cliente recusou, outros) + observação.
-  No app é texto obrigatório, mas o backend aceita vazio (`BRS:492`).
+  No app é texto obrigatório, mas o backend aceita vazio (`BRS:492`). ✔ Backend exige 3 a 200
+  caracteres desde 2026-12-14.
 - O comprovante de prêmio reimpresso sai sem a marca de 2ª via (`app/bilhete/pagar/[id].tsx:120-122`).
   Na reimpressão do pule, o legado tirava o QR e o Aut.
-- O backend manda `total_comissao` mesmo com `exibe_comissao≠'S'`; quem esconde é o app.
+- ✔ O backend manda `total_comissao` mesmo com `exibe_comissao≠'S'`; quem esconde é o app. Desde
+  2026-12-14 vem `null`.
 - Não existe diálogo "Valor total: X. Deseja enviar?" antes da venda.
 - Várias extrações e o rateio entre elas estão sempre disponíveis (no legado dependiam de
   `bitRateiaExtracao`); a divisão é feita no app (`utils/apostaHelpers.ts:280`).

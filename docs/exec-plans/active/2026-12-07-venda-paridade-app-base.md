@@ -16,7 +16,7 @@ tags: [tarefa, status/a-fazer, venda]
 > esses erros para o vendedor não descobrir no "Fazer aposta". O backend continua sendo a
 > referência (golden-principles).
 
-**Depende do backend:** `../zooloo/docs/exec-plans/active/2026-12-07-app-venda-validacoes.md`
+**Depende do backend:** `../zooloo/docs/exec-plans/completed/2026-12-07-app-venda-validacoes.md`
 (`premiacao_maxima` no `SorteioRestService::abertos` e as mensagens novas).
 
 ## Escopo
