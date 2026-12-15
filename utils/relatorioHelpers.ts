@@ -34,6 +34,7 @@ export function gerarLinhasRelatorio(
   } = {},
 ): string[] {
   const exibeComissao = r.exibe_comissao === 'S';
+  const comissao = r.total_comissao === null ? '-' : formatarMoeda(r.total_comissao);
   const linhas: string[] = [
     `ZOOLOO - ${TITULOS[tipo]}`,
     ...(opcoes.reimpressaoEm ? [MARCA_SEGUNDA_VIA] : []),
@@ -49,7 +50,7 @@ export function gerarLinhasRelatorio(
     linhas.push(linhaValor(`Cancelados (${r.qtde_cancelados})`, formatarMoeda(r.total_cancelado)));
     linhas.push(linhaValor('Líquido', formatarMoeda(r.total_liquido)));
     linhas.push(linhaValor('Prêmios pagos', formatarMoeda(r.total_premios_pagos)));
-    if (exibeComissao) linhas.push(linhaValor('Comissão', formatarMoeda(r.total_comissao)));
+    if (exibeComissao) linhas.push(linhaValor('Comissão', comissao));
     linhas.push(DIVISOR);
     linhas.push(linhaValor('SALDO', formatarMoeda(r.saldo_liquido)));
   } else if (tipo === 'movimento') {
@@ -68,7 +69,7 @@ export function gerarLinhasRelatorio(
     linhas.push(linhaValor('Vendido', formatarMoeda(r.total_vendido)));
     linhas.push(linhaValor('Cancelado', formatarMoeda(r.total_cancelado)));
     linhas.push(DIVISOR);
-    linhas.push(exibeComissao ? linhaValor('COMISSÃO', formatarMoeda(r.total_comissao)) : 'Comissão não habilitada');
+    linhas.push(exibeComissao ? linhaValor('COMISSÃO', comissao) : 'Comissão não habilitada');
   }
 
   linhas.push(DIVISOR);

@@ -1,4 +1,4 @@
-import { COLUNAS_CUPOM } from '../../utils/comprovante';
+import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA } from '../../utils/comprovante';
 import { gerarLinhasComprovantePremio, temPremioAPagar } from '../../utils/premioHelpers';
 import type { ComprovantePagamento } from '../../types/premio';
 
@@ -36,6 +36,12 @@ describe('gerarLinhasComprovantePremio', () => {
     expect(linhas.some((l) => l.startsWith('Colocação: 1') && l.endsWith('R$ 4.000,00'))).toBe(true);
     expect(linhas.some((l) => l.startsWith('TOTAL PAGO') && l.endsWith('R$ 4.000,00'))).toBe(true);
     linhas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
+    expect(linhas).not.toContain(MARCA_SEGUNDA_VIA);
+  });
+
+  it('reimpressão leva a marca de 2ª via logo abaixo do título', () => {
+    const linhas = gerarLinhasComprovantePremio(comprovante, { segundaVia: true });
+    expect(linhas.slice(0, 2)).toEqual(['ZOOLOO - PAGAMENTO DE PRÊMIO', MARCA_SEGUNDA_VIA]);
   });
 });
 

@@ -73,6 +73,36 @@ describe('relatórios do vendedor', () => {
     );
   });
 
+  it('faixa de datas livre consulta as datas escolhidas', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 15, 12), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    try {
+      const { findByText, getByText, getByTestId } = render(<CaixaScreen />);
+      await findByText('R$ 130,00');
+      fireEvent.press(getByText('Período...'));
+      fireEvent.press(getByTestId('calendario-faixa.day_2026-12-03'));
+      fireEvent.press(getByTestId('calendario-faixa.day_2026-12-10'));
+      fireEvent.press(getByText('Aplicar'));
+      await waitFor(() =>
+        expect(RelatorioService.resumo).toHaveBeenLastCalledWith({ data_inicio: '2026-12-03', data_fim: '2026-12-10' }),
+      );
+      await findByText('R$ 130,00');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('comissão nula mostra "—" e imprime sem quebrar', async () => {
+    RelatorioService.resumo.mockResolvedValue(resumo({ total_comissao: null }));
+    const comissao = render(<ComissaoScreen />);
+    expect(await comissao.findByText('—')).toBeTruthy();
+    fireEvent.press(comissao.getByText('Imprimir'));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    expect(PrinterService.imprimir.mock.calls[0][0].some((l) => /^COMISSÃO +-$/.test(l))).toBe(true);
+
+    const caixa = render(<CaixaScreen />);
+    expect(await caixa.findByText('—')).toBeTruthy();
+  });
+
   it('erro mostra mensagem e "Tentar novamente" refaz a consulta', async () => {
     RelatorioService.resumo.mockRejectedValueOnce(new Error('Falha de rede'));
     const { findByText } = render(<CaixaScreen />);

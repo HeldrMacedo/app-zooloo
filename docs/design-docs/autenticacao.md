@@ -23,6 +23,7 @@ proativo no app, suíte de testes).
 │  • refresh │ → SecureStore (zooloo.auth.refresh)      TTL 30 dias
 │  • user    │ → AsyncStorage (zooloo.auth.user)
 │  • terminal│ → SecureStore (zooloo.auth.terminal)
+│  • permiss.│ → SecureStore (zooloo.auth.permissoes)
 └────────────┘
 
 Pré-requisito operacional:

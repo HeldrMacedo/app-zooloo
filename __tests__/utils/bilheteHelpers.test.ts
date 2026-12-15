@@ -5,6 +5,7 @@ import {
   formatarDataHora,
   intervaloDoPeriodo,
   temMaisPaginas,
+  validarFaixa,
 } from '@/utils/bilheteHelpers';
 
 describe('intervaloDoPeriodo', () => {
@@ -23,6 +24,26 @@ describe('intervaloDoPeriodo', () => {
       dataInicio: '2026-11-06',
       dataFim: '2026-12-05',
     });
+  });
+});
+
+describe('validarFaixa', () => {
+  const hoje = '2026-12-15';
+
+  it.each([
+    ['um dia só', '2026-12-15', '2026-12-15'],
+    ['31 dias', '2026-11-15', '2026-12-15'],
+    ['31 dias atravessando o ano', '2025-12-10', '2026-01-09'],
+  ])('aceita %s', (_nome, inicio, fim) => {
+    expect(validarFaixa(inicio, fim, hoje)).toBeNull();
+  });
+
+  it.each([
+    ['fim antes do início', '2026-12-10', '2026-12-09', 'A data final não pode ser anterior à inicial.'],
+    ['data futura', '2026-12-10', '2026-12-16', 'Escolha datas até hoje.'],
+    ['mais de 31 dias', '2026-11-14', '2026-12-15', 'Escolha no máximo 31 dias.'],
+  ])('recusa %s', (_nome, inicio, fim, erro) => {
+    expect(validarFaixa(inicio, fim, hoje)).toBe(erro);
   });
 });
 

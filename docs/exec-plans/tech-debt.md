@@ -111,12 +111,7 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Pós-venda (bilhetes)
 
-- [ ] **Filtro "Premiados":** o backend já filtra `situacao=premiados` (não cancelado com item
-      `sorteado = 'S'`, desde 2026-12-14). Falta o chip em `app/(tabs)/bilhetes.tsx` e
-      `SituacaoBilhete`.
-- [ ] **Permissões não chegam à UI:** o login devolve `permissoes` (`pode_cancelar`,
-      `pode_reimprimir`...), mas o app não persiste. Reimprimir/Cancelar aparecem sempre e o
-      backend recusa; guardar `permissoes` no `AuthContext` e esconder as ações sem permissão.
+- [ ] Validar em aparelho: calendário de período, chips em tela estreita e 2ª via do prêmio na térmica.
 - [ ] **"Repetir aposta" não preserva "Por Cada":** `mov_jb_sorteio` não guarda se o item era
       rateado nem o valor digitado, então `BilheteRestService::repetir` devolve todo item como
       rateado com o valor que cobra o mesmo total. O rateio entre extrações da venda original
@@ -125,19 +120,11 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Resultados
 
-- [ ] Resultados de Quininha, Seninha e Lotinha não aparecem no app. O backend já filtra por
-      `filtro_banca` em `ResultadoRestService::recentes` (`grupo` vem `null` e o número com 2
-      dígitos); falta um seletor de jogo na tela `app/relatorios/resultados.tsx`.
 - [ ] Validar em aparelho: impressão do cupom de resultados na térmica e a imagem compartilhada
       (dia com várias extrações, rolagem longa).
 
 ## Atualização do app (versão mínima e release)
 
-- [ ] `__tests__/app/preview.test.tsx` — o teste "venda confirmada depois de um reinício não
-      apaga apostas novas do carrinho" falhou uma vez rodando a suíte inteira
-      (`findByText('PULE 77')` não achou a tela a tempo); sozinho passa. Parece timeout sob
-      carga da suíte completa, não um bug de produto; investigar se precisa de um timeout maior
-      no `findByText`/`waitFor` ou isolar o teste antes de ficar flaky em CI.
 - [ ] `./gradlew aR` (nome abreviado da task) não imprime a mensagem "Assinatura de release
       ausente" de `plugins/withReleaseSigning.js` (a checagem olha `taskNames` por conter
       "release", e `aR` não contém essa palavra) — mas a validação de assinatura do próprio AGP

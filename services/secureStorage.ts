@@ -1,3 +1,4 @@
+import type { PermissoesPayload } from '@/services/auth';
 import type { ColetorPayload } from '@/types/coleta';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
@@ -8,6 +9,7 @@ const REFRESH_TOKEN_KEY = 'zooloo.auth.refresh';
 const USER_KEY = 'zooloo.auth.user';
 const TERMINAL_KEY = 'zooloo.auth.terminal';
 const COLETOR_KEY = 'zooloo.auth.coletor';
+const PERMISSOES_KEY = 'zooloo.auth.permissoes';
 const DEVICE_SERIAL_KEY = 'zooloo.device.serial';
 const LEGACY_TOKEN_KEY = 'userToken';
 const LEGACY_USER_KEY = 'userData';
@@ -138,6 +140,25 @@ export async function getColetor(): Promise<ColetorPayload | null> {
 
 export async function clearColetor(): Promise<void> {
   await AsyncStorage.removeItem(COLETOR_KEY);
+}
+
+/** Permissões do vendedor (`S`/`N`): só decidem o que o app mostra; o backend recusa de novo. */
+export async function savePermissoes(permissoes: PermissoesPayload): Promise<void> {
+  await setSecure(PERMISSOES_KEY, JSON.stringify(permissoes));
+}
+
+export async function getPermissoes(): Promise<PermissoesPayload | null> {
+  const raw = await getSecure(PERMISSOES_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as PermissoesPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPermissoes(): Promise<void> {
+  await deleteSecure(PERMISSOES_KEY);
 }
 
 /** Serial estável gerado/fallback do device (não é o terminal autenticado). */

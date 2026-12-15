@@ -26,6 +26,17 @@ describe('RelatorioService', () => {
     expect(apiCall).toHaveBeenLastCalledWith({ class: 'CaixaRestService', method: 'resumo', dias: 30 });
   });
 
+  it('faixa livre vai como data_inicio/data_fim', async () => {
+    (apiCall as jest.Mock).mockResolvedValue({});
+    await RelatorioService.resumo({ data_inicio: '2026-12-03', data_fim: '2026-12-10' });
+    expect(apiCall).toHaveBeenLastCalledWith({
+      class: 'CaixaRestService',
+      method: 'resumo',
+      data_inicio: '2026-12-03',
+      data_fim: '2026-12-10',
+    });
+  });
+
   it('propaga o erro do backend', async () => {
     (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Período máximo de 93 dias'));
     await expect(RelatorioService.resumo('30dias')).rejects.toThrow('Período máximo de 93 dias');

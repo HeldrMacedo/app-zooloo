@@ -1,5 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
+import { useAuth } from '@/context/AuthContext';
 import { podeTerSidoGravado } from '@/services/apiClient';
 import { PremioService } from '@/services/premioService';
 import { PrinterService } from '@/services/PrinterService';
@@ -26,6 +27,9 @@ import { captureRef } from 'react-native-view-shot';
 
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
+/** Mesmo texto do backend (`PagamentoPremio`), para quando só as permissões do login dizem `N`. */
+const SEM_PERMISSAO = 'Vendedor sem permissão para pagar prêmios';
+
 const mensagem = (e: unknown, padrao: string) => (e instanceof Error ? e.message : padrao);
 
 /** `A PAGAR`, `PAGO` ou `EXPIRADO (prazo dd/mm/aaaa)`: tudo pronto do backend, nada calculado aqui. */
@@ -46,6 +50,7 @@ export default function PagarPremioScreen() {
   const bilheteId = Number(bruto);
   const idValido = Number.isInteger(bilheteId) && bilheteId > 0;
 
+  const { permissoes } = useAuth();
   const [situacao, setSituacao] = useState<SituacaoPremio | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +64,11 @@ export default function PagarPremioScreen() {
   // Trava síncrona: o estado só desabilita o botão no próximo render, e um toque duplo
   // gastaria duas chamadas de pagamento antes do primeiro re-render.
   const pagandoRef = useRef(false);
+  // Via original que não saiu da impressora: a próxima ainda sai sem a marca, como na coleta.
+  const originalImpressaRef = useRef(false);
+  // Trava síncrona: tocar em "Imprimir novamente" com a via original ainda saindo geraria outra original.
+  const imprimindoRef = useRef(false);
+  const [imprimindo, setImprimindo] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!idValido) {
@@ -82,8 +92,19 @@ export default function PagarPremioScreen() {
   }, [carregar]);
 
   const imprimir = async (c: ComprovantePagamento) => {
-    const r = await PrinterService.imprimir(gerarLinhasComprovantePremio(c));
-    if (!r.ok) Alert.alert('Impressão', r.mensagem);
+    if (imprimindoRef.current) return;
+    imprimindoRef.current = true;
+    setImprimindo(true);
+    try {
+      const r = await PrinterService.imprimir(
+        gerarLinhasComprovantePremio(c, { segundaVia: originalImpressaRef.current }),
+      );
+      if (r.ok) originalImpressaRef.current = true;
+      else Alert.alert('Impressão', r.mensagem);
+    } finally {
+      imprimindoRef.current = false;
+      setImprimindo(false);
+    }
   };
 
   const pagar = async () => {
@@ -170,7 +191,12 @@ export default function PagarPremioScreen() {
           </View>
         </ScrollView>
         <View style={styles.acoes}>
-          <TouchableOpacity style={styles.botao} onPress={reimprimir} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={[styles.botao, imprimindo && styles.desabilitado]}
+            onPress={reimprimir}
+            disabled={imprimindo}
+            activeOpacity={0.85}
+          >
             <Ionicons name="print-outline" size={20} color={colors.white} />
             <Text style={styles.botaoTexto}>Imprimir novamente</Text>
           </TouchableOpacity>
@@ -219,6 +245,8 @@ export default function PagarPremioScreen() {
     );
   }
 
+  const podePagar = situacao.pode_pagar && permissoes?.pode_pagar !== 'N';
+
   return (
     <Screen safe="withHeader" contentStyle={styles.flex}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -243,8 +271,8 @@ export default function PagarPremioScreen() {
           <Text style={styles.totalValor}>{formatarMoeda(situacao.total_a_pagar)}</Text>
         </View>
 
-        {!situacao.pode_pagar ? (
-          <Text style={styles.motivo}>{situacao.motivo}</Text>
+        {!podePagar ? (
+          <Text style={styles.motivo}>{situacao.motivo ?? SEM_PERMISSAO}</Text>
         ) : (
           <View style={styles.acoes}>
             <TouchableOpacity

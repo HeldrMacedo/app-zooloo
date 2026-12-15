@@ -40,9 +40,6 @@ vai primeiro. Itens que dependem de decisão do negócio estão no `tech-debt.md
 - [2026-12-07-venda-paridade-app-base](active/2026-12-07-venda-paridade-app-base.md) — extração
   incompatível com a colocação no Preview, cotação 0, `qtd_max_palpites` no JB e `palpiteRegras`
   como espelho do backend
-- [2026-12-07-permissoes-filtros-pos-venda](active/2026-12-07-permissoes-filtros-pos-venda.md) —
-  permissões escondem Reimprimir/Cancelar/Pagar, filtro Premiados, faixa de datas, resultados por
-  jogo e 2ª via do comprovante de prêmio
 - [2026-12-07-pule-parametrizado-colunas](active/2026-12-07-pule-parametrizado-colunas.md) — textos
   do pule vindos da banca e largura por impressora
 
@@ -52,6 +49,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-07-permissoes-filtros-pos-venda](completed/2026-12-07-permissoes-filtros-pos-venda.md) — permissões escondem Reimprimir/Cancelar/Pagar, filtro Premiados, faixa de datas, resultados por jogo e 2ª via do comprovante de prêmio (validar em aparelho)
 - [2026-12-05-jogos-instantaneos](completed/2026-12-05-jogos-instantaneos.md) — Mod. Instantânea (Milhar, Centena, Dezena e Grupo) com resultado no pule (validar em aparelho)
 - [2026-11-26-pagamento-premio](completed/2026-11-26-pagamento-premio.md) — consulta e pagamento de bilhete premiado (comprovante impresso)
 - [2026-11-26-recursos-venda](completed/2026-11-26-recursos-venda.md) — repetir aposta, surpresinha e pré-validação do carrinho; prêmio/valor fixo descartado

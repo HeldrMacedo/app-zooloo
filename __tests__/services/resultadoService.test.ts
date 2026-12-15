@@ -24,6 +24,17 @@ describe('ResultadoService', () => {
     expect(apiCall).toHaveBeenCalledWith({ class: 'ResultadoRestService', method: 'recentes', data: '2026-12-01' });
   });
 
+  it('com jogo envia o filtro_banca', async () => {
+    (apiCall as jest.Mock).mockResolvedValueOnce({});
+    await ResultadoService.consultar('2026-12-01', 4);
+    expect(apiCall).toHaveBeenCalledWith({
+      class: 'ResultadoRestService',
+      method: 'recentes',
+      data: '2026-12-01',
+      filtro_banca: 4,
+    });
+  });
+
   it('propaga o erro do backend', async () => {
     (apiCall as jest.Mock).mockRejectedValueOnce(new Error('Consulta limitada aos últimos 30 dias'));
     await expect(ResultadoService.consultar('2026-10-01')).rejects.toThrow('Consulta limitada aos últimos 30 dias');

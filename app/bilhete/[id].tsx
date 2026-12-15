@@ -1,6 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import { Screen } from '@/components/ui/screen';
+import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
@@ -43,6 +44,7 @@ export default function BilheteDetalheScreen() {
   const [reimprimindo, setReimprimindo] = useState(false);
   const [segundaVia, setSegundaVia] = useState<BilheteDetalheResponse | null>(null);
 
+  const { permissoes } = useAuth();
   const { adicionarItens } = useCarrinho();
   const [repetindo, setRepetindo] = useState(false);
 
@@ -202,8 +204,11 @@ export default function BilheteDetalheScreen() {
   }
 
   const cancelado = bilhete.cancelado === 'S';
+  // Só `N` esconde: sem permissões salvas a ação aparece e o backend decide.
+  const podeReimprimir = permissoes?.pode_reimprimir !== 'N';
+  const podePagar = permissoes?.pode_pagar !== 'N';
   // O backend recusa cancelar bilhete instantâneo: o sorteio já foi feito na venda.
-  const podeCancelar = !bilheteInstantaneo(bilhete);
+  const podeCancelar = permissoes?.pode_cancelar !== 'N' && !bilheteInstantaneo(bilhete);
 
   return (
     <Screen safe="withHeader" contentStyle={styles.flex}>
@@ -251,7 +256,7 @@ export default function BilheteDetalheScreen() {
 
         {acaoErro ? <Text style={styles.erroAcao}>{acaoErro}</Text> : null}
 
-        {temPremioAPagar(bilhete) ? (
+        {podePagar && temPremioAPagar(bilhete) ? (
           <View style={styles.acoes}>
             <TouchableOpacity
               style={[styles.botao, styles.botaoPrimario]}
@@ -284,21 +289,23 @@ export default function BilheteDetalheScreen() {
           </TouchableOpacity>
         </View>
 
-        {!cancelado ? (
+        {!cancelado && (podeReimprimir || podeCancelar) ? (
           <View style={styles.acoes}>
-            <TouchableOpacity
-              style={[styles.botao, styles.botaoPrimario, reimprimindo && styles.desabilitado]}
-              onPress={confirmarReimpressao}
-              disabled={reimprimindo}
-              activeOpacity={0.85}
-            >
-              {reimprimindo ? (
-                <ActivityIndicator color={colors.white} />
-              ) : (
-                <Ionicons name="print-outline" size={20} color={colors.white} />
-              )}
-              <Text style={styles.botaoTexto}>Reimprimir</Text>
-            </TouchableOpacity>
+            {podeReimprimir ? (
+              <TouchableOpacity
+                style={[styles.botao, styles.botaoPrimario, reimprimindo && styles.desabilitado]}
+                onPress={confirmarReimpressao}
+                disabled={reimprimindo}
+                activeOpacity={0.85}
+              >
+                {reimprimindo ? (
+                  <ActivityIndicator color={colors.white} />
+                ) : (
+                  <Ionicons name="print-outline" size={20} color={colors.white} />
+                )}
+                <Text style={styles.botaoTexto}>Reimprimir</Text>
+              </TouchableOpacity>
+            ) : null}
             {podeCancelar ? (
               <TouchableOpacity
                 style={[styles.botao, styles.botaoPerigo]}

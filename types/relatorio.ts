@@ -30,7 +30,8 @@ export interface ResumoCaixaResponse {
   total_vendido: number;
   total_cancelado: number;
   total_liquido: number;
-  total_comissao: number;
+  /** `null` quando `exibe_comissao` não é `S`. */
+  total_comissao: number | null;
   total_premios_pagos: number;
   saldo_liquido: number;
   por_extracao: ResumoExtracao[];
