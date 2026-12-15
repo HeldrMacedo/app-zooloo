@@ -69,6 +69,16 @@ describe('gerarSurpresinha', () => {
     expect(gerarSurpresinha(mod('BIL', 4), 5, aleatorioComSemente(1))).toEqual([]);
   });
 
+  it('pula os palpites que o filtro recusa e testa cada candidato uma vez no fim', () => {
+    const regra = mod('M', 4);
+    expect(gerarSurpresinha(regra, 1, aleatorioComSemente(5), [], (p) => p === '9999')).toEqual(['9999']);
+
+    const nenhum = jest.fn(() => false);
+    expect(gerarSurpresinha(regra, 1, aleatorioComSemente(5), [], nenhum)).toEqual([]);
+    // 50 tentativas às cegas + uma passada pelos 10.000.
+    expect(nenhum.mock.calls.length).toBeLessThanOrEqual(10050);
+  });
+
   it('quantidade zero ou negativa não gera nada', () => {
     expect(gerarSurpresinha(mod('M', 4), 0)).toEqual([]);
   });

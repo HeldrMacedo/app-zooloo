@@ -1,4 +1,6 @@
-import type { ApostaItem, JogoPayload } from '@/types/aposta';
+import type { ApostaItem, Extracao, JogoPayload } from '@/types/aposta';
+import { ehJogoDezenas } from '@/utils/cartelaDezenas';
+import { ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 
 export const calcularTotalAposta = (
   valor: number,
@@ -33,6 +35,23 @@ export const getHojeLocalDate = (date = new Date()): string => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+/**
+ * Motivo para a extração não aceitar o carrinho, ou `null`. Antecipa o
+ * `validarColocacaoDaExtracao` do backend: no JB comum a colocação final vai até a
+ * `premiacao_maxima`. Cartela (colocação fixa no backend) e instantâneo ficam de fora.
+ */
+export const extracaoAceitaItens = (
+  { premiacao_maxima: maxima }: Pick<Extracao, 'premiacao_maxima'>,
+  itens: ApostaItem[],
+): string | null => {
+  if (maxima === undefined) return null;
+  const excede = itens.some((item) => {
+    const filtro = item.filtro_banca ?? 1;
+    return !ehJogoDezenas(filtro) && !ehJogoInstantaneo(filtro) && item.colocacao_final > maxima;
+  });
+  return excede ? `Paga até o ${maxima}º prêmio` : null;
 };
 
 /**

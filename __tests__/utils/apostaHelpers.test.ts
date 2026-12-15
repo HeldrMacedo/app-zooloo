@@ -1,4 +1,10 @@
-import { calcularTotalAposta, parsePalpitesPosicionais, getHojeLocalDate, montarJogosPayload } from '../../utils/apostaHelpers';
+import {
+  calcularTotalAposta,
+  extracaoAceitaItens,
+  getHojeLocalDate,
+  montarJogosPayload,
+  parsePalpitesPosicionais,
+} from '../../utils/apostaHelpers';
 import type { ApostaItem } from '../../types/aposta';
 
 describe('apostaHelpers', () => {
@@ -36,6 +42,25 @@ describe('apostaHelpers', () => {
     it('deve formatar data local no formato YYYY-MM-DD sem fuso UTC', () => {
       const mockDate = new Date(2026, 6, 29, 21, 30, 0); // 2026-07-29 21:30:00 local
       expect(getHojeLocalDate(mockDate)).toBe('2026-07-29');
+    });
+  });
+
+  describe('extracaoAceitaItens', () => {
+    const item = (colocacao_final: number, filtro_banca?: number) =>
+      ({ id_interno: String(colocacao_final), colocacao_inicial: 1, colocacao_final, filtro_banca }) as ApostaItem;
+
+    it('devolve o motivo quando algum item passa da premiacao_maxima', () => {
+      expect(extracaoAceitaItens({ premiacao_maxima: 5 }, [item(5)])).toBeNull();
+      expect(extracaoAceitaItens({ premiacao_maxima: 5 }, [item(1), item(7)])).toBe('Paga até o 5º prêmio');
+      expect(extracaoAceitaItens({ premiacao_maxima: 1 }, [item(2, 1)])).toBe('Paga até o 1º prêmio');
+    });
+
+    it('ignora cartela de dezenas e instantâneo', () => {
+      expect(extracaoAceitaItens({ premiacao_maxima: 1 }, [item(5, 2), item(6, 3), item(5, 4), item(5, 5)])).toBeNull();
+    });
+
+    it('backend antigo, sem premiacao_maxima, não restringe', () => {
+      expect(extracaoAceitaItens({}, [item(10)])).toBeNull();
     });
   });
 

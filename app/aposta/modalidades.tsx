@@ -127,9 +127,9 @@ export default function ModalidadesScreen() {
             ? {
                 filtroBanca: String(filtroBanca),
                 qtdPremios: String(mod.qtd_premios ?? 1),
-                ...(mod.qtd_max_palpites ? { maxPalpites: String(mod.qtd_max_palpites) } : {}),
               }
             : {}),
+          ...(mod.qtd_max_palpites ? { maxPalpites: String(mod.qtd_max_palpites) } : {}),
           ...(mod.palpites_cotados && mod.palpites_cotados.length > 0
             ? { palpitesCotados: JSON.stringify(mod.palpites_cotados) }
             : {}),

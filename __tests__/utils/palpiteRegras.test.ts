@@ -2,6 +2,7 @@ import {
   buscarPalpitesCotados,
   descreverPalpiteCotado,
   formatarEntradaPalpite,
+  palpiteIndisponivel,
   regraDaModalidade,
   totalDigitosPalpite,
   validarPalpite,
@@ -187,6 +188,26 @@ describe('buscarPalpitesCotados', () => {
   it('composta ignora cotado sem componente (cadastrado na própria composta, backend antigo)', () => {
     expect(buscarPalpitesCotados('8765', [{ palpite: '8765', cotacao: 10 }], 'MC')).toEqual([]);
     expect(buscarPalpitesCotados('8765', [{ palpite: '8765', cotacao: 10 }], 'MI')).toEqual([]);
+  });
+});
+
+describe('palpiteIndisponivel', () => {
+  it('cotação 0 recusa com o texto do backend; outra cotação não', () => {
+    expect(palpiteIndisponivel('1234', [{ palpite: '1234', cotacao: 0, componente: 'M' }], 'M')).toBe(
+      'Número 1234 indisponível',
+    );
+    expect(palpiteIndisponivel('1234', [{ palpite: '1234', cotacao: 50, componente: 'M' }], 'M')).toBeNull();
+    expect(palpiteIndisponivel('1234', [], 'M')).toBeNull();
+  });
+
+  it('nos compostos cita a parte a 0%, mesmo com outra parte paga', () => {
+    const cotados = [
+      { palpite: '6789', cotacao: 50, componente: 'M' },
+      { palpite: '789', cotacao: 0, componente: 'C' },
+    ];
+    expect(palpiteIndisponivel('6789', cotados, 'MC')).toBe('Número 789 indisponível');
+    expect(palpiteIndisponivel('9871', cotados, 'CI')).toBe('Número 789 indisponível');
+    expect(palpiteIndisponivel('6780', cotados, 'MC')).toBeNull();
   });
 });
 

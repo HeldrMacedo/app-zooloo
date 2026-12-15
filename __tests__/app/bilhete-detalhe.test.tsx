@@ -165,7 +165,7 @@ describe('BilheteDetalheScreen', () => {
       await waitFor(() => expect(router.push).toHaveBeenCalled());
       expect(Alert.alert).toHaveBeenCalledWith(
         'Repetir bilhete',
-        '1 aposta não foi repetida: a modalidade não está mais disponível.',
+        '1 aposta não foi repetida: a modalidade ou o número não está mais disponível.',
       );
     });
 
@@ -177,7 +177,7 @@ describe('BilheteDetalheScreen', () => {
       fireEvent.press(await findByTestId('botao-repetir'));
 
       expect(
-        await findByText('2 apostas não foram repetidas: as modalidades não estão mais disponíveis.'),
+        await findByText('2 apostas não foram repetidas: a modalidade ou o número não está mais disponível.'),
       ).toBeTruthy();
       expect(mockAdicionarItens).not.toHaveBeenCalled();
       expect(router.push).not.toHaveBeenCalled();

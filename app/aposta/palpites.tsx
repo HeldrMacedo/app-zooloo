@@ -5,6 +5,7 @@ import {
   buscarPalpitesCotados,
   descreverPalpiteCotado,
   formatarEntradaPalpite,
+  palpiteIndisponivel,
   regraDaModalidade,
   totalDigitosPalpite,
   validarPalpite,
@@ -46,7 +47,7 @@ export default function PalpitesScreen() {
   const modalidadeSigla = stringParam(params.modalidadeSigla, 'M');
   const digitosReq = numberParam(params.digitos, 4);
   const qtdColocacao = numberParam(params.qtdColocacao, 1);
-  // Jogo instantâneo: repassados para prêmios; `maxPalpites` ausente = sem limite.
+  // Repassados para prêmios (os dois primeiros só no instantâneo); `maxPalpites` ausente = sem limite.
   const filtroBanca = numberParam(params.filtroBanca, 1);
   const qtdPremios = numberParam(params.qtdPremios, 0);
   const maxPalpites = numberParam(params.maxPalpites, 0);
@@ -74,11 +75,18 @@ export default function PalpitesScreen() {
     [params.palpitesCotados],
   );
 
+  /** Motivo para o palpite não entrar na lista (formato ou cotação 0), ou `null`. */
+  const motivoRecusa = (valor: string): string | null =>
+    validarPalpite(valor, regra) ?? palpiteIndisponivel(valor, cotadosList, modalidadeSigla);
+
   const avisosCotados = useMemo(() => {
     if (cotadosList.length === 0) return [];
     // O palpite em digitação só conta quando completo (evita casar prefixos em compostas).
     const candidatos =
-      palpite && !palpitesAdicionados.includes(palpite) && validarPalpite(palpite, regra) === null
+      palpite &&
+      !palpitesAdicionados.includes(palpite) &&
+      validarPalpite(palpite, regra) === null &&
+      palpiteIndisponivel(palpite, cotadosList, modalidadeSigla) === null
         ? [...palpitesAdicionados, palpite]
         : palpitesAdicionados;
     const avisos = candidatos.flatMap((p) =>
@@ -88,7 +96,7 @@ export default function PalpitesScreen() {
   }, [cotadosList, palpitesAdicionados, palpite, regra, modalidadeSigla]);
 
   const tryAddPalpite = (valor: string): boolean => {
-    const erro = validarPalpite(valor, regra);
+    const erro = motivoRecusa(valor);
     if (erro) {
       setError(erro);
       return false;
@@ -114,7 +122,13 @@ export default function PalpitesScreen() {
       setError(mensagemLimitePalpites(maxPalpites));
       return;
     }
-    const [novo] = gerarSurpresinha(regra, 1, Math.random, palpitesAdicionados);
+    const [novo] = gerarSurpresinha(
+      regra,
+      1,
+      Math.random,
+      palpitesAdicionados,
+      (p) => palpiteIndisponivel(p, cotadosList, modalidadeSigla) === null,
+    );
     if (!novo) {
       setError('Não há mais palpites possíveis nesta modalidade.');
       return;
@@ -130,7 +144,7 @@ export default function PalpitesScreen() {
   const handleAvancar = () => {
     // Palpite digitado e ainda não adicionado (invertida, ou o último antes de avançar) entra junto.
     if (palpite) {
-      const erro = validarPalpite(palpite, regra);
+      const erro = motivoRecusa(palpite);
       if (erro) {
         setError(erro);
         return;
@@ -179,6 +193,9 @@ export default function PalpitesScreen() {
     const completo = formatado.replace(/\D/g, '').length === totalDigitosPalpite(regra);
     if (adicionaAutomatico && completo) {
       tryAddPalpite(formatado);
+    } else if (validarPalpite(formatado, regra) === null) {
+      // Invertida só entra pelo botão: avisa a cotação 0 já na digitação.
+      setError(palpiteIndisponivel(formatado, cotadosList, modalidadeSigla) ?? '');
     }
   };
 

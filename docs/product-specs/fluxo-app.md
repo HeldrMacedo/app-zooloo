@@ -132,7 +132,9 @@ de 01 a 25, duque de grupo `05x12`). Palpites de tamanho fixo entram sozinhos ao
 nas invertidas o vendedor toca em **Adicionar**. Palpite repetido no mesmo item é recusado.
 Se o palpite estiver em `cfg_palpite_cotado` (recebido via `ModalidadeRestService::listar`),
 a tela exibe um aviso com o percentual do prêmio sem bloquear o envio (nos compostos, cita a
-parte expandida: "5678: milhar 8765 pago a 50% do normal").
+parte expandida: "5678: milhar 8765 pago a 50% do normal"). Com cotação 0 o palpite não entra na
+lista: "Número 1234 indisponível". Com `qtd_max_palpites` na modalidade, a tela não deixa passar
+do limite.
 **Surpresinha** adiciona um palpite aleatório por toque, no formato da modalidade
 (`utils/surpresinha.ts`): sem repetir os que já estão na lista, combinações com as partes
 distintas e em ordem (`01x13`), invertida no tamanho mínimo. Quando a modalidade não tem mais
@@ -223,6 +225,10 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   Abre em hoje se houver sorteio hoje; senão na primeira data disponível. "Hoje" é a menor data
   entre o relógio do aparelho e a lista do servidor: aparelho adiantado não esconde o dia de hoje
   (o servidor só devolve datas ainda vendáveis e é quem recusa data passada).
+- No JB comum, extração cuja `premiacao_maxima` é menor que a colocação final de algum item fica
+  desabilitada, com "Paga até o Nº prêmio" no lugar da hora limite; a primeira marcada sozinha é a
+  primeira compatível. Item que entra depois (ex.: "Repetir") desmarca as extrações incompatíveis
+  de todas as datas, com aviso.
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações.
 - **Finaliza** (enviando para o backend, que recalcula oficialmente). Antes de gerar a venda, o
   "Confirmar" chama a **pré-validação** (`BilheteRestService::validar`, não grava nada): item com

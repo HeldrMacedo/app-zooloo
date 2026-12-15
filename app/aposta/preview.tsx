@@ -12,7 +12,7 @@ import AuthService from '@/services/auth';
 import { BilheteService } from '@/services/bilheteService';
 import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
-import { getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
+import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
 import { avisoIgnorados } from '@/utils/repeticao';
@@ -46,7 +46,9 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 /** Sorteio marcado pelo vendedor. Guarda a data: a seleção vale para várias datas no mesmo bilhete. */
-type SorteioSelecionado = { sorteio_id: number; data_sorteio: string; descricao: string };
+type SorteioSelecionado = Pick<Extracao, 'sorteio_id' | 'descricao' | 'premiacao_maxima'> & {
+  data_sorteio: string;
+};
 
 export default function PreviewScreen() {
   const { itens, adicionarItens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
@@ -72,6 +74,11 @@ export default function PreviewScreen() {
   const [selecionados, setSelecionados] = useState<SorteioSelecionado[]>([]);
   // A primeira extração só é marcada sozinha na primeira carga da tela; trocar de data não marca nada.
   const marcouInicial = useRef(false);
+  // Carrinho atual para a carga das extrações, sem recarregá-las a cada mudança de item.
+  const itensRef = useRef(itens);
+  useEffect(() => {
+    itensRef.current = itens;
+  }, [itens]);
   const [ratearExtracoes, setRatearExtracoes] = useState(false);
   const ratear = podeRatear && ratearExtracoes;
   const [loading, setLoading] = useState(false);
@@ -123,10 +130,9 @@ export default function PreviewScreen() {
   // Recarrega as extrações quando a data muda. Resposta de uma data anterior que chegue
   // atrasada é descartada: senão a lista de outro dia apareceria sob a data escolhida.
   useEffect(() => {
-    if (!dataSorteio) {
-      setExtracoes([]);
-      return;
-    }
+    // Limpa antes de buscar: se a busca falhar, as de outra data não podem ficar sob a data escolhida.
+    setExtracoes([]);
+    if (!dataSorteio) return;
     let atual = true;
     setLoading(true);
     (async () => {
@@ -135,15 +141,20 @@ export default function PreviewScreen() {
         if (!atual) return;
         const lista = data || [];
         setExtracoes(lista);
-        const abertos = lista.map((e) => e.sorteio_id);
+        const inicial = lista.find((e) => !extracaoAceitaItens(e, itensRef.current));
         // Lido aqui: o updater abaixo roda depois, quando a ref já foi marcada.
         const primeiraCarga = !marcouInicial.current;
         marcouInicial.current = true;
         setSelecionados((sel) => {
           // Sorteio desta data que não veio mais na lista encerrou (hora limite): sai da seleção.
-          const validos = sel.filter((s) => s.data_sorteio !== dataSorteio || abertos.includes(s.sorteio_id));
-          if (primeiraCarga && validos.length === 0 && lista.length > 0) {
-            return [paraSelecionado(lista[0], dataSorteio)];
+          // As que vieram são refeitas: a `premiacao_maxima` pode ter mudado.
+          const validos = sel.flatMap((s) => {
+            if (s.data_sorteio !== dataSorteio) return [s];
+            const ext = lista.find((e) => e.sorteio_id === s.sorteio_id);
+            return ext ? [paraSelecionado(ext, dataSorteio)] : [];
+          });
+          if (primeiraCarga && validos.length === 0 && inicial) {
+            return [paraSelecionado(inicial, dataSorteio)];
           }
           return validos;
         });
@@ -157,6 +168,21 @@ export default function PreviewScreen() {
       atual = false;
     };
   }, [dataSorteio, versaoExtracoes, filtroBanca]);
+
+  // Item adicionado depois da seleção (ex.: "Repetir") pode passar da colocação que a extração paga.
+  useEffect(() => {
+    const recusadas = selecionados.flatMap((s) => {
+      const motivo = extracaoAceitaItens(s, itens);
+      return motivo ? [{ ...s, motivo }] : [];
+    });
+    if (recusadas.length === 0) return;
+    const ids = recusadas.map((s) => s.sorteio_id);
+    setSelecionados((sel) => sel.filter((s) => !ids.includes(s.sorteio_id)));
+    Alert.alert(
+      recusadas.length > 1 ? 'Extrações desmarcadas' : 'Extração desmarcada',
+      recusadas.map((s) => `${formatarDataBR(s.data_sorteio)} · ${s.descricao}: ${s.motivo}.`).join('\n'),
+    );
+  }, [itens, selecionados]);
 
   const handleSelecionarData = (data: string) => {
     setSeletorAberto(false);
@@ -521,12 +547,16 @@ export default function PreviewScreen() {
                 <View>
                   {extracoes.map((ext) => {
                     const isSelected = extracoesSelecionadas.includes(ext.sorteio_id);
+                    const motivo = extracaoAceitaItens(ext, itens);
                     return (
                       <TouchableOpacity
                         key={ext.sorteio_id}
                         testID={`extracao-${ext.sorteio_id}`}
                         onPress={() => handleToggleExtracao(ext)}
-                        style={styles.extracaoRow}
+                        disabled={!!motivo}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: isSelected, disabled: !!motivo }}
+                        style={[styles.extracaoRow, motivo && styles.extracaoRowDesabilitada]}
                       >
                         <View style={styles.extracaoInfo}>
                           <Text
@@ -538,7 +568,7 @@ export default function PreviewScreen() {
                           >
                             {`Extração ${ext.descricao || ext.descricao_mobile}`}
                           </Text>
-                          <Text style={styles.extracaoHora}>Até {ext.hora_limite}</Text>
+                          <Text style={styles.extracaoHora}>{motivo ?? `Até ${ext.hora_limite}`}</Text>
                         </View>
                         <View
                           testID={isSelected ? `extracao-${ext.sorteio_id}-check` : undefined}
@@ -850,6 +880,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
   },
+  extracaoRowDesabilitada: {
+    opacity: 0.5,
+  },
   extracaoInfo: {
     flex: 1,
     marginRight: 12,
@@ -1012,5 +1045,10 @@ function ErrosDoItem({ mensagens, id }: { mensagens?: string[]; id: string }) {
 }
 
 function paraSelecionado(ext: Extracao, data: string): SorteioSelecionado {
-  return { sorteio_id: ext.sorteio_id, data_sorteio: data, descricao: ext.descricao || ext.descricao_mobile };
+  return {
+    sorteio_id: ext.sorteio_id,
+    data_sorteio: data,
+    descricao: ext.descricao || ext.descricao_mobile,
+    premiacao_maxima: ext.premiacao_maxima,
+  };
 }
