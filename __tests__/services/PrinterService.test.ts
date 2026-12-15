@@ -229,6 +229,34 @@ describe('PrinterService', () => {
     });
   });
 
+  describe('colunas por impressora', () => {
+    it('Bluetooth começa em 32 e guarda a largura escolhida', async () => {
+      await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
+      await PrinterService.setColunasBluetooth(48);
+      await expect(PrinterService.getColunasBluetooth()).resolves.toBe(48);
+      await expect(AsyncStorage.getItem('@zooloo/printer.colunas')).resolves.toBe('48');
+    });
+
+    it('valor desconhecido ou falha do storage volta para 32', async () => {
+      await AsyncStorage.setItem('@zooloo/printer.colunas', '99');
+      await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
+      (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage'));
+      await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
+    });
+
+    it('interna usa 47; Bluetooth usa a escolhida', async () => {
+      await PrinterService.setColunasBluetooth(48);
+      await expect(PrinterService.colunasDoBackend('internal')).resolves.toBe(47);
+      await expect(PrinterService.colunasDoBackend('bluetooth')).resolves.toBe(48);
+    });
+
+    it('sem backend informado segue a impressora que vai imprimir', async () => {
+      await expect(PrinterService.colunasDoBackend()).resolves.toBe(32);
+      (ZoolooPrinterModule.isInternalPrinterAvailable as jest.Mock).mockResolvedValue(true);
+      await expect(PrinterService.colunasDoBackend()).resolves.toBe(47);
+    });
+  });
+
   describe('imprimir', () => {
     const erroNativo = (code: string, message: string) => Object.assign(new Error(message), { code });
 

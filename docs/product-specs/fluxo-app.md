@@ -254,6 +254,11 @@ pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Previ
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 
+**Textos da banca.** Nome da banca no título, "Reclamações: N dia(s)" e o texto da milhar brinde vêm
+do bloco `pule` do backend (`cfg_parametros`), na tela e na impressão. Com `milhar_brinde` `null`
+(desligada ou bilhete instantâneo) o texto do brinde não sai. Sem o bloco (backend antigo), o pule
+sai com o título "COMPROVANTE", sem prazo e sem brinde: o app não inventa valor.
+
 **Compartilhar (WhatsApp e afins) só como imagem.** O botão "Compartilhar no WhatsApp" e o
 "Compartilhar" dos avisos de impressora geram um PNG do cupom exibido na tela
 (`react-native-view-shot`) e abrem a folha de compartilhamento do sistema (`expo-sharing`); o
@@ -268,8 +273,8 @@ extrações. Regras em § 9 (Pós-venda).
 ### 8. Impressão (Fase 3)
 
 Impressão do pule na **térmica** da maquineta POS. Planejada para a Fase 3
-(ver [[plano#12]]). O layout do pule já deve ser pensado para a largura da térmica
-(32/48 colunas) desde agora, para evitar retrabalho.
+(ver [[plano#12]]). A largura segue a impressora: 47 colunas na interna; na Bluetooth, 32 (58 mm) ou
+48 (80 mm), escolhida em Ajustes. O cupom de teste imprime uma régua para conferir a escolha.
 
 ---
 

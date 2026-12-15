@@ -1,6 +1,6 @@
 import type { ReciboColeta, SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { COLUNAS_CUPOM, DIVISOR, MARCA_SEGUNDA_VIA } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA, divisor, quebrarTexto, type OpcoesComprovante } from '@/utils/comprovante';
 import { linhaValor } from '@/utils/relatorioHelpers';
 
 /** Filtro da tela de saldos: D = pontos que devem ao coletor, H = a receber, T = todos. */
@@ -58,20 +58,20 @@ export function filtrarPontos(pontos: SaldoPonto[], filtro: FiltroSaldo): SaldoP
 }
 
 /** Layout ESC/POS do recibo de coleta/pagamento. Só formata o que o backend devolveu. */
-export function gerarLinhasRecibo(r: ReciboColeta, opcoes: { segundaVia?: boolean } = {}): string[] {
-  const corta = (texto: string) => texto.slice(0, COLUNAS_CUPOM);
+export function gerarLinhasRecibo(r: ReciboColeta, opcoes: OpcoesComprovante = {}): string[] {
+  const colunas = opcoes.colunas ?? COLUNAS_CUPOM;
   return [
     `ZOOLOO - RECIBO DE ${r.tipo === 'coleta' ? 'COLETA' : 'PAGAMENTO'}`,
     ...(opcoes.segundaVia ? [MARCA_SEGUNDA_VIA] : []),
-    DIVISOR,
-    corta(`Ponto: ${r.vendedor_nome.toUpperCase()}`),
-    corta(`Coletor: ${r.coletor_nome.toUpperCase()}`),
+    divisor(colunas),
+    `Ponto: ${r.vendedor_nome.toUpperCase()}`,
+    `Coletor: ${r.coletor_nome.toUpperCase()}`,
     `Data: ${formatarDataHora(r.data_hora)}`,
     `Recibo: ${r.lancamento_id}`,
-    DIVISOR,
-    linhaValor(rotuloTipo(r.tipo).toUpperCase(), formatarMoeda(r.valor)),
-    ...(r.observacao ? [corta(`Obs: ${r.observacao}`)] : []),
-    ...(r.saldo_atual !== null ? [linhaValor('Saldo do ponto', formatarMoeda(r.saldo_atual))] : []),
-    DIVISOR,
-  ];
+    divisor(colunas),
+    linhaValor(rotuloTipo(r.tipo).toUpperCase(), formatarMoeda(r.valor), colunas),
+    ...(r.observacao ? [`Obs: ${r.observacao}`] : []),
+    ...(r.saldo_atual !== null ? [linhaValor('Saldo do ponto', formatarMoeda(r.saldo_atual), colunas)] : []),
+    divisor(colunas),
+  ].flatMap((l) => quebrarTexto(l, colunas));
 }

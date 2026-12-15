@@ -45,6 +45,31 @@ describe('gerarLinhasComprovantePremio', () => {
   });
 });
 
+describe('gerarLinhasComprovantePremio por largura', () => {
+  it.each([32, 48])('cabe em %i colunas e quebra palpites longos sem cortar', (colunas) => {
+    const palpites = Array.from({ length: 45 }, (_, i) => String(i + 1).padStart(2, '0'));
+    const longo = {
+      ...comprovante,
+      vendedor_nome: 'Maria Aparecida dos Santos Oliveira de Albuquerque Filha',
+      itens: [{ ...comprovante.itens[0], modalidade_apresentacao: 'Quininha 45', palpites }],
+    };
+    const linhas = gerarLinhasComprovantePremio(longo, { segundaVia: true, colunas });
+    const texto = linhas.join(' ');
+    expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+    expect(linhas).toContain('-'.repeat(colunas));
+    expect(texto).toContain(`Quininha 45: ${palpites.join(', ')}`);
+    expect(texto).toContain('Vendedor: Maria Aparecida dos Santos Oliveira de Albuquerque Filha');
+  });
+});
+
+it('várias colocações premiadas que não cabem com o valor saem inteiras, com o valor na linha de baixo', () => {
+  const item = { ...comprovante.itens[0], sorteado_colocacao: '1,2,3,4,5', sorteado_valor: 10000 };
+  const linhas = gerarLinhasComprovantePremio({ ...comprovante, itens: [item] }, { colunas: 32 });
+  const i = linhas.indexOf('Colocação: 1,2,3,4,5');
+  expect(i).toBeGreaterThan(-1);
+  expect(linhas[i + 1]).toBe('R$ 10.000,00'.padStart(32));
+});
+
 describe('temPremioAPagar', () => {
   const s = (over = {}) => ({ sorteado: 'S', sorteado_pago: 'N', ...over });
 

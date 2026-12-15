@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
+import { COLUNAS_CUPOM } from '@/utils/comprovante';
 import ZoolooPrinterModule, { BluetoothDevice } from '../modules/zooloo-printer';
 
 const PREFERRED_PRINTER_KEY = '@zooloo/printer.preferred';
 const BACKEND_KEY = '@zooloo/printer.backend';
+const COLUNAS_KEY = '@zooloo/printer.colunas';
 
 export type PreferredPrinter = {
   name: string;
@@ -14,6 +16,9 @@ export type PrinterBackend = 'bluetooth' | 'internal';
 
 /** Escolha em Ajustes. `auto`: impressora interna quando o aparelho tem, senão Bluetooth. */
 export type PreferenciaImpressora = 'auto' | PrinterBackend;
+
+/** Colunas da Bluetooth: 32 na bobina de 58 mm, 48 na de 80 mm. */
+export type ColunasBluetooth = 32 | 48;
 
 export type PrintReceiptOptions = {
   /** Sobrepõe a escolha salva em Ajustes. */
@@ -68,6 +73,25 @@ export class PrinterService {
 
   static async setPreferenciaImpressora(preferencia: PreferenciaImpressora): Promise<void> {
     await AsyncStorage.setItem(BACKEND_KEY, preferencia);
+  }
+
+  static async getColunasBluetooth(): Promise<ColunasBluetooth> {
+    try {
+      return (await AsyncStorage.getItem(COLUNAS_KEY)) === '48' ? 48 : 32;
+    } catch {
+      return 32;
+    }
+  }
+
+  static async setColunasBluetooth(colunas: ColunasBluetooth): Promise<void> {
+    await AsyncStorage.setItem(COLUNAS_KEY, String(colunas));
+  }
+
+  /** Largura do cupom na impressora que vai imprimir (ou na do `backend` informado). Nunca lança. */
+  static async colunasDoBackend(backend?: PrinterBackend): Promise<number> {
+    return (backend ?? (await PrinterService.resolverBackend())) === 'internal'
+      ? COLUNAS_CUPOM
+      : PrinterService.getColunasBluetooth();
   }
 
   /** Onde a impressão vai sair, pela escolha (ou pela de Ajustes) e pelo aparelho. */

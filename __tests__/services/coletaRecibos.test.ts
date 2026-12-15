@@ -3,7 +3,7 @@ import { PrinterService } from '../../services/PrinterService';
 import { imprimirPrimeiraVia, imprimirRecibo, reimprimirRecibo } from '../../services/coletaRecibos';
 import type { ReciboColeta } from '../../types/coleta';
 
-jest.mock('../../services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn() } }));
+jest.mock('../../services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
 
 const printReceipt = PrinterService.printReceipt as jest.Mock;
 const recibo: ReciboColeta = {
@@ -50,6 +50,12 @@ describe('coletaRecibos', () => {
     await reimprimirRecibo(recibo);
     await reimprimirRecibo(recibo);
     expect(texto(2)).not.toContain('2ª VIA');
+  });
+
+  it('recibo sai na largura da impressora', async () => {
+    printReceipt.mockResolvedValue(true);
+    await imprimirRecibo(recibo);
+    expect(printReceipt.mock.calls[0][0]).toContain('-'.repeat(32));
   });
 
   it('recibo incompleto ou impressora que lança erro vira false, sem exceção', async () => {

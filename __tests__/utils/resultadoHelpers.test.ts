@@ -1,5 +1,5 @@
 import type { ResultadosResponse } from '@/types/resultado';
-import { COLUNAS_CUPOM, DIVISOR } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, divisor } from '@/utils/comprovante';
 import { gerarLinhasResultados, linhaExtracao, linhaPremio, rotuloExtracao, somarDias } from '@/utils/resultadoHelpers';
 
 const resposta = (over: Partial<ResultadosResponse> = {}): ResultadosResponse => ({
@@ -54,11 +54,11 @@ describe('linhas do cupom', () => {
     expect(linhas).toEqual([
       'ZOOLOO - RESULTADOS',
       'Data: 03/12/2026',
-      DIVISOR,
+      divisor(),
       '000123 PB10:40',
       ' 1º 5724  06 CABRA',
       '10º 4300  25 VACA',
-      DIVISOR,
+      divisor(),
     ]);
     linhas.forEach((l) => expect(l.length).toBeLessThanOrEqual(COLUNAS_CUPOM));
   });
@@ -67,9 +67,9 @@ describe('linhas do cupom', () => {
     expect(gerarLinhasResultados(resposta({ resultados: [] }))).toEqual([
       'ZOOLOO - RESULTADOS',
       'Data: 03/12/2026',
-      DIVISOR,
+      divisor(),
       'Nenhum resultado lançado.',
-      DIVISOR,
+      divisor(),
     ]);
   });
 });
@@ -89,5 +89,19 @@ describe('sorteio instantâneo nos resultados', () => {
     const r = { ...base, sorteio_numero: 31, extracao_descricao: 'Rapidinha', instantanea: true };
     expect(linhaExtracao(r)).toBe('000031 RAPIDINHA - INSTANTÂNEA');
     expect(gerarLinhasResultados(resposta({ resultados: [r] }))).toContain('000031 RAPIDINHA - INSTANTÂNEA');
+  });
+});
+
+describe('resultados por largura', () => {
+  it.each([32, 48])('cabe em %i colunas e quebra extração e jogo longos sem cortar', (colunas) => {
+    const base = resposta().resultados[0];
+    const r = { ...base, extracao_descricao: 'Rapidinha especial da tarde de sábado', instantanea: true };
+    const linhas = gerarLinhasResultados(resposta({ resultados: [r] }), 'Jogo com um nome muito comprido para o cupom', colunas);
+    const texto = linhas.join(' ');
+    expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+    expect(linhas).toContain(divisor(colunas));
+    expect(linhas).toContain(' 1º 5724  06 CABRA');
+    expect(texto).toContain('000123 RAPIDINHA ESPECIAL DA TARDE DE SÁBADO - INSTANTÂNEA');
+    expect(texto).toContain('JOGO COM UM NOME MUITO COMPRIDO PARA O CUPOM');
   });
 });

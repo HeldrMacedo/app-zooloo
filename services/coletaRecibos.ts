@@ -31,7 +31,8 @@ async function gravarIds(ids: number[]): Promise<void> {
 /** Gera e imprime; `false` em qualquer falha (recibo incompleto, impressora). Nunca lança. */
 export async function imprimirRecibo(recibo: ReciboColeta, opcoes: { segundaVia?: boolean } = {}): Promise<boolean> {
   try {
-    return await PrinterService.printReceipt(gerarLinhasRecibo(recibo, opcoes));
+    const colunas = await PrinterService.colunasDoBackend();
+    return await PrinterService.printReceipt(gerarLinhasRecibo(recibo, { ...opcoes, colunas }));
   } catch {
     return false;
   }

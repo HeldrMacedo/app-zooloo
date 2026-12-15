@@ -19,8 +19,8 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
       liberados, e o rateio é dividido no app (`utils/apostaHelpers.ts:280`).
 - [ ] **Dias da semana por modalidade** (`TipoJogoDiaSemana`).
 - [ ] **Janela de horário de venda do instantâneo** ("Limite horario venda excedido").
-- [ ] **Milhar brinde automático** (sugestão, mínimo, `ValidaBrinde`); o texto do rodapé sai do
-      backend no plano `2026-12-07-pule-parametrizado-colunas`.
+- [ ] **Milhar brinde automático** (sugestão, mínimo, `ValidaBrinde`); o texto do rodapé já vem do
+      backend.
 - [ ] **Cancelamento por solicitação** com aprovação e consulta de status, e lista fixa de
       motivos; senha gerencial em telas sensíveis.
 - [ ] **Coleta:** lançamento por boletim e confirmação de cancelamento de pule pelo coletor.
@@ -57,8 +57,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Jogos instantâneos
 
-- [ ] Pule instantâneo imprime o rodapé fixo "ATENÇÃO... MILHAR BRINDE", mas o app-base nunca
-      dava brinde no JI. Decidir com a banca se o rodapé sai nesse bilhete.
 - [ ] Item instantâneo que volte sem `numeros_sorteados` (só com backend quebrado) ainda mostra
       "Não foi desta vez!". O app-base mostrava "Falha ao receber jogo.".
 - [ ] Carrinho vazio aberto pelo fluxo instantâneo mostra a seção de data/extração do JB (o
@@ -109,6 +107,13 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 - [ ] Coleta (`coletaRecibos`) ainda usa `printReceipt` (só `boolean`): a tela não mostra o
       motivo da falha da impressora.
 
+## Impressora Bluetooth
+
+- [ ] Relatórios (`gerarLinhasRelatorio`: caixa, movimento, comissão e fechamento) ainda saem em 47
+      colunas e quebram na Bluetooth. Ficaram fora do plano `2026-12-07-pule-parametrizado-colunas`;
+      basta passar `colunas` como nos outros geradores.
+- [ ] Validar em aparelho: pule, recibo, prêmio e resultados em 32 (58 mm) e 48 (80 mm) colunas.
+
 ## Pós-venda (bilhetes)
 
 - [ ] Validar em aparelho: calendário de período, chips em tela estreita e 2ª via do prêmio na térmica.
@@ -138,7 +143,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 - [ ] No lote, o tipo da linha (padrão = `tipo_sugerido`) pode mudar se o saldo mudar no refresh de
       foco antes de o coletor confirmar (a confirmação mostra o tipo de cada linha).
 - [ ] Falha na recarga depois de excluir em "Lançamentos do dia" fica silenciosa.
-- [ ] Observação longa é cortada no recibo (sem quebra em linhas).
 - [ ] `accessibilityLabel` do botão de tipo no lote não diz o tipo atual.
 - [ ] `login()` grava o perfil de coletor depois do token; o perfil só é relido no próximo login
       (coletor desativado continua vendo o menu até sair; o backend recusa as chamadas).

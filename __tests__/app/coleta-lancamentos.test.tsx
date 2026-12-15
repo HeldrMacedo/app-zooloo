@@ -9,7 +9,7 @@ import { PrinterService } from '@/services/PrinterService';
 jest.mock('@/services/coletaService', () => ({
   ColetaService: { lancamentos: jest.fn(), excluir: jest.fn() },
 }));
-jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn() } }));
+jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
 jest.mock('expo-router', () => {
   const React = require('react');
   return { router: { push: jest.fn() }, useFocusEffect: (cb) => React.useEffect(cb, [cb]) };

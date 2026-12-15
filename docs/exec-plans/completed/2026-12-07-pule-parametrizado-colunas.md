@@ -1,10 +1,10 @@
 ---
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-15
 fase: 5
-status: a-fazer
+status: concluido
 branch: feat/pule-parametrizado-colunas
-tags: [tarefa, status/a-fazer, impressao]
+tags: [tarefa, status/concluido, impressao]
 ---
 
 # Pule com os textos da banca e largura por impressora
@@ -41,42 +41,42 @@ tags: [tarefa, status/a-fazer, impressao]
    `PrinterService.colunasDoBackend()` e passa o valor. A tela (`PuleTermica`) continua em 47.
 
 ## Critérios de Aceite
-- [ ] Pule impresso e na tela usam `pule.*` do backend; sem o bloco, seguem a decisão 1.
-- [ ] Pule instantâneo sem `milhar_brinde` não imprime o rodapé de brinde (fecha o item do
+- [x] Pule impresso e na tela usam `pule.*` do backend; sem o bloco, seguem a decisão 1.
+- [x] Pule instantâneo sem `milhar_brinde` não imprime o rodapé de brinde (fecha o item do
       `tech-debt.md`, seção "Jogos instantâneos").
-- [ ] Nenhuma linha passa de `colunas` em nenhum dos quatro comprovantes (teste com 32 e 48).
-- [ ] Ajustes permite escolher a largura da Bluetooth.
-- [ ] `npm run check` verde.
+- [x] Nenhuma linha passa de `colunas` em nenhum dos quatro comprovantes (teste com 32 e 48).
+- [x] Ajustes permite escolher a largura da Bluetooth.
+- [x] `npm run check` verde.
 
 ## Subtarefas
-1. [ ] **Tipos:** em `types/` (onde está `BilheteRegistroResponse`), acrescentar
+1. [x] **Tipos:** em `types/` (onde está `BilheteRegistroResponse`), acrescentar
    `pule?: { nome_banca: string; dias_reclamacao: number; milhar_brinde: { valor_minimo: string; valor_premio: string } | null; mensagens?: string[] } | null`.
    Conferir o formato final em `docs/references/backend-zooloo.md` depois do plano do backend.
-2. [ ] **Teste (falha primeiro)** em `__tests__/utils/comprovante.test.ts`:
+2. [x] **Teste (falha primeiro)** em `__tests__/utils/comprovante.test.ts`:
    - com `pule = { nome_banca: 'Banca X', dias_reclamacao: 3, milhar_brinde: { valor_minimo: '5.00', valor_premio: '300.00' } }`,
      as linhas trazem "BANCA X - COMPROVANTE", "Reclamações: 3 dia(s)", "A PARTIR DE 5,00" e "VALOR DE 300,00";
    - com `milhar_brinde: null` não há linha com "MILHAR BRINDE";
    - sem `pule` vale a decisão 1.
-3. [ ] **Implementar** em `utils/comprovante.ts:126-196` (formatar o valor com o helper de moeda já
+3. [x] **Implementar** em `utils/comprovante.ts:126-196` (formatar o valor com o helper de moeda já
    usado no arquivo) e no rodapé de `components/PuleTermica.tsx:244-249`; teste da tela em
    `__tests__/components/` para o rodapé.
-4. [ ] **Teste de largura (falha primeiro):** para `gerarLinhasComprovante`, `gerarLinhasRecibo`
+4. [x] **Teste de largura (falha primeiro):** para `gerarLinhasComprovante`, `gerarLinhasRecibo`
    (`utils/coletaHelpers.ts:61`), `gerarLinhasComprovantePremio` (`utils/premioHelpers.ts:11`) e
    `gerarLinhasResultados` (`utils/resultadoHelpers.ts:39`), com `colunas` 32 e 48:
    `linhas.every(l => l.length <= colunas)`. Incluir um caso com palpites longos (cartela de
    Quininha, `quebrarDezenas`) e nome de operador longo.
-5. [ ] **Implementar:** trocar `COLUNAS_CUPOM`, `DIVISOR` e `DIVISOR_APOSTAS` constantes por
+5. [x] **Implementar:** trocar `COLUNAS_CUPOM`, `DIVISOR` e `DIVISOR_APOSTAS` constantes por
    funções de `colunas` (`divisor(colunas)`, `divisorApostas(colunas)`); o padding de pontos
    (`45 - palpitesStr.length`) passa a usar `colunas - 2`; textos longos quebram em linhas, sem
    cortar. Manter o padrão de 47 para não mudar a interna.
-6. [ ] **PrinterService + Ajustes:**
+6. [x] **PrinterService + Ajustes:**
    - `PrinterService.getColunasBluetooth()` / `setColunasBluetooth(32 | 48)`;
    - `PrinterService.colunasDoBackend(backend)`: interna → 47, Bluetooth → a salva;
    - seletor em `app/(tabs)/configuracoes.tsx`, perto da escolha de impressora;
    - os quatro chamadores passam o valor (`components/PuleTermica.tsx:83`,
      `services/coletaRecibos.ts:34`, `app/bilhete/pagar/[id].tsx:85,156`, `app/relatorios/resultados.tsx:78`);
    - testes em `__tests__/services/PrinterService.test.ts` e `__tests__/app/configuracoes.test.tsx`.
-7. [ ] **Docs:**
+7. [x] **Docs:**
    - `ARCHITECTURE.md`, seção de impressão: colunas por backend;
    - `docs/product-specs/fluxo-app.md`, pule: os textos vêm da banca;
    - `tech-debt.md`: tirar o item do rodapé do JI; manter o da fonte da interna;
@@ -89,3 +89,12 @@ tags: [tarefa, status/a-fazer, impressao]
 
 ## Log de progresso
 - 2026-12-07: plano criado a partir da auditoria com o app-base.
+- 2026-12-15: implementado com teste antes do código. `mensagens` ficou fora do tipo: o backend decidiu
+  não mandar (plano `app-pule-parametros`, decisão 3). `nome_banca` vazio no cadastro também sai só
+  "COMPROVANTE". "BILHETE VÁLIDO PARA RECLAMAÇÃO" continua sem o bloco, por não trazer valor da banca.
+- 2026-12-15: o cupom de teste de Ajustes passou a imprimir uma régua na largura escolhida.
+- 2026-12-15: relatórios continuam em 47 colunas (fora do escopo; registrado no `tech-debt.md`).
+  Falta validar em aparelho.
+- 2026-12-15: revisão Codex (gpt-6.3-astra, medium): dois P2 corrigidos com teste. Em 32 colunas o
+  comprovante de prêmio cortava a lista de colocações premiadas (o valor agora desce de linha), e os
+  controles de Ajustes passaram a rolar com a lista, para não esconder as impressoras em tela baixa.

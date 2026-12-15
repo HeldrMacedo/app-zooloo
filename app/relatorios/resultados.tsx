@@ -102,7 +102,8 @@ export default function ResultadosScreen() {
   const imprimir = () =>
     comTrava(async () => {
       if (!resposta) return;
-      const r = await PrinterService.imprimir(gerarLinhasResultados(resposta, nomeJogo));
+      const colunas = await PrinterService.colunasDoBackend();
+      const r = await PrinterService.imprimir(gerarLinhasResultados(resposta, nomeJogo, colunas));
       if (!r.ok) Alert.alert('Impressão', r.mensagem);
     });
 

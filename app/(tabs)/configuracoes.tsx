@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import {
+  ColunasBluetooth,
   PreferenciaImpressora,
   PreferredPrinter,
   PrinterService,
@@ -24,6 +25,11 @@ const ESCOLHAS: { valor: PreferenciaImpressora; rotulo: string }[] = [
   { valor: 'bluetooth', rotulo: 'Bluetooth' },
 ];
 
+const LARGURAS: { valor: ColunasBluetooth; rotulo: string }[] = [
+  { valor: 32, rotulo: '58 mm (32 colunas)' },
+  { valor: 48, rotulo: '80 mm (48 colunas)' },
+];
+
 export default function ConfiguracoesScreen() {
   const [devices, setDevices] = useState<BluetoothDevice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,6 +39,7 @@ export default function ConfiguracoesScreen() {
   const [printing, setPrinting] = useState(false);
   const [internalAvailable, setInternalAvailable] = useState(false);
   const [preferencia, setPreferencia] = useState<PreferenciaImpressora>('auto');
+  const [colunasBluetooth, setColunasBluetooth] = useState<ColunasBluetooth>(32);
 
   const loadDevices = useCallback(async () => {
     setLoading(true);
@@ -40,6 +47,7 @@ export default function ConfiguracoesScreen() {
       const internal = await PrinterService.isInternalPrinterAvailable();
       setInternalAvailable(internal);
       setPreferencia(await PrinterService.getPreferenciaImpressora());
+      setColunasBluetooth(await PrinterService.getColunasBluetooth());
 
       const ok = await PrinterService.ensureBluetoothPermissions();
       if (!ok) {
@@ -123,15 +131,22 @@ export default function ConfiguracoesScreen() {
     await PrinterService.setPreferenciaImpressora(escolha);
   };
 
+  const handleEscolherLargura = async (colunas: ColunasBluetooth) => {
+    setColunasBluetooth(colunas);
+    await PrinterService.setColunasBluetooth(colunas);
+  };
+
   const handleTestPrint = async () => {
     setPrinting(true);
     try {
+      const colunas = await PrinterService.colunasDoBackend();
       const r = await PrinterService.imprimir([
         'ZOOLOO BET - TESTE DE IMPRESSÃO',
         '===============================',
         'Data: ' + new Date().toLocaleString(),
         'Acentuação: ÁÉÍÓÚ ÂÊÔ ÃÕ Ç',
-        '0123456789012345678901234567890123456789012345 6',
+        // Régua: se quebrar em duas linhas, a largura escolhida é maior que a da impressora.
+        '0123456789'.repeat(5).slice(0, colunas),
         '===============================',
         'Obrigado por utilizar o Zooloo',
       ]);
@@ -206,69 +221,93 @@ export default function ConfiguracoesScreen() {
         </TouchableOpacity>
       </View>
 
-      {preferred && (
-        <View style={styles.preferredBanner}>
-          <Ionicons name="star" size={16} color={colors.blue[600]} />
-          <Text style={styles.preferredText} numberOfLines={2}>
-            Preferida: {preferred.name} ({preferred.macAddress})
-          </Text>
-          <TouchableOpacity onPress={handleClearPreferred} hitSlop={8}>
-            <Text style={styles.clearPreferred}>Limpar</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {internalAvailable ? (
-        <View style={styles.internalBanner} testID="escolha-impressora">
-          <Text style={styles.internalBannerText}>
-            Esta maquineta tem impressora interna. Onde imprimir:
-          </Text>
-          <View style={styles.escolhas}>
-            {ESCOLHAS.map((e) => (
-              <TouchableOpacity
-                key={e.valor}
-                testID={`impressora-${e.valor}`}
-                style={[styles.escolha, preferencia === e.valor && styles.escolhaAtiva]}
-                onPress={() => handleEscolherImpressora(e.valor)}
-              >
-                <Text style={[styles.escolhaTexto, preferencia === e.valor && styles.textWhite]}>
-                  {e.rotulo}
+      {/* Os controles rolam com a lista: em maquineta de tela baixa, fixos, não sobraria espaço para ela. */}
+      <FlatList
+        data={loading ? [] : devices}
+        keyExtractor={(item) => item.macAddress}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContainer}
+        ListHeaderComponentStyle={styles.listHeader}
+        ListHeaderComponent={
+          <>
+            {preferred && (
+              <View style={styles.preferredBanner}>
+                <Ionicons name="star" size={16} color={colors.blue[600]} />
+                <Text style={styles.preferredText} numberOfLines={2}>
+                  Preferida: {preferred.name} ({preferred.macAddress})
                 </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      ) : (
-        <View style={styles.internalBanner}>
-          <Text style={styles.internalBannerText}>
-            Este aparelho não tem impressora interna. Use uma impressora Bluetooth.
-          </Text>
-        </View>
-      )}
+                <TouchableOpacity onPress={handleClearPreferred} hitSlop={8}>
+                  <Text style={styles.clearPreferred}>Limpar</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
-      {loading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.blue[500]} />
-          <Text style={styles.loadingText}>Buscando dispositivos...</Text>
-        </View>
-      ) : devices.length === 0 ? (
-        <View style={styles.centerContainer}>
-          <Ionicons name="bluetooth-outline" size={48} color={colors.gray[400]} />
-          <Text style={styles.emptyText}>Nenhuma impressora pareada encontrada.</Text>
-          <Text style={styles.emptySubText}>
-            1. Conceda permissão de Bluetooth ao app.{'\n'}
-            2. Pareie a impressora nas configurações do Android.{'\n'}
-            3. Toque em Atualizar.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={devices}
-          keyExtractor={(item) => item.macAddress}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContainer}
-        />
-      )}
+            {internalAvailable ? (
+              <View style={styles.internalBanner} testID="escolha-impressora">
+                <Text style={styles.internalBannerText}>
+                  Esta maquineta tem impressora interna. Onde imprimir:
+                </Text>
+                <View style={styles.escolhas}>
+                  {ESCOLHAS.map((e) => (
+                    <TouchableOpacity
+                      key={e.valor}
+                      testID={`impressora-${e.valor}`}
+                      style={[styles.escolha, preferencia === e.valor && styles.escolhaAtiva]}
+                      onPress={() => handleEscolherImpressora(e.valor)}
+                    >
+                      <Text style={[styles.escolhaTexto, preferencia === e.valor && styles.textWhite]}>
+                        {e.rotulo}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <View style={styles.internalBanner}>
+                <Text style={styles.internalBannerText}>
+                  Este aparelho não tem impressora interna. Use uma impressora Bluetooth.
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.internalBanner}>
+              <Text style={styles.internalBannerText}>Largura do papel da impressora Bluetooth:</Text>
+              <View style={styles.escolhas}>
+                {LARGURAS.map((l) => (
+                  <TouchableOpacity
+                    key={l.valor}
+                    testID={`colunas-${l.valor}`}
+                    style={[styles.escolha, colunasBluetooth === l.valor && styles.escolhaAtiva]}
+                    onPress={() => handleEscolherLargura(l.valor)}
+                  >
+                    <Text style={[styles.escolhaTexto, colunasBluetooth === l.valor && styles.textWhite]}>
+                      {l.rotulo}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </>
+        }
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.centerContainer}>
+              <ActivityIndicator size="large" color={colors.blue[500]} />
+              <Text style={styles.loadingText}>Buscando dispositivos...</Text>
+            </View>
+          ) : (
+            <View style={styles.centerContainer}>
+              <Ionicons name="bluetooth-outline" size={48} color={colors.gray[400]} />
+              <Text style={styles.emptyText}>Nenhuma impressora pareada encontrada.</Text>
+              <Text style={styles.emptySubText}>
+                1. Conceda permissão de Bluetooth ao app.{'\n'}
+                2. Pareie a impressora nas configurações do Android.{'\n'}
+                3. Toque em Atualizar.
+              </Text>
+            </View>
+          )
+        }
+      />
 
       {(connectedDevice || preferred || internalAvailable) && (
         <View style={styles.footer}>
@@ -390,7 +429,7 @@ const styles = StyleSheet.create({
     color: colors.gray[600],
   },
   centerContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -415,8 +454,11 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   listContainer: {
-    padding: 16,
+    flexGrow: 1,
     paddingBottom: 24,
+  },
+  listHeader: {
+    marginBottom: 16,
   },
   deviceCard: {
     flexDirection: 'row',
@@ -425,6 +467,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.card,
     padding: 16,
     borderRadius: 12,
+    marginHorizontal: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border.light,

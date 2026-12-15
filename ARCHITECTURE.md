@@ -84,6 +84,12 @@ em Ajustes (`getPreferenciaImpressora`, AsyncStorage), ou de `options.backend`:
 - `'internal'`: só a interna.
 - `'bluetooth'`: impressora pareada/preferida; reconecta (`ensureConnected`) antes de imprimir.
 
+**Largura do cupom:** quem imprime pergunta `PrinterService.colunasDoBackend()` e passa `colunas` ao
+gerador de linhas (pule, recibo da coleta, pagamento de prêmio e resultados). Interna: 47
+(`COLUNAS_CUPOM`, também a largura da tela). Bluetooth: 32 (58 mm, padrão) ou 48 (80 mm), escolhida
+em Ajustes e salva em `@zooloo/printer.colunas`. Texto longo quebra em linhas (`quebrarTexto` em
+`utils/comprovante.ts`), sem cortar. Os relatórios (`gerarLinhasRelatorio`) ainda saem em 47.
+
 **Interna (CloudPOS / WizarPOS):** `CloudPosPrinter.kt` usa o SDK oficial (AAR em
 `modules/zooloo-printer/android/libs/`, ver o README de lá). Reconhece a maquineta por
 `ro.wp.product.model` + `POSTerminal.isDeviceExist`. Em celular comum o SDK nem é carregado.

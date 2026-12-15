@@ -1,7 +1,7 @@
 // @ts-nocheck
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, FlatList } from 'react-native';
 import ConfiguracoesScreen from '../../app/(tabs)/configuracoes';
 import { colors } from '@/assets/styles/colors';
 import { PrinterService } from '@/services/PrinterService';
@@ -17,6 +17,9 @@ jest.mock('@/services/PrinterService', () => ({
     isInternalPrinterAvailable: jest.fn(),
     getPreferenciaImpressora: jest.fn(),
     setPreferenciaImpressora: jest.fn(),
+    getColunasBluetooth: jest.fn(),
+    setColunasBluetooth: jest.fn(),
+    colunasDoBackend: jest.fn(),
     ensureBluetoothPermissions: jest.fn(),
     getPreferredPrinter: jest.fn(),
     getPairedDevices: jest.fn(),
@@ -33,6 +36,8 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   svc.isInternalPrinterAvailable.mockResolvedValue(true);
   svc.getPreferenciaImpressora.mockResolvedValue('auto');
+  svc.getColunasBluetooth.mockResolvedValue(32);
+  svc.colunasDoBackend.mockResolvedValue(32);
   svc.ensureBluetoothPermissions.mockResolvedValue(true);
   svc.getPreferredPrinter.mockResolvedValue(null);
   svc.getPairedDevices.mockResolvedValue([]);
@@ -90,5 +95,48 @@ describe('Ajustes — impressora interna da maquineta', () => {
       fireEvent.press(botao);
     });
     expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Impressora sem papel ou com a tampa aberta.');
+  });
+});
+
+describe('Ajustes — largura da impressora Bluetooth', () => {
+  it('mostra a largura salva, também no celular sem impressora interna', async () => {
+    svc.isInternalPrinterAvailable.mockResolvedValue(false);
+    svc.getColunasBluetooth.mockResolvedValue(48);
+    const { findByTestId, getByTestId } = render(<ConfiguracoesScreen />);
+    await findByTestId('colunas-48');
+    await waitFor(() => expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: colors.blue[600] }));
+    expect(getByTestId('colunas-32')).toHaveStyle({ backgroundColor: colors.white });
+  });
+
+  it('controles rolam junto com a lista, para caber em tela baixa', async () => {
+    svc.getPreferredPrinter.mockResolvedValue({ name: 'MTP-II', macAddress: 'AA:BB' });
+    svc.getPairedDevices.mockResolvedValue([{ name: 'MTP-II', macAddress: 'AA:BB' }]);
+    const { findByText, UNSAFE_getByType } = render(<ConfiguracoesScreen />);
+    await findByText('AA:BB');
+    const lista = within(UNSAFE_getByType(FlatList));
+    expect(lista.getByTestId('colunas-48')).toBeTruthy();
+    expect(lista.getByTestId('escolha-impressora')).toBeTruthy();
+    expect(lista.getByText('Limpar')).toBeTruthy();
+  });
+
+  it('escolher 80 mm salva 48 colunas e marca a opção', async () => {
+    const { findByTestId, getByTestId } = render(<ConfiguracoesScreen />);
+    const botao = await findByTestId('colunas-48');
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+    expect(svc.setColunasBluetooth).toHaveBeenCalledWith(48);
+    expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: colors.blue[600] });
+  });
+
+  it('cupom de teste leva uma régua na largura da impressora', async () => {
+    svc.imprimir.mockResolvedValue({ ok: true });
+    svc.colunasDoBackend.mockResolvedValue(48);
+    const { findByText } = render(<ConfiguracoesScreen />);
+    const botao = await findByText('Imprimir Cupom de Teste');
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+    expect(svc.imprimir.mock.calls[0][0]).toContain('012345678901234567890123456789012345678901234567');
   });
 });

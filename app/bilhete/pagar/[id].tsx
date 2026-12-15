@@ -96,8 +96,9 @@ export default function PagarPremioScreen() {
     imprimindoRef.current = true;
     setImprimindo(true);
     try {
+      const colunas = await PrinterService.colunasDoBackend();
       const r = await PrinterService.imprimir(
-        gerarLinhasComprovantePremio(c, { segundaVia: originalImpressaRef.current }),
+        gerarLinhasComprovantePremio(c, { segundaVia: originalImpressaRef.current, colunas }),
       );
       if (r.ok) originalImpressaRef.current = true;
       else Alert.alert('Impressão', r.mensagem);

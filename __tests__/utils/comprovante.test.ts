@@ -1,13 +1,21 @@
 import {
   COLUNAS_CUPOM,
   cabecalhoPule,
+  divisor,
+  divisorApostas,
   gerarLinhasComprovante,
   linhaSorteio,
   linhasPremioJI,
   linhasResultadoJI,
   quebrarDezenas,
+  quebrarTexto,
 } from '@/utils/comprovante';
 
+const PULE = {
+  nome_banca: 'Zooloo',
+  dias_reclamacao: 6,
+  milhar_brinde: { valor_minimo: '5.00', valor_premio: '300.00' },
+};
 const DIVISOR = '-'.repeat(47);
 const DIVISOR_APOSTAS = '-'.repeat(21) + 'APOSTAS' + '-'.repeat(19);
 
@@ -38,6 +46,7 @@ const bilhete = (sorteios: unknown[] | undefined) =>
     area_descricao: 'centro',
     terminal_id: 7,
     sorteios,
+    pule: PULE,
   }) as any;
 
 const RODAPE = [
@@ -341,5 +350,85 @@ describe('jogo instantâneo no pule', () => {
     const linhas = gerarLinhasComprovante(bilhete([sorteio()]));
     expect(linhas).not.toContain('Resultado JI:');
     expect(linhas.some((l) => l.startsWith('Prêmio:'))).toBe(false);
+  });
+});
+
+describe('textos da banca (bloco pule do backend)', () => {
+  const comPule = (pule: unknown) => gerarLinhasComprovante({ ...bilhete([sorteio()]), pule });
+  const bancaX = { ...PULE, nome_banca: 'Banca X', dias_reclamacao: 3 };
+
+  it('usa nome da banca, prazo de reclamação e valores da milhar brinde', () => {
+    const linhas = comPule({ ...bancaX, milhar_brinde: { valor_minimo: '10.00', valor_premio: '450.50' } });
+    const texto = linhas.join(' ');
+    expect(linhas[0]).toBe('BANCA X - COMPROVANTE');
+    expect(linhas).toContain('Reclamações: 3 dia(s)');
+    expect(texto).toContain('A PARTIR DE 10,00');
+    expect(texto).toContain('VALOR DE 450,50.');
+  });
+
+  it('milhar_brinde null não imprime o texto do brinde', () => {
+    const linhas = comPule({ ...bancaX, milhar_brinde: null });
+    expect(linhas.some((l) => l.includes('BRINDE') || l.includes('ATENÇÃO'))).toBe(false);
+    expect(linhas).toContain('Reclamações: 3 dia(s)');
+  });
+
+  it.each([undefined, null])('sem o bloco (%s) não inventa banca, prazo nem brinde', (pule) => {
+    const linhas = comPule(pule);
+    expect(linhas[0]).toBe('COMPROVANTE');
+    expect(linhas.some((l) => l.startsWith('Reclamações') || l.includes('BRINDE') || l.includes('ZOOLOO'))).toBe(false);
+    const aviso = linhas.indexOf('-- BILHETE VÁLIDO PARA RECLAMAÇÃO --');
+    expect(linhas.slice(aviso + 1, aviso + 3)).toEqual([DIVISOR, 'AB12CD34']);
+  });
+
+  it('nome da banca vazio no cadastro sai só COMPROVANTE', () => {
+    expect(comPule({ ...bancaX, nome_banca: '' })[0]).toBe('COMPROVANTE');
+  });
+});
+
+describe('largura por impressora', () => {
+  const dezenas = Array.from({ length: 45 }, (_, i) => String(i + 1).padStart(2, '0'));
+
+  it.each([32, 47, 48])('divisores ocupam exatamente %i colunas', (colunas) => {
+    expect(divisor(colunas)).toBe('-'.repeat(colunas));
+    expect(divisorApostas(colunas)).toHaveLength(colunas);
+    expect(divisorApostas(colunas)).toMatch(/^-+APOSTAS-+$/);
+  });
+
+  it('quebrarTexto quebra entre palavras, parte a palavra maior que a linha e não perde nada', () => {
+    expect(quebrarTexto('cabe  assim', 32)).toEqual(['cabe  assim']);
+    expect(quebrarTexto('um dois tres', 7)).toEqual(['um dois', 'tres']);
+    expect(quebrarTexto('a ABCDEFGHIJ z', 4)).toEqual(['a', 'ABCD', 'EFGH', 'IJ z']);
+  });
+
+  it.each([32, 48])('pule com textos longos cabe em %i colunas sem cortar', (colunas) => {
+    const palpites = Array.from({ length: 20 }, (_, i) => String(1000 + i));
+    const dados = {
+      ...bilhete([
+        sorteio({ palpites, extracao_descricao: 'EXTRAÇÃO COM NOME BEM COMPRIDO DA TARDE' }),
+        sorteio({ palpites: dezenas, modalidade_apresentacao: 'Quininha 45', modalidade_sigla: 'QUI' }),
+      ]),
+      vendedor_nome: 'Maria Aparecida dos Santos Oliveira de Albuquerque Filha',
+      pule: { ...PULE, nome_banca: 'Banca com um nome realmente muito comprido' },
+    };
+    const linhas = gerarLinhasComprovante(dados, { colunas });
+    const texto = linhas.join(' ');
+
+    expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+    expect(texto).toContain('Operador: MARIA APARECIDA DOS SANTOS OLIVEIRA DE ALBUQUERQUE FILHA');
+    expect(texto).toContain(palpites.join(', '));
+    expect(texto).toContain(dezenas.join(' '));
+    expect(linhas).toContain(divisor(colunas));
+    expect(linhas).toContain(divisorApostas(colunas));
+  });
+
+  it('pule instantâneo cabe em 32 colunas', () => {
+    const inst = sorteio({ instantanea: true, numeros_sorteados: [{ posicao: 1, numero: '8219', grupo: 5 }] });
+    const linhas = gerarLinhasComprovante({ ...bilhete([inst]), premio_total: 0 }, { colunas: 32 });
+    expect(linhas.filter((l) => l.length > 32)).toEqual([]);
+  });
+
+  it('palpites curtos completam com pontos até duas colunas antes do fim', () => {
+    const linhas = gerarLinhasComprovante(bilhete([sorteio()]), { colunas: 32 });
+    expect(linhas).toContain('1234, 5678'.padEnd(30, '.'));
   });
 });
