@@ -10,7 +10,7 @@ jest.mock('@/services/relatorioService', () => ({
   RelatorioService: { situacaoFechamento: jest.fn(), fecharDia: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { imprimir: jest.fn() },
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -87,6 +87,7 @@ describe('FechamentoScreen', () => {
     const texto = PrinterService.imprimir.mock.calls[0][0].join('\n');
     expect(texto).toContain('FECHAMENTO DO DIA');
     expect(texto).toContain('R$ 130,00');
+    expect(PrinterService.imprimir.mock.calls[0][0]).toContain('-'.repeat(32));
   });
 
   it('falha de impressão não desfaz o fechamento e avisa; dá para reimprimir', async () => {

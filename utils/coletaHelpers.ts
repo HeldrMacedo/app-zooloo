@@ -1,7 +1,7 @@
 import type { ReciboColeta, SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA, divisor, quebrarTexto, type OpcoesComprovante } from '@/utils/comprovante';
-import { linhaValor } from '@/utils/relatorioHelpers';
+import { linhasValor } from '@/utils/relatorioHelpers';
 
 /** Filtro da tela de saldos: D = pontos que devem ao coletor, H = a receber, T = todos. */
 export type FiltroSaldo = 'T' | 'D' | 'H';
@@ -69,9 +69,9 @@ export function gerarLinhasRecibo(r: ReciboColeta, opcoes: OpcoesComprovante = {
     `Data: ${formatarDataHora(r.data_hora)}`,
     `Recibo: ${r.lancamento_id}`,
     divisor(colunas),
-    linhaValor(rotuloTipo(r.tipo).toUpperCase(), formatarMoeda(r.valor), colunas),
+    ...linhasValor(rotuloTipo(r.tipo).toUpperCase(), formatarMoeda(r.valor), colunas),
     ...(r.observacao ? [`Obs: ${r.observacao}`] : []),
-    ...(r.saldo_atual !== null ? [linhaValor('Saldo do ponto', formatarMoeda(r.saldo_atual), colunas)] : []),
+    ...(r.saldo_atual !== null ? linhasValor('Saldo do ponto', formatarMoeda(r.saldo_atual), colunas) : []),
     divisor(colunas),
   ].flatMap((l) => quebrarTexto(l, colunas));
 }

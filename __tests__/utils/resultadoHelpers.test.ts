@@ -93,7 +93,7 @@ describe('sorteio instantâneo nos resultados', () => {
 });
 
 describe('resultados por largura', () => {
-  it.each([32, 48])('cabe em %i colunas e quebra extração e jogo longos sem cortar', (colunas) => {
+  it.each([24, 32, 48, 80])('cabe em %i colunas e quebra extração e jogo longos sem cortar', (colunas) => {
     const base = resposta().resultados[0];
     const r = { ...base, extracao_descricao: 'Rapidinha especial da tarde de sábado', instantanea: true };
     const linhas = gerarLinhasResultados(resposta({ resultados: [r] }), 'Jogo com um nome muito comprido para o cupom', colunas);

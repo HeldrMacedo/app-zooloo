@@ -109,10 +109,8 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Impressora Bluetooth
 
-- [ ] Relatórios (`gerarLinhasRelatorio`: caixa, movimento, comissão e fechamento) ainda saem em 47
-      colunas e quebram na Bluetooth. Ficaram fora do plano `2026-12-07-pule-parametrizado-colunas`;
-      basta passar `colunas` como nos outros geradores.
-- [ ] Validar em aparelho: pule, recibo, prêmio e resultados em 32 (58 mm) e 48 (80 mm) colunas.
+- [ ] Validar em aparelho: pule, recibo, prêmio, resultados e relatórios em 32 (58 mm), 48 (80 mm) e
+      numa largura ajustada com − / +.
 
 ## Pós-venda (bilhetes)
 

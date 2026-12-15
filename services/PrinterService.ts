@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { COLUNAS_CUPOM } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, COLUNAS_MAX, COLUNAS_MIN } from '@/utils/comprovante';
 import ZoolooPrinterModule, { BluetoothDevice } from '../modules/zooloo-printer';
 
 const PREFERRED_PRINTER_KEY = '@zooloo/printer.preferred';
@@ -17,8 +17,8 @@ export type PrinterBackend = 'bluetooth' | 'internal';
 /** Escolha em Ajustes. `auto`: impressora interna quando o aparelho tem, senão Bluetooth. */
 export type PreferenciaImpressora = 'auto' | PrinterBackend;
 
-/** Colunas da Bluetooth: 32 na bobina de 58 mm, 48 na de 80 mm. */
-export type ColunasBluetooth = 32 | 48;
+/** Largura da Bluetooth até o vendedor escolher outra: bobina de 58 mm. */
+const COLUNAS_PADRAO = 32;
 
 export type PrintReceiptOptions = {
   /** Sobrepõe a escolha salva em Ajustes. */
@@ -75,15 +75,16 @@ export class PrinterService {
     await AsyncStorage.setItem(BACKEND_KEY, preferencia);
   }
 
-  static async getColunasBluetooth(): Promise<ColunasBluetooth> {
+  static async getColunasBluetooth(): Promise<number> {
     try {
-      return (await AsyncStorage.getItem(COLUNAS_KEY)) === '48' ? 48 : 32;
+      const colunas = Number(await AsyncStorage.getItem(COLUNAS_KEY));
+      return Number.isInteger(colunas) && colunas >= COLUNAS_MIN && colunas <= COLUNAS_MAX ? colunas : COLUNAS_PADRAO;
     } catch {
-      return 32;
+      return COLUNAS_PADRAO;
     }
   }
 
-  static async setColunasBluetooth(colunas: ColunasBluetooth): Promise<void> {
+  static async setColunasBluetooth(colunas: number): Promise<void> {
     await AsyncStorage.setItem(COLUNAS_KEY, String(colunas));
   }
 

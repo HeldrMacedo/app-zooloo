@@ -65,10 +65,12 @@ export default function FechamentoScreen() {
       Alert.alert('Impressão', 'O servidor não devolveu o resumo do fechamento. Tente reimprimir.');
       return;
     }
+    const colunas = await PrinterService.colunasDoBackend();
     const r = await PrinterService.imprimir(
       gerarLinhasRelatorio('fechamento', f.resumo, {
         fechadoEm: f.fechado_em,
         reimpressaoEm: reimpressao ? agoraLocal() : undefined,
+        colunas,
       }),
     );
     if (!r.ok) {

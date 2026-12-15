@@ -1,5 +1,5 @@
 import { COLUNAS_CUPOM } from '../../utils/comprovante';
-import { gerarLinhasRelatorio, linhaValor, rotuloPeriodo } from '../../utils/relatorioHelpers';
+import { gerarLinhasRelatorio, linhasValor, rotuloPeriodo } from '../../utils/relatorioHelpers';
 import type { ResumoCaixaResponse } from '../../types/relatorio';
 
 const resumo: ResumoCaixaResponse = {
@@ -23,18 +23,21 @@ const resumo: ResumoCaixaResponse = {
   ],
 };
 
-describe('linhaValor', () => {
+describe('linhasValor', () => {
   it('alinha rótulo à esquerda e valor à direita na largura do cupom', () => {
-    const l = linhaValor('Vendas', 'R$ 200,00');
+    const [l, ...resto] = linhasValor('Vendas', 'R$ 200,00');
+    expect(resto).toEqual([]);
     expect(l).toHaveLength(COLUNAS_CUPOM);
     expect(l.startsWith('Vendas')).toBe(true);
     expect(l.endsWith('R$ 200,00')).toBe(true);
   });
 
-  it('corta o rótulo quando não cabe, preservando o valor', () => {
-    const l = linhaValor('X'.repeat(80), 'R$ 1,00');
-    expect(l).toHaveLength(COLUNAS_CUPOM);
-    expect(l.endsWith(' R$ 1,00')).toBe(true);
+  it('rótulo que não cabe com o valor sai inteiro, com o valor na linha de baixo', () => {
+    expect(linhasValor('MC Milhar e Centena (12)', 'R$ 1.234,00', 32)).toEqual([
+      'MC Milhar e Centena (12)',
+      'R$ 1.234,00'.padStart(32),
+    ]);
+    expect(linhasValor('MC Milhar e Centena (12)', 'R$ 1,00', 32)).toEqual(['MC Milhar e Centena (12) R$ 1,00']);
   });
 });
 
@@ -85,6 +88,25 @@ describe('gerarLinhasRelatorio', () => {
         }
       }
     }
+  });
+
+  it.each([24, 32, 42, 80])('cabe em %i colunas sem cortar operador, extração nem modalidade', (colunas) => {
+    const r = {
+      ...resumo,
+      vendedor_nome: 'Maria Aparecida dos Santos Oliveira',
+      por_extracao: [{ ...resumo.por_extracao[0], extracao_descricao: 'Extração da tarde de sábado', total_vendido: 1234567.89 }],
+      por_modalidade: [{ ...resumo.por_modalidade[0], modalidade: 'Milhar e Centena Invertida', sigla: 'MCI' }],
+    };
+    const opcoes = { fechadoEm: '2026-11-29 18:05:33', reimpressaoEm: '2026-11-30 08:00:00', colunas };
+    for (const tipo of ['caixa', 'movimento', 'comissao', 'fechamento'] as const) {
+      const linhas = gerarLinhasRelatorio(tipo, r, opcoes);
+      expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+      expect(linhas).toContain('-'.repeat(colunas));
+      expect(linhas.join(' ')).toContain('Operador: MARIA APARECIDA DOS SANTOS OLIVEIRA');
+    }
+    const movimento = gerarLinhasRelatorio('movimento', r, opcoes).join(' ');
+    expect(movimento).toContain('Extração da tarde de sábado (4)');
+    expect(movimento).toContain('MCI Milhar e Centena Invertida (3)');
   });
 
   it('título do movimento não diz "do dia" (o período pode ser 7 ou 30 dias)', () => {

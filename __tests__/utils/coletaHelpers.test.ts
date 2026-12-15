@@ -112,7 +112,7 @@ describe('gerarLinhasRecibo', () => {
 });
 
 describe('gerarLinhasRecibo por largura', () => {
-  it.each([32, 48])('cabe em %i colunas e quebra nome e observação longos sem cortar', (colunas) => {
+  it.each([24, 32, 48, 80])('cabe em %i colunas e quebra nome e observação longos sem cortar', (colunas) => {
     const linhas = gerarLinhasRecibo(
       {
         ...recibo,

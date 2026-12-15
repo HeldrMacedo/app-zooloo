@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import CaixaScreen from '../../app/relatorios/caixa';
 import MovimentoScreen from '../../app/relatorios/movimento';
 import ComissaoScreen from '../../app/relatorios/comissao';
@@ -12,7 +12,7 @@ jest.mock('@/services/relatorioService', () => ({
   RelatorioService: { resumo: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { imprimir: jest.fn() },
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@expo/vector-icons', () => {
@@ -124,6 +124,7 @@ describe('relatórios do vendedor', () => {
     await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
     const linhas = PrinterService.imprimir.mock.calls[0][0];
     expect(linhas.join('\n')).toContain('ZOOLOO - CAIXA');
+    expect(linhas).toContain('-'.repeat(32));
   });
 
   it('falha ao imprimir mostra o motivo que a impressora deu', async () => {
@@ -161,8 +162,9 @@ describe('relatórios do vendedor', () => {
     await findByText('R$ 130,00');
     fireEvent.press(getByText('Imprimir'));
     fireEvent.press(getByText('Imprimir'));
-    soltar({ ok: true });
-    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalled());
+    await act(async () => soltar({ ok: true }));
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(1);
   });
 
   it('comissão mostra total e aviso quando não habilitada', async () => {

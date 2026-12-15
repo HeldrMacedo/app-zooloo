@@ -69,7 +69,8 @@ export function RelatorioBase({ tipo, children }: Props) {
     imprimindoRef.current = true;
     setImprimindo(true);
     try {
-      const r = await PrinterService.imprimir(gerarLinhasRelatorio(tipo, resumo));
+      const colunas = await PrinterService.colunasDoBackend();
+      const r = await PrinterService.imprimir(gerarLinhasRelatorio(tipo, resumo, { colunas }));
       if (!r.ok) {
         Alert.alert('Impressão', r.mensagem);
       }

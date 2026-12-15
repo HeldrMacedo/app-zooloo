@@ -3,15 +3,7 @@ import type { ComprovantePagamento } from '@/types/premio';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA, divisor, quebrarTexto, type OpcoesComprovante } from '@/utils/comprovante';
 import { formatarDataBR } from '@/utils/datasSorteio';
-import { linhaValor } from '@/utils/relatorioHelpers';
-
-/** Colocações premiadas e valor na mesma linha; se não couberem, o valor desce (`linhaValor` cortaria a lista). */
-function linhasColocacao(colocacao: string, valor: string, colunas: number): string[] {
-  const rotulo = `Colocação: ${colocacao}`;
-  return rotulo.length + 1 + valor.length <= colunas
-    ? [linhaValor(rotulo, valor, colunas)]
-    : [rotulo, linhaValor('', valor, colunas)];
-}
+import { linhasValor } from '@/utils/relatorioHelpers';
 
 /** Layout ESC/POS do pagamento de prêmio. Só formata o que o backend devolveu. */
 export function gerarLinhasComprovantePremio(c: ComprovantePagamento, opcoes: OpcoesComprovante = {}): string[] {
@@ -28,10 +20,10 @@ export function gerarLinhasComprovantePremio(c: ComprovantePagamento, opcoes: Op
     ...c.itens.flatMap((i) => [
       `${i.extracao_descricao} ${formatarDataBR(i.data_sorteio)}`,
       `${i.modalidade_apresentacao}: ${i.palpites.join(', ')}`,
-      ...linhasColocacao(i.sorteado_colocacao, formatarMoeda(i.sorteado_valor), colunas),
+      ...linhasValor(`Colocação: ${i.sorteado_colocacao}`, formatarMoeda(i.sorteado_valor), colunas),
     ]),
     divisor(colunas),
-    linhaValor('TOTAL PAGO', formatarMoeda(c.total_pago), colunas),
+    ...linhasValor('TOTAL PAGO', formatarMoeda(c.total_pago), colunas),
   ].flatMap((l) => quebrarTexto(l, colunas));
 }
 

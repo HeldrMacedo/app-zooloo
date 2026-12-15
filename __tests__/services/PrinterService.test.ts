@@ -237,9 +237,18 @@ describe('PrinterService', () => {
       await expect(AsyncStorage.getItem('@zooloo/printer.colunas')).resolves.toBe('48');
     });
 
-    it('valor desconhecido ou falha do storage volta para 32', async () => {
-      await AsyncStorage.setItem('@zooloo/printer.colunas', '99');
-      await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
+    it('aceita qualquer largura de 24 a 80', async () => {
+      for (const colunas of [24, 42, 80]) {
+        await PrinterService.setColunasBluetooth(colunas);
+        await expect(PrinterService.colunasDoBackend('bluetooth')).resolves.toBe(colunas);
+      }
+    });
+
+    it('valor inválido ou falha do storage volta para 32', async () => {
+      for (const salvo of ['23', '81', '42.5', 'x', '']) {
+        await AsyncStorage.setItem('@zooloo/printer.colunas', salvo);
+        await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
+      }
       (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage'));
       await expect(PrinterService.getColunasBluetooth()).resolves.toBe(32);
     });

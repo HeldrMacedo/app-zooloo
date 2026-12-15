@@ -129,6 +129,47 @@ describe('Ajustes — largura da impressora Bluetooth', () => {
     expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: colors.blue[600] });
   });
 
+  it('− e + ajustam de uma em uma coluna e salvam', async () => {
+    svc.getColunasBluetooth.mockResolvedValue(41);
+    const { findByText, getByTestId, getByText } = render(<ConfiguracoesScreen />);
+    await findByText('41 colunas');
+    await act(async () => {
+      fireEvent.press(getByTestId('colunas-mais'));
+    });
+    expect(getByText('42 colunas')).toBeTruthy();
+    expect(svc.setColunasBluetooth).toHaveBeenLastCalledWith(42);
+    await act(async () => {
+      fireEvent.press(getByTestId('colunas-menos'));
+    });
+    expect(svc.setColunasBluetooth).toHaveBeenLastCalledWith(41);
+  });
+
+  it.each([
+    [24, 'colunas-menos'],
+    [80, 'colunas-mais'],
+  ])('em %i colunas o botão %s não passa do limite', async (colunas, botao) => {
+    svc.getColunasBluetooth.mockResolvedValue(colunas);
+    const { findByText, getByTestId } = render(<ConfiguracoesScreen />);
+    await findByText(`${colunas} colunas`);
+    await act(async () => {
+      fireEvent.press(getByTestId(botao));
+    });
+    expect(svc.setColunasBluetooth).not.toHaveBeenCalled();
+  });
+
+  it.each([24, 80])('cupom de teste em %i colunas tem régua inteira e nenhuma linha maior', async (colunas) => {
+    svc.imprimir.mockResolvedValue({ ok: true });
+    svc.colunasDoBackend.mockResolvedValue(colunas);
+    const { findByText } = render(<ConfiguracoesScreen />);
+    const botao = await findByText('Imprimir Cupom de Teste');
+    await act(async () => {
+      fireEvent.press(botao);
+    });
+    const linhas = svc.imprimir.mock.calls[0][0];
+    expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+    expect(linhas.some((l) => /^0123456789\d+$/.test(l) && l.length === colunas)).toBe(true);
+  });
+
   it('cupom de teste leva uma régua na largura da impressora', async () => {
     svc.imprimir.mockResolvedValue({ ok: true });
     svc.colunasDoBackend.mockResolvedValue(48);
