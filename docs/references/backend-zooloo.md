@@ -393,7 +393,8 @@ Backend pronto para venda e listagens em 2026-12-05 (plano `../zooloo/docs/exec-
   `erro_geral`), `Jogo instantâneo não está liberado para venda.`, `Jogos instantâneos não estão
   configurados.`, `Milhar inválida: X` / `Centena inválida: X` / `Dezena inválida: X` / `Grupo
   inválido: X` (e "repetida/repetido"), `Esta modalidade aceita no máximo N palpite(s) por
-  aposta.`, `Colocação inválida: ...`, `Não foi possível fazer o sorteio desta aposta dentro do
+  aposta.`, `Colocação inválida: ...`, `Número N indisponível` (cotação 0, desde 2026-12-15),
+  `Não foi possível fazer o sorteio desta aposta dentro do
   limite da banca. Diminua o valor ou a quantidade de palpites.`, `A aposta não pode ter todos os
   palpites possíveis do jogo.` e `Bilhete instantâneo precisa da chave_idempotencia.`
   (`Jogo instantâneo não está liberado para venda.` também quando a extração instantânea está
