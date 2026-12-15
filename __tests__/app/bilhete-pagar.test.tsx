@@ -25,6 +25,9 @@ jest.mock('@/services/apiClient', () => {
     podeTerSidoGravado: (e) => !(e instanceof ApiError && e.httpStatus >= 400 && e.httpStatus < 500),
   };
 });
+const mockAuth = { permissoes: null };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
+
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 jest.mock('expo-router', () => ({
@@ -82,9 +85,17 @@ const confirmarNoAlert = () => {
   return act(async () => botoes.find((b) => b.text === 'Pagar').onPress());
 };
 
+const imprimirDeNovo = async (findByText) => {
+  const botao = await findByText('Imprimir novamente');
+  await act(async () => {
+    fireEvent.press(botao);
+  });
+};
+
 describe('tela de pagamento de prêmio', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAuth.permissoes = null;
     PremioService.situacao.mockResolvedValue(situacao());
     PremioService.pagar.mockResolvedValue(comprovante());
     PrinterService.imprimir.mockResolvedValue({ ok: true });
@@ -104,6 +115,24 @@ describe('tela de pagamento de prêmio', () => {
     );
     const { findByText, queryByText } = render(<PagarPremioScreen />);
     expect(await findByText('Prazo de pagamento expirado em 03/03/2027')).toBeTruthy();
+    expect(queryByText('Confirmar pagamento')).toBeNull();
+  });
+
+  it('sem permissão no backend mostra o motivo que ele mandou', async () => {
+    PremioService.situacao.mockResolvedValue(
+      situacao({ pode_pagar: false, motivo: 'Pagamento bloqueado pela banca' }),
+    );
+    mockAuth.permissoes = { pode_pagar: 'N' };
+    const { findByText, queryByText } = render(<PagarPremioScreen />);
+    expect(await findByText('Pagamento bloqueado pela banca')).toBeTruthy();
+    expect(queryByText('Vendedor sem permissão para pagar prêmios')).toBeNull();
+    expect(queryByText('Confirmar pagamento')).toBeNull();
+  });
+
+  it('pode_pagar = N nas permissões esconde Confirmar e diz por quê', async () => {
+    mockAuth.permissoes = { pode_pagar: 'N' };
+    const { findByText, queryByText } = render(<PagarPremioScreen />);
+    expect(await findByText('Vendedor sem permissão para pagar prêmios')).toBeTruthy();
     expect(queryByText('Confirmar pagamento')).toBeNull();
   });
 
@@ -161,5 +190,46 @@ describe('tela de pagamento de prêmio', () => {
 
     expect(await findByText('Imprimir novamente')).toBeTruthy();
     expect(Alert.alert).toHaveBeenCalledWith('Impressão', 'Nenhuma impressora disponível.');
+  });
+
+  it('reimpressão sai com a marca de 2ª via; a primeira não', async () => {
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+    await imprimirDeNovo(findByText);
+
+    const [original, segunda] = PrinterService.imprimir.mock.calls.map((c) => c[0]);
+    expect(original).not.toContain('*** 2ª VIA ***');
+    expect(segunda).toContain('*** 2ª VIA ***');
+  });
+
+  it('com a impressão automática em curso, Imprimir novamente não imprime outra via', async () => {
+    let terminar;
+    PrinterService.imprimir.mockReturnValueOnce(new Promise((r) => (terminar = r)));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    const pagar = Alert.alert.mock.calls.at(-1)[2].find((b) => b.text === 'Pagar');
+    await act(async () => {
+      pagar.onPress();
+    });
+    await imprimirDeNovo(findByText);
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(1);
+
+    await act(async () => terminar({ ok: true }));
+    await imprimirDeNovo(findByText);
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(2);
+    expect(PrinterService.imprimir.mock.calls[1][0]).toContain('*** 2ª VIA ***');
+  });
+
+  it('se a via original não saiu, a próxima impressão ainda é a original', async () => {
+    PrinterService.imprimir.mockResolvedValueOnce({ ok: false, mensagem: 'Impressora sem papel.' });
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+    await imprimirDeNovo(findByText);
+    await imprimirDeNovo(findByText);
+
+    const marcadas = PrinterService.imprimir.mock.calls.map((c) => c[0].includes('*** 2ª VIA ***'));
+    expect(marcadas).toEqual([false, false, true]);
   });
 });

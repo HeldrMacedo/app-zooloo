@@ -1,16 +1,17 @@
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import type { ComprovantePagamento } from '@/types/premio';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { COLUNAS_CUPOM, DIVISOR } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, DIVISOR, MARCA_SEGUNDA_VIA, type OpcoesComprovante } from '@/utils/comprovante';
 import { formatarDataBR } from '@/utils/datasSorteio';
 import { linhaValor } from '@/utils/relatorioHelpers';
 
 const corta = (l: string) => l.slice(0, COLUNAS_CUPOM);
 
 /** Layout ESC/POS do pagamento de prêmio. Só formata o que o backend devolveu. */
-export function gerarLinhasComprovantePremio(c: ComprovantePagamento): string[] {
+export function gerarLinhasComprovantePremio(c: ComprovantePagamento, opcoes: OpcoesComprovante = {}): string[] {
   return [
     'ZOOLOO - PAGAMENTO DE PRÊMIO',
+    ...(opcoes.segundaVia ? [MARCA_SEGUNDA_VIA] : []),
     DIVISOR,
     `Bilhete: ${String(c.bilhete_numero).padStart(6, '0')}`,
     corta(`Aut: ${c.string_autorizacao}`),

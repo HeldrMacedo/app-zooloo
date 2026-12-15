@@ -666,6 +666,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77, reenvio: true } });
     const { findByTestId, findByText, queryByTestId } = renderPreview();
     const botao = await findByTestId('reenviar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -682,6 +683,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77 } });
     const { findByTestId, findByText } = renderPreview();
     const botao = await findByTestId('reenviar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -696,6 +698,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.enviarVenda.mockResolvedValue({ status: 'pendente', venda: PENDENTE, mensagem: 'Sem resposta do servidor.' });
     const { findByTestId, getByTestId } = renderPreview();
     const botao = await findByTestId('reenviar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -710,6 +713,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.enviarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio 11 não disponível para esta área ou já encerrado' });
     const { findByTestId, queryByTestId } = renderPreview();
     const botao = await findByTestId('reenviar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -725,6 +729,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.resolverPendente.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 78 } });
     const { findByTestId, findByText } = renderPreview();
     const botao = await findByTestId('verificar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -740,6 +745,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     const { findByTestId, findByText, getByTestId, queryByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
     const botao = await findByTestId('verificar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -757,6 +763,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: PENDENTE });
     const { findByTestId } = renderPreview();
     const botao = await findByTestId('verificar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -774,6 +781,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: PENDENTE });
     const { findByTestId } = renderPreview();
     const botao = await findByTestId('verificar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -790,6 +798,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     svc.resolverPendente.mockResolvedValue({ status: 'sem-resposta', mensagem: 'Não foi possível conectar ao servidor.' });
     const { findByTestId, getByTestId } = renderPreview();
     const botao = await findByTestId('verificar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
 
     await act(async () => {
       fireEvent.press(botao);
@@ -1012,6 +1021,7 @@ describe('PreviewScreen — jogo instantâneo', () => {
     svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { ...BILHETE_INST, reenvio: true } });
     const { findByTestId, findByText } = renderPreview();
     const botao = await findByTestId('reenviar-venda');
+    await waitFor(() => expect(botao).toBeEnabled());
     await act(async () => {
       fireEvent.press(botao);
     });

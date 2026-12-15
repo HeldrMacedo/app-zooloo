@@ -112,7 +112,8 @@ describe('ModalidadesScreen', () => {
 
     await waitFor(() => {
       expect(queryByTestId('loading-indicator')).toBeNull();
-    });
+      // Primeiro render do arquivo: com a suíte inteira em paralelo passa do 1 s padrão.
+    }, { timeout: 10000 });
 
     expect(ApostaService.listarModalidades).toHaveBeenCalledWith(1);
     expect(getByText('MILHAR')).toBeTruthy();

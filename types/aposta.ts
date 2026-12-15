@@ -179,7 +179,7 @@ export type PremiosRouteParams = PalpitesRouteParams & {
 };
 
 /** Situação aceita por `BilheteRestService::lista`. `premiados` o backend ainda ignora (tech-debt). */
-export type SituacaoBilhete = 'todos' | 'ativos' | 'cancelados';
+export type SituacaoBilhete = 'todos' | 'ativos' | 'cancelados' | 'premiados';
 
 /** Item de `BilheteRestService::lista` (`cancelado`: 'S' | 'N'). */
 export interface BilheteResumo {

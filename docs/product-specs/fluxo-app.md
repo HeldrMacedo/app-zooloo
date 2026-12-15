@@ -280,13 +280,20 @@ Bilhetes, Ajustes) e o detalhe fica fora das abas, em `app/bilhete/[id].tsx` (St
 `app/aposta/`). Sem atalho na Home: o acesso é só pela aba (decisão de 2026-11-29; a aba já
 abre em "Hoje", o que cobre as "Últimas transações" do legado).
 
-- **Lista:** filtros de período (Hoje / 7 dias / 30 dias, dia local do aparelho) e situação
-  (Todos / Ativos / Cancelados), paginação por rolagem e *pull to refresh*. Ao voltar à aba com o
+- **Permissões (2026-12-15):** Reimprimir, Cancelar e Pagar somem quando o login devolveu
+  `pode_reimprimir`, `pode_cancelar` ou `pode_pagar` = `N` (`useAuth().permissoes`). Sem permissões
+  salvas (sessão aberta antes da atualização), as ações aparecem. As permissões são lidas no login:
+  mudança no cadastro só aparece no próximo. Limites de quantidade e de tempo ficam só no backend, que
+  recusa com a mensagem dele. `pode_reimprimir` vale só para o pule: "Imprimir novamente" do comprovante
+  de prêmio aparece sempre (decisão de 2026-12-15).
+- **Lista:** filtros de período (Hoje / 7 dias / 30 dias, dia local do aparelho, ou "Período...") e
+  situação (Todos / Ativos / Cancelados / Premiados), paginação por rolagem e *pull to refresh*. Ao voltar à aba com o
   mesmo filtro (ex.: depois de cancelar no detalhe), rebusca as páginas já em tela sem limpar a
   lista nem perder a rolagem; trocar filtro recarrega do zero. Bilhete repetido entre páginas
   (paginação por OFFSET) é descartado. Erro ao paginar ou atualizar com itens em tela aparece no
-  rodapé com "Tentar novamente". Filtro "Premiados" fora até o backend implementar (ver
-  `tech-debt.md`). "Hoje" usa o dia local do aparelho e o backend filtra por `DATE(data_hora)` no
+  rodapé com "Tentar novamente". "Período..." abre o calendário
+  (`components/SeletorFaixaDatas.tsx`): início e fim até hoje, no máximo 31 dias; um toque só vale como
+  um dia. "Hoje" usa o dia local do aparelho e o backend filtra por `DATE(data_hora)` no
   fuso do servidor: os dois precisam estar no mesmo fuso.
 - **Detalhe:** só valores devolvidos por `BilheteRestService::detalhe`. Item com `sorteado = 'S'`
   mostra "PREMIADO" com `sorteado_valor` como veio. Ações escondidas em bilhete cancelado. Id
@@ -382,11 +389,15 @@ folga inferior igual à área segura da barra de navegação. Item sem `rota` ap
 **Relatórios** (`app/relatorios/`, Stack próprio com header): **Caixa** (vendas, cancelamentos,
 líquido, prêmios pagos, comissão, saldo), **Movimento** (por extração e por modalidade, com
 quantidade e sigla, no período escolhido) e **Comissão**. Os três leem `CaixaRestService::resumo`
-(`services/relatorioService.ts`), com filtro Hoje / 7 dias / 30 dias (padrão Hoje). O período é
-resolvido pela data do **servidor** (o app manda `dias`, não datas do aparelho). Imprimem na
+(`services/relatorioService.ts`), com filtro Hoje / 7 dias / 30 dias (padrão Hoje) ou "Período..."
+(o mesmo calendário de Bilhetes). Nos três primeiros o período é resolvido pela data do **servidor**
+(o app manda `dias`, não datas do aparelho); na faixa livre o app manda as datas escolhidas. Imprimem na
 térmica (`utils/relatorioHelpers.ts`, mesma largura `COLUNAS_CUPOM` do pule). Nenhum valor é
 calculado no app. Comissão só aparece se o backend devolver `exibe_comissao = 'S'`. Estrutura
 comum em `components/relatorio/RelatorioBase.tsx`.
+**Resultados** (`app/relatorios/resultados.tsx`): um dia por vez, com seletor dos jogos ligados
+(`ModalidadeRestService::jogos`; sem a lista, só o Jogo do Bicho). Os sorteios instantâneos saem junto
+com o Jogo do Bicho. Nos outros jogos o cupom leva o nome do jogo.
 **Fechamento do dia** (`app/relatorios/fechamento.tsx`): mostra se o dia está aberto/fechado;
 "Fechar dia" pede confirmação, chama `FechamentoDiaRestService::fechar` com o dia mostrado na tela
 e imprime o comprovante (retrato do resumo gravado no fechamento + hora do fechamento). Se o

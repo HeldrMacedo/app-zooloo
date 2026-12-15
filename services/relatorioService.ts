@@ -12,13 +12,16 @@ const PARAMS_DO_PERIODO: Record<PeriodoBilhetes, { dias?: number }> = {
   '30dias': { dias: 30 },
 };
 
+/** Faixa livre escolhida no calendário (AAAA-MM-DD). */
+export type FaixaRelatorio = { data_inicio: string; data_fim: string };
+
 /** Relatórios do vendedor via `CaixaRestService`. O backend calcula todos os valores. */
 export class RelatorioService {
-  static async resumo(periodo: PeriodoBilhetes): Promise<ResumoCaixaResponse> {
+  static async resumo(periodo: PeriodoBilhetes | FaixaRelatorio): Promise<ResumoCaixaResponse> {
     return apiCall<ResumoCaixaResponse>({
       class: 'CaixaRestService',
       method: 'resumo',
-      ...PARAMS_DO_PERIODO[periodo],
+      ...(typeof periodo === 'string' ? PARAMS_DO_PERIODO[periodo] : periodo),
     });
   }
 

@@ -9,6 +9,9 @@ jest.mock('@/services/bilheteService', () => ({
   BilheteService: { detalhe: jest.fn(), cancelar: jest.fn(), itensParaRepetir: jest.fn() },
 }));
 
+const mockAuth = { permissoes: null };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
+
 const mockAdicionarItens = jest.fn();
 jest.mock('@/context/CarrinhoContext', () => ({
   useCarrinho: () => ({ adicionarItens: mockAdicionarItens }),
@@ -74,7 +77,38 @@ const confirmarAlert = async (texto) => {
 describe('BilheteDetalheScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAuth.permissoes = null;
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  describe('permissões do vendedor', () => {
+    const premiado = () => detalhe({ sorteios: [{ ...detalhe().sorteios[0], sorteado: 'S', sorteado_pago: 'N' }] });
+    const todas = { pode_reimprimir: 'S', pode_cancelar: 'S', pode_pagar: 'S' };
+
+    it.each([
+      ['sem permissões salvas', null],
+      ['com todas liberadas', todas],
+    ])('%s mostra Reimprimir, Cancelar e Pagar', async (_nome, permissoes) => {
+      mockAuth.permissoes = permissoes;
+      BilheteService.detalhe.mockResolvedValueOnce(premiado());
+      const { findByText, getByText } = render(<BilheteDetalheScreen />);
+      expect(await findByText('Reimprimir')).toBeTruthy();
+      expect(getByText('Cancelar bilhete')).toBeTruthy();
+      expect(getByText('Pagar prêmio')).toBeTruthy();
+    });
+
+    it.each([
+      ['pode_reimprimir', 'Reimprimir'],
+      ['pode_cancelar', 'Cancelar bilhete'],
+      ['pode_pagar', 'Pagar prêmio'],
+    ])('%s = N esconde só "%s"', async (flag, rotulo) => {
+      mockAuth.permissoes = { ...todas, [flag]: 'N' };
+      BilheteService.detalhe.mockResolvedValueOnce(premiado());
+      const { findByText, queryByText } = render(<BilheteDetalheScreen />);
+      await findByText('Repetir aposta');
+      const visiveis = ['Reimprimir', 'Cancelar bilhete', 'Pagar prêmio'].filter((r) => queryByText(r));
+      expect(visiveis).toEqual(['Reimprimir', 'Cancelar bilhete', 'Pagar prêmio'].filter((r) => r !== rotulo));
+    });
   });
 
   it('mostra só os valores devolvidos pelo backend', async () => {

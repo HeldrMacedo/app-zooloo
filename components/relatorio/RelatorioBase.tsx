@@ -1,9 +1,10 @@
 import { colors } from '@/assets/styles/colors';
+import { SeletorFaixaDatas } from '@/components/SeletorFaixaDatas';
 import { Screen } from '@/components/ui/screen';
 import { PrinterService } from '@/services/PrinterService';
-import { RelatorioService } from '@/services/relatorioService';
+import { RelatorioService, type FaixaRelatorio } from '@/services/relatorioService';
 import type { ResumoCaixaResponse } from '@/types/relatorio';
-import { formatarMoeda, type PeriodoBilhetes } from '@/utils/bilheteHelpers';
+import { formatarMoeda, intervaloDoPeriodo, type PeriodoBilhetes } from '@/utils/bilheteHelpers';
 import { gerarLinhasRelatorio, rotuloPeriodo, type TipoRelatorio } from '@/utils/relatorioHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -30,7 +31,9 @@ type Props = {
 
 /** Filtro de período (padrão "hoje"), consulta, estados de carga/erro e impressão. */
 export function RelatorioBase({ tipo, children }: Props) {
-  const [periodo, setPeriodo] = useState<PeriodoBilhetes>('hoje');
+  const [periodo, setPeriodo] = useState<PeriodoBilhetes | FaixaRelatorio>('hoje');
+  const [escolhendoFaixa, setEscolhendoFaixa] = useState(false);
+  const faixa = typeof periodo === 'string' ? null : periodo;
   const [resumo, setResumo] = useState<ResumoCaixaResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +93,27 @@ export function RelatorioBase({ tipo, children }: Props) {
             <Text style={[styles.chipText, periodo === p.valor && styles.chipTextAtivo]}>{p.rotulo}</Text>
           </TouchableOpacity>
         ))}
+        <TouchableOpacity
+          style={[styles.chip, faixa && styles.chipAtivo]}
+          onPress={() => setEscolhendoFaixa(true)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !!faixa }}
+        >
+          <Text style={[styles.chipText, faixa && styles.chipTextAtivo]}>Período...</Text>
+        </TouchableOpacity>
       </View>
+      {escolhendoFaixa ? (
+        <SeletorFaixaDatas
+          hoje={intervaloDoPeriodo('hoje').dataFim}
+          inicio={faixa?.data_inicio}
+          fim={faixa?.data_fim}
+          onAplicar={(data_inicio, data_fim) => {
+            setPeriodo({ data_inicio, data_fim });
+            setEscolhendoFaixa(false);
+          }}
+          onFechar={() => setEscolhendoFaixa(false)}
+        />
+      ) : null}
 
       {loading ? (
         <View style={styles.center} testID="loading-indicator">
@@ -143,13 +166,14 @@ export function LinhaValor({
   destaque,
 }: {
   rotulo: string;
-  valor: number;
+  /** `null` = o backend não devolveu o valor: mostra "—". */
+  valor: number | null;
   destaque?: boolean;
 }) {
   return (
     <View style={styles.linha}>
       <Text style={[styles.linhaRotulo, destaque && styles.destaque]}>{rotulo}</Text>
-      <Text style={[styles.linhaValor, destaque && styles.destaque]}>{formatarMoeda(valor)}</Text>
+      <Text style={[styles.linhaValor, destaque && styles.destaque]}>{valor === null ? '—' : formatarMoeda(valor)}</Text>
     </View>
   );
 }
@@ -160,7 +184,7 @@ export const relatorioStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   content: { padding: 16, backgroundColor: colors.gray[50] },
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,

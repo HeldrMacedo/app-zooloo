@@ -35,9 +35,12 @@ export function linhaPremio(n: NumeroSorteado): string {
   return `${posicao} ${n.numero}  ${grupo} ${(n.grupo_descricao || '').toUpperCase()}`.slice(0, COLUNAS_CUPOM);
 }
 
-/** Layout ESC/POS dos resultados do dia. Só formata o que o backend devolveu. */
-export function gerarLinhasResultados(r: ResultadosResponse): string[] {
-  const linhas = ['ZOOLOO - RESULTADOS', `Data: ${formatarDataBR(r.data)}`, DIVISOR];
+/**
+ * Layout ESC/POS dos resultados do dia. Só formata o que o backend devolveu. `jogo` identifica no
+ * cupom o jogo que não é o Jogo do Bicho.
+ */
+export function gerarLinhasResultados(r: ResultadosResponse, jogo?: string): string[] {
+  const linhas = ['ZOOLOO - RESULTADOS', ...(jogo ? [jogo.toUpperCase()] : []), `Data: ${formatarDataBR(r.data)}`, DIVISOR];
   if (r.resultados.length === 0) {
     linhas.push('Nenhum resultado lançado.', DIVISOR);
     return linhas;

@@ -4,16 +4,19 @@ import { getDeviceSerial } from '../../services/deviceSerial';
 import {
   clearRefreshToken,
   clearColetor,
+  clearPermissoes,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
   getColetor,
+  getPermissoes,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
   saveColetor,
+  savePermissoes,
   saveTerminal,
   saveToken,
 } from '../../services/secureStorage';
@@ -36,6 +39,7 @@ beforeEach(async () => {
   await clearUser();
   await clearTerminal();
   await clearColetor();
+  await clearPermissoes();
   global.fetch = jest.fn();
   (getDeviceSerial as jest.Mock).mockResolvedValue('device-serial-mock');
 });
@@ -215,6 +219,20 @@ describe('AuthService.login — coletor', () => {
     await AuthService.login({ login: 'v', password: 'x' });
     expect(await getColetor()).toBeNull();
   });
+
+  it('persiste as permissões do vendedor e as expõe em getStoredPermissoes', async () => {
+    const permissoes = { pode_cancelar: 'N', pode_reimprimir: 'S', pode_pagar: 'N' };
+    (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ permissoes }));
+    await AuthService.login({ login: 'v', password: 'x' });
+    expect(await AuthService.getStoredPermissoes()).toEqual(permissoes);
+  });
+
+  it('login sem permissões apaga as da sessão anterior', async () => {
+    await savePermissoes({ pode_cancelar: 'N' });
+    (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ permissoes: null }));
+    await AuthService.login({ login: 'c', password: 'x' });
+    expect(await getPermissoes()).toBeNull();
+  });
 });
 
 describe('AuthService.logout', () => {
@@ -223,6 +241,7 @@ describe('AuthService.logout', () => {
     await saveRefreshToken(makeJwt(2592000));
     await saveTerminal({ terminal_id: 9, serial: 'S' });
     await saveColetor({ coletor_id: 4, nome: 'J', area_id: null, outras_areas: 'N' });
+    await savePermissoes({ pode_cancelar: 'N' });
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       status: 200,
       json: async () => ({ status: 'success', data: { success: true } }),
@@ -237,6 +256,7 @@ describe('AuthService.logout', () => {
     expect(await getUser()).toBeNull();
     expect(await getTerminal()).toBeNull();
     expect(await getColetor()).toBeNull();
+    expect(await getPermissoes()).toBeNull();
   });
 
   it('limpa local mesmo se servidor falhar', async () => {

@@ -82,14 +82,15 @@ Abreviações de caminho:
   Backend aplica desde 2026-12-14 (`ZB/jb/PosVenda.php`).
 - **Cancelamento por solicitação/aprovação** e consulta de status: o legado tinha
   (`CM/activity/menu_lateral/cancelamento/*`, tela do Odin); o zooloo cancela direto. Decisão de produto.
-- **Filtro de bilhetes:** ✔ `situacao=premiados` filtra no backend desde 2026-12-14 (falta o chip
-  no app). Não há faixa de datas livre (o app só oferece hoje/7/30 dias, `app/(tabs)/bilhetes.tsx:32-63`).
-- **Resultados de Quininha/Seninha/Lotinha** não aparecem no app (backend pronto; já está no `tech-debt.md`).
+- ✔ **Filtro de bilhetes:** `situacao=premiados` filtra no backend desde 2026-12-14; o app tem o chip
+  "Premiados" e a faixa de datas livre desde 2026-12-15.
+- ✔ **Resultados de Quininha/Seninha/Lotinha:** seletor de jogo na tela desde 2026-12-15.
 
 ### Sessão, menu e observabilidade
 - **Menu e permissões:** o legado montava o menu por terminal, vindo do servidor
   (`CM/w/jbmobile/data/entities/Menu.java:21-34`). O app tem menu estático
-  (`constants/menu-itens.ts`) e não guarda `permissoes`, então Reimprimir e Cancelar aparecem sempre.
+  (`constants/menu-itens.ts`). ✔ Desde 2026-12-15 guarda `permissoes` e esconde Reimprimir, Cancelar e
+  Pagar sem permissão.
 - **GPS:** o legado exigia GPS no login (erro 102) e rastreava o coletor a cada N minutos
   (`AB/a5/e2.java:216-249`). Não existe na reescrita; o ADR está pendente.
 - **Crash report / log de erros** (Sentry, `LogErroActivity`): não existe (previsto em
@@ -113,7 +114,7 @@ Abreviações de caminho:
 - Motivo do cancelamento: no legado, lista fixa (erro de impressão, cliente recusou, outros) + observação.
   No app é texto obrigatório, mas o backend aceita vazio (`BRS:492`). ✔ Backend exige 3 a 200
   caracteres desde 2026-12-14.
-- O comprovante de prêmio reimpresso sai sem a marca de 2ª via (`app/bilhete/pagar/[id].tsx:120-122`).
+- ✔ O comprovante de prêmio reimpresso sai com a marca de 2ª via desde 2026-12-15.
   Na reimpressão do pule, o legado tirava o QR e o Aut.
 - ✔ O backend manda `total_comissao` mesmo com `exibe_comissao≠'S'`; quem esconde é o app. Desde
   2026-12-14 vem `null`.

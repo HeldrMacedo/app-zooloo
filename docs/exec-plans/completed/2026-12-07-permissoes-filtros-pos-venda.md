@@ -1,10 +1,10 @@
 ---
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-15
 fase: 5
-status: a-fazer
+status: concluido
 branch: feat/permissoes-filtros-pos-venda
-tags: [tarefa, status/a-fazer, pos-venda]
+tags: [tarefa, status/concluido, pos-venda]
 ---
 
 # Permissões na tela e filtros do pós-venda
@@ -46,40 +46,40 @@ tags: [tarefa, status/a-fazer, pos-venda]
    nenhuma data futura. O backend já aceita `data_inicio`/`data_fim` na `lista` e no `resumo`.
 
 ## Critérios de Aceite
-- [ ] Sem `pode_reimprimir`, `pode_cancelar` ou `pode_pagar`, o botão correspondente não aparece
+- [x] Sem `pode_reimprimir`, `pode_cancelar` ou `pode_pagar`, o botão correspondente não aparece
       (detalhe do bilhete, leitor de QR e tela de pagamento).
-- [ ] `situacao` com `pode_pagar: false` mostra o `motivo` e esconde Confirmar.
-- [ ] Chip "Premiados" filtra pela `situacao=premiados`.
-- [ ] Bilhetes e Relatórios aceitam faixa de datas livre.
-- [ ] Resultados têm seletor JB, Quininha, Seninha e Lotinha.
-- [ ] Comprovante de prêmio reimpresso sai com "*** 2ª VIA ***".
-- [ ] Comissão: com `total_comissao: null` a tela não quebra.
-- [ ] `npm run check` verde.
+- [x] `situacao` com `pode_pagar: false` mostra o `motivo` e esconde Confirmar.
+- [x] Chip "Premiados" filtra pela `situacao=premiados`.
+- [x] Bilhetes e Relatórios aceitam faixa de datas livre.
+- [x] Resultados têm seletor JB, Quininha, Seninha e Lotinha.
+- [x] Comprovante de prêmio reimpresso sai com "*** 2ª VIA ***".
+- [x] Comissão: com `total_comissao: null` a tela não quebra.
+- [x] `npm run check` verde.
 
 ## Subtarefas
-1. [ ] **Guardar as permissões.**
+1. [x] **Guardar as permissões.**
    - Teste em `__tests__/services/auth.test.ts`: o login salva `permissoes` e o logout apaga.
    - Teste em `__tests__/services/secureStorage.test.ts`: `savePermissoes`/`getPermissoes`.
    - Implementar em `services/secureStorage.ts`, `services/auth.ts` (onde salva o `coletor`) e
      `context/AuthContext.tsx` (`permissoes: PermissoesPayload | null`, carregado no
      `checkAuthStatus` e no `login`).
-2. [ ] **Esconder ações.**
+2. [x] **Esconder ações.**
    - Testes em `__tests__/app/bilhete-detalhe.test.tsx`: com `pode_reimprimir: 'N'` não há
      "Reimprimir"; com `pode_cancelar: 'N'` não há "Cancelar bilhete"; sem `permissoes`, os dois
      aparecem.
    - Testes em `__tests__/app/bilhete-pagar.test.tsx`: com `pode_pagar: 'N'` não há Confirmar.
    - Implementar em `app/bilhete/[id].tsx:206,300-309` (somar à regra `podeCancelar` atual) e em
      `app/bilhete/pagar/[id].tsx`; conferir também o atalho do leitor (`app/bilhete/ler.tsx`).
-3. [ ] **Motivo do backend no pagamento.** Teste: `situacao` com
+3. [x] **Motivo do backend no pagamento.** Teste: `situacao` com
    `{ pode_pagar: false, motivo: 'Vendedor sem permissão para pagar prêmios' }` mostra o texto.
    Provavelmente já funciona pelo `motivo` genérico; se sim, só o teste.
-4. [ ] **Chip "Premiados"** (depende do backend).
+4. [x] **Chip "Premiados"** (depende do backend).
    - Acrescentar `'premiados'` em `SituacaoBilhete` (`types/`) e em `SITUACOES`
      (`app/(tabs)/bilhetes.tsx:33`).
    - Teste em `__tests__/app/bilhetes.test.tsx`: o chip chama `BilheteService.lista` com
      `situacao: 'premiados'`.
    - Tirar o item "Filtro Premiados" do `tech-debt.md`.
-5. [ ] **Faixa de datas livre.**
+5. [x] **Faixa de datas livre.**
    - Função pura `validarFaixa(inicio, fim, hoje)` em `utils/bilheteHelpers.ts`: recusa fim antes
      do início, data futura e mais de 31 dias. Teste em `__tests__/utils/bilheteHelpers.test.ts`.
    - Componente `components/SeletorFaixaDatas.tsx` (modal com `Calendar`, `markingType="period"`).
@@ -87,7 +87,7 @@ tags: [tarefa, status/a-fazer, pos-venda]
      `RelatorioService.resumo(periodo)` passa a aceitar `{ data_inicio, data_fim }`; ajustar
      `services/relatorioService.ts:15-19` e o teste.
    - Testes de tela: escolher a faixa chama o service com as datas.
-6. [ ] **Resultados por jogo.**
+6. [x] **Resultados por jogo.**
    - Seletor de jogo em `app/relatorios/resultados.tsx` com os jogos ligados
      (`ModalidadeRestService::jogos`, já usado na Home), mandando o `filtro_banca` para
      `ResultadoService`.
@@ -95,14 +95,14 @@ tags: [tarefa, status/a-fazer, pos-venda]
      `grupo` vem `null` e o número vem com 2 dígitos).
    - Testes em `__tests__/app/resultados.test.tsx` e `__tests__/utils/resultadoHelpers.test.ts`.
    - Tirar o item do `tech-debt.md` (seção "Resultados").
-7. [ ] **2ª via do comprovante de prêmio.**
+7. [x] **2ª via do comprovante de prêmio.**
    - `gerarLinhasComprovantePremio(c, { segundaVia })` em `utils/premioHelpers.ts:11`, com
      `MARCA_SEGUNDA_VIA` de `utils/comprovante.ts:119`.
    - Usar `segundaVia: true` na reimpressão (`app/bilhete/pagar/[id].tsx:120-122`).
    - Teste em `__tests__/utils/premioHelpers.test.ts`.
-8. [ ] **Comissão anulável.** Tipo `total_comissao: number | null`; teste em
+8. [x] **Comissão anulável.** Tipo `total_comissao: number | null`; teste em
    `__tests__/app/relatorios.test.tsx` com `null` e `exibe_comissao: 'S'` (mostra "—").
-9. [ ] **Docs:** `docs/product-specs/fluxo-app.md` (pós-venda e relatórios);
+9. [x] **Docs:** `docs/product-specs/fluxo-app.md` (pós-venda e relatórios);
    `docs/references/backend-zooloo.md` (já atualizado pelo backend; conferir); auditoria (marcar
    os itens).
 
@@ -113,3 +113,17 @@ tags: [tarefa, status/a-fazer, pos-venda]
 
 ## Log de progresso
 - 2026-12-07: plano criado a partir da auditoria com o app-base.
+- 2026-12-15: subtarefas 1 a 9 implementadas com teste antes do código. Escolhas fora do texto do
+  plano: o leitor de QR não tem atalho de ação (abre o detalhe, que já esconde); no comprovante de
+  prêmio, se a via original não saiu da impressora, a próxima ainda sai sem a marca (como na
+  coleta); o cupom de resultados leva o nome do jogo quando não é o Jogo do Bicho.
+- 2026-12-15: revisão com Codex (`gpt-6.3-astra`, médio), 6 achados. Corrigidos: toque em "Imprimir
+  novamente" durante a impressão automática gerava duas vias originais; trocar de filtro e voltar
+  antes da resposta prendia Bilhetes no carregamento (já existia); Resultados com o Jogo do Bicho
+  desligado; teste do motivo do backend. Não aplicados: esconder "Imprimir novamente" do prêmio com
+  `pode_reimprimir: 'N'` (no backend a flag vale só para o pule; mantido por decisão de
+  2026-12-15) e usar a data do servidor no calendário (dia futuro só devolve vazio, e "Hoje" de
+  Bilhetes já é o do aparelho).
+- 2026-12-15: falta validar em aparelho (calendário, chips em tela estreita e 2ª via na térmica).
+- 2026-12-15: testes instáveis de `preview` (tocavam em "Reenviar"/"Verificar" ainda desabilitado) e
+  de `modalidades` (espera de 1 s no primeiro render) corrigidos para o `npm run check` fechar verde.

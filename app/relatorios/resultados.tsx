@@ -1,9 +1,12 @@
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
+import { ApostaService } from '@/services/apostaService';
 import { PrinterService } from '@/services/PrinterService';
 import { ResultadoService } from '@/services/resultadoService';
+import type { JogoDisponivel } from '@/types/aposta';
 import type { ResultadosResponse } from '@/types/resultado';
 import { formatarDataBR } from '@/utils/datasSorteio';
+import { ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { gerarLinhasResultados, linhaPremio, rotuloExtracao, somarDias } from '@/utils/resultadoHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -23,12 +26,14 @@ import { captureRef } from 'react-native-view-shot';
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
 /**
- * Resultados do Jogo do Bicho por dia. Abre em "hoje" do servidor e anda dia a dia até
+ * Resultados por jogo e por dia. Abre no Jogo do Bicho, em "hoje" do servidor e anda dia a dia até
  * `data_minima`. Imprime na térmica ou compartilha a imagem do cupom (nunca texto).
  */
 export default function ResultadosScreen() {
   // null = hoje no servidor; o backend devolve a data resolvida.
   const [data, setData] = useState<string | null>(null);
+  const [jogos, setJogos] = useState<JogoDisponivel[]>([]);
+  const [filtroBanca, setFiltroBanca] = useState(1);
   const [resposta, setResposta] = useState<ResultadosResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +49,7 @@ export default function ResultadosScreen() {
     setLoading(true);
     setError(null);
     try {
-      const r = await ResultadoService.consultar(data ?? undefined);
+      const r = await ResultadoService.consultar(data ?? undefined, filtroBanca);
       if (id === requisicao.current) setResposta(r);
     } catch (e) {
       if (id === requisicao.current) {
@@ -54,11 +59,33 @@ export default function ResultadosScreen() {
     } finally {
       if (id === requisicao.current) setLoading(false);
     }
-  }, [data]);
+  }, [data, filtroBanca]);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  // Sem a lista, a tela continua no Jogo do Bicho. O instantâneo não tem consulta própria: o
+  // backend devolve os sorteios dele junto com o Jogo do Bicho.
+  useEffect(() => {
+    let ativo = true;
+    ApostaService.listarJogos()
+      .then((lista) => {
+        if (!ativo) return;
+        const visiveis = lista.filter((j) => !ehJogoInstantaneo(j.filtro_banca));
+        setJogos(visiveis);
+        // Jogo do Bicho desligado na banca: abre no primeiro jogo ligado.
+        if (visiveis.length > 0 && !visiveis.some((j) => j.filtro_banca === 1)) {
+          setFiltroBanca(visiveis[0].filtro_banca);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const nomeJogo = filtroBanca === 1 ? undefined : jogos.find((j) => j.filtro_banca === filtroBanca)?.nome;
 
   const comTrava = async (acao: () => Promise<void>) => {
     if (ocupadoRef.current) return;
@@ -75,7 +102,7 @@ export default function ResultadosScreen() {
   const imprimir = () =>
     comTrava(async () => {
       if (!resposta) return;
-      const r = await PrinterService.imprimir(gerarLinhasResultados(resposta));
+      const r = await PrinterService.imprimir(gerarLinhasResultados(resposta, nomeJogo));
       if (!r.ok) Alert.alert('Impressão', r.mensagem);
     });
 
@@ -106,6 +133,24 @@ export default function ResultadosScreen() {
 
   return (
     <Screen safe="withHeader" contentStyle={styles.content}>
+      {jogos.length > 0 ? (
+        <View style={styles.chips}>
+          {jogos.map((j) => {
+            const ativo = j.filtro_banca === filtroBanca;
+            return (
+              <TouchableOpacity
+                key={j.filtro_banca}
+                style={[styles.chip, ativo && styles.chipAtivo]}
+                onPress={() => setFiltroBanca(j.filtro_banca)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+              >
+                <Text style={[styles.chipText, ativo && styles.chipTextAtivo]}>{j.nome}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={styles.navegacao}>
         <TouchableOpacity
           style={[styles.seta, !podeVoltar && styles.desabilitado]}
@@ -156,6 +201,7 @@ export default function ResultadosScreen() {
             {/* collapsable={false}: no Android a View precisa existir nativamente para virar imagem. */}
             <View ref={cupomRef} collapsable={false} testID="resultados-cupom" style={styles.cupom}>
               <Text style={[styles.mono, styles.titulo]}>ZOOLOO - RESULTADOS</Text>
+              {nomeJogo ? <Text style={[styles.mono, styles.titulo]}>{nomeJogo.toUpperCase()}</Text> : null}
               <Text style={[styles.mono, styles.subtitulo]}>{formatarDataBR(resposta.data)}</Text>
               {resposta.resultados.map((s) => (
                 <View key={s.sorteio_id} style={styles.sorteio}>
@@ -201,6 +247,11 @@ export default function ResultadosScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, backgroundColor: colors.gray[50] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.gray[200] },
+  chipAtivo: { backgroundColor: colors.blue[600] },
+  chipText: { fontSize: 14, color: colors.gray[700] },
+  chipTextAtivo: { color: colors.white, fontWeight: '600' },
   navegacao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   seta: { padding: 8, borderRadius: 20, backgroundColor: colors.blue[50] },
   dia: { alignItems: 'center' },

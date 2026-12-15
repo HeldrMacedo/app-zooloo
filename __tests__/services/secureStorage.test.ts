@@ -5,16 +5,19 @@ import * as SecureStore from 'expo-secure-store';
 import {
   clearRefreshToken,
   clearColetor,
+  clearPermissoes,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
   getColetor,
+  getPermissoes,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
   saveColetor,
+  savePermissoes,
   saveTerminal,
   saveToken,
   saveUser,
@@ -140,5 +143,25 @@ describe('secureStorage — coletor', () => {
   it('JSON corrompido vira null', async () => {
     await AsyncStorage.setItem('zooloo.auth.coletor', '{quebrado');
     expect(await getColetor()).toBeNull();
+  });
+});
+
+describe('secureStorage — permissões', () => {
+  it('salva, recupera e limpa as permissões do vendedor no SecureStore', async () => {
+    expect(await getPermissoes()).toBeNull();
+    await savePermissoes({ pode_cancelar: 'N', pode_pagar: 'S' });
+    expect(await getPermissoes()).toEqual({ pode_cancelar: 'N', pode_pagar: 'S' });
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+      'zooloo.auth.permissoes',
+      JSON.stringify({ pode_cancelar: 'N', pode_pagar: 'S' }),
+      expect.any(Object),
+    );
+    await clearPermissoes();
+    expect(await getPermissoes()).toBeNull();
+  });
+
+  it('JSON corrompido vira null', async () => {
+    await SecureStore.setItemAsync('zooloo.auth.permissoes', '{quebrado');
+    expect(await getPermissoes()).toBeNull();
   });
 });

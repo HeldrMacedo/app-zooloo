@@ -1,4 +1,5 @@
 /** Helpers puros de exibição/filtro da consulta de bilhetes (nunca autoritativos). */
+import { somarDias } from '@/utils/resultadoHelpers';
 
 export type PeriodoBilhetes = 'hoje' | '7dias' | '30dias';
 
@@ -14,6 +15,17 @@ export function intervaloDoPeriodo(periodo: PeriodoBilhetes, referencia: Date = 
   const inicio = new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
   inicio.setDate(inicio.getDate() - (DIAS_DO_PERIODO[periodo] - 1));
   return { dataInicio: paraIso(inicio), dataFim: paraIso(referencia) };
+}
+
+/** Máximo de dias da faixa livre, contando as duas pontas. */
+const FAIXA_MAX_DIAS = 31;
+
+/** Mensagem de erro da faixa AAAA-MM-DD escolhida no calendário, ou `null` se ela serve. */
+export function validarFaixa(inicio: string, fim: string, hoje: string): string | null {
+  if (fim < inicio) return 'A data final não pode ser anterior à inicial.';
+  if (fim > hoje) return 'Escolha datas até hoje.';
+  if (fim > somarDias(inicio, FAIXA_MAX_DIAS - 1)) return `Escolha no máximo ${FAIXA_MAX_DIAS} dias.`;
+  return null;
 }
 
 export function temMaisPaginas(r: { total: number; pagina: number; por_pagina: number }): boolean {

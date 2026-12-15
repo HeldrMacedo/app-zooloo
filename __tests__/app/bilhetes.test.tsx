@@ -91,6 +91,95 @@ describe('BilhetesScreen', () => {
     );
   });
 
+  it('chip "Premiados" filtra no backend', async () => {
+    BilheteService.lista.mockResolvedValue(resposta([bilhete()]));
+    const { findByText, getByText } = render(<BilhetesScreen />);
+    await findByText('Bilhete 000012');
+    fireEvent.press(getByText('Premiados'));
+    await waitFor(() =>
+      expect(BilheteService.lista).toHaveBeenLastCalledWith(
+        expect.objectContaining({ situacao: 'premiados', pagina: 1 }),
+      ),
+    );
+  });
+
+  it('voltar ao filtro anterior antes da resposta não prende a tela no carregamento', async () => {
+    BilheteService.lista.mockResolvedValueOnce(resposta([bilhete()]));
+    const { findByText, getByText, queryByTestId } = render(<BilhetesScreen />);
+    await findByText('Bilhete 000012');
+
+    let responderPremiados;
+    BilheteService.lista
+      .mockReturnValueOnce(new Promise((r) => (responderPremiados = r)))
+      .mockResolvedValueOnce(resposta([bilhete()]));
+    fireEvent.press(getByText('Premiados'));
+    fireEvent.press(getByText('Todos'));
+    await act(async () => responderPremiados(resposta([bilhete({ jb_id: 99, bilhete_numero: 99 })])));
+
+    expect(await findByText('Bilhete 000012')).toBeTruthy();
+    expect(queryByTestId('loading-indicator')).toBeNull();
+  });
+
+  it('voltar à aba com a próxima página em curso não trava a paginação', async () => {
+    const pagina = (n, over = {}) =>
+      resposta([bilhete({ jb_id: n, bilhete_numero: n })], { total: 3, pagina: n, por_pagina: 1, ...over });
+    BilheteService.lista.mockResolvedValueOnce(pagina(1));
+    const { findByText, getByTestId } = render(<BilhetesScreen />);
+    await findByText('Bilhete 000001');
+
+    BilheteService.lista.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => getByTestId('lista-bilhetes').props.onEndReached());
+    BilheteService.lista.mockResolvedValueOnce(pagina(1)).mockResolvedValueOnce(pagina(2));
+    await act(async () => mockFoco.focar());
+    await act(async () => getByTestId('lista-bilhetes').props.onEndReached());
+
+    expect(await findByText('Bilhete 000002')).toBeTruthy();
+  });
+
+  describe('faixa de datas livre', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date(2026, 11, 15, 12), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const escolher = (utils, ...dias) => {
+      dias.forEach((d) => fireEvent.press(utils.getByTestId(`calendario-faixa.day_${d}`)));
+      fireEvent.press(utils.getByText('Aplicar'));
+    };
+
+    it('consulta as datas escolhidas, mostra a faixa no chip e troca de faixa recarrega', async () => {
+      BilheteService.lista.mockResolvedValue(resposta([bilhete()]));
+      const utils = render(<BilhetesScreen />);
+      await utils.findByText('Bilhete 000012');
+
+      fireEvent.press(utils.getByText('Período...'));
+      escolher(utils, '2026-12-03', '2026-12-10');
+      await waitFor(() =>
+        expect(BilheteService.lista).toHaveBeenLastCalledWith(
+          expect.objectContaining({ dataInicio: '2026-12-03', dataFim: '2026-12-10', pagina: 1 }),
+        ),
+      );
+
+      fireEvent.press(await utils.findByText('03/12/2026 a 10/12/2026'));
+      escolher(utils, '2026-12-05');
+      await waitFor(() =>
+        expect(BilheteService.lista).toHaveBeenLastCalledWith(
+          expect.objectContaining({ dataInicio: '2026-12-05', dataFim: '2026-12-05', pagina: 1 }),
+        ),
+      );
+    });
+
+    it('fechar o calendário mantém o período atual', async () => {
+      BilheteService.lista.mockResolvedValue(resposta([bilhete()]));
+      const utils = render(<BilhetesScreen />);
+      await utils.findByText('Bilhete 000012');
+      fireEvent.press(utils.getByText('Período...'));
+      fireEvent.press(utils.getByText('Fechar'));
+      expect(utils.queryByTestId('seletor-faixa-datas')).toBeNull();
+      expect(BilheteService.lista).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('recarrega ao trocar o período', async () => {
     BilheteService.lista.mockResolvedValue(resposta([bilhete()]));
     const { findByText, getByText } = render(<BilhetesScreen />);

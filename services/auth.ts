@@ -4,16 +4,19 @@ import { getDeviceSerial } from './deviceSerial';
 import {
   clearRefreshToken,
   clearColetor,
+  clearPermissoes,
   clearTerminal,
   clearToken,
   clearUser,
   getRefreshToken,
   getColetor,
+  getPermissoes,
   getTerminal,
   getToken,
   getUser,
   saveRefreshToken,
   saveColetor,
+  savePermissoes,
   saveTerminal,
   saveToken,
   saveUser,
@@ -146,6 +149,11 @@ class AuthService {
     } else {
       await clearColetor();
     }
+    if (payload.permissoes) {
+      await savePermissoes(payload.permissoes);
+    } else {
+      await clearPermissoes();
+    }
     return payload;
   }
 
@@ -247,6 +255,7 @@ class AuthService {
     await clearUser();
     await clearTerminal();
     await clearColetor();
+    await clearPermissoes();
   }
 
   async getStoredToken(): Promise<string | null> {
@@ -263,6 +272,10 @@ class AuthService {
 
   async getStoredColetor(): Promise<ColetorPayload | null> {
     return getColetor();
+  }
+
+  async getStoredPermissoes(): Promise<PermissoesPayload | null> {
+    return getPermissoes();
   }
 
   async isAuthenticated(): Promise<boolean> {

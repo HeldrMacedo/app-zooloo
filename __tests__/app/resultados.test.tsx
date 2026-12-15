@@ -6,10 +6,14 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import ResultadosScreen from '../../app/relatorios/resultados';
 import { ResultadoService } from '@/services/resultadoService';
+import { ApostaService } from '@/services/apostaService';
 import { PrinterService } from '@/services/PrinterService';
 
 jest.mock('@/services/resultadoService', () => ({
   ResultadoService: { consultar: jest.fn() },
+}));
+jest.mock('@/services/apostaService', () => ({
+  ApostaService: { listarJogos: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
   PrinterService: { imprimir: jest.fn() },
@@ -43,6 +47,14 @@ const resposta = (over = {}) => ({
   ...over,
 });
 
+const JOGOS = [
+  { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+  { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
+  { filtro_banca: 3, sigla: 'SEN', nome: 'Seninha' },
+  { filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' },
+  { filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' },
+];
+
 const capture = captureRef as jest.Mock;
 const disponivel = Sharing.isAvailableAsync as jest.Mock;
 const compartilhar = Sharing.shareAsync as jest.Mock;
@@ -51,6 +63,7 @@ describe('tela de resultados', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     ResultadoService.consultar.mockResolvedValue(resposta());
+    ApostaService.listarJogos.mockResolvedValue(JOGOS);
     PrinterService.imprimir.mockResolvedValue({ ok: true });
     capture.mockResolvedValue('file:///cache/resultados.png');
     disponivel.mockResolvedValue(true);
@@ -61,10 +74,55 @@ describe('tela de resultados', () => {
   it('abre em "hoje" do servidor e mostra os prêmios vindos do backend', async () => {
     const { findByText, getByText } = render(<ResultadosScreen />);
     await findByText(' 1º 5724  06 CABRA');
-    expect(ResultadoService.consultar).toHaveBeenCalledWith(undefined);
+    expect(ResultadoService.consultar).toHaveBeenCalledWith(undefined, 1);
     expect(getByText(' 2º 4300  25 VACA')).toBeTruthy();
     expect(getByText('PB10:40')).toBeTruthy();
     expect(getByText('Hoje')).toBeTruthy();
+  });
+
+  it('seletor tem os jogos ligados, sem o instantâneo (sai no JB)', async () => {
+    const { findByText, getByText, queryByText } = render(<ResultadosScreen />);
+    expect(await findByText('Quininha')).toBeTruthy();
+    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(getByText('Seninha')).toBeTruthy();
+    expect(getByText('Lotinha')).toBeTruthy();
+    expect(queryByText('Mod. Instantânea')).toBeNull();
+  });
+
+  it('trocar de jogo consulta o filtro_banca no mesmo dia e identifica o jogo no cupom', async () => {
+    const { findByText, getByText, getByLabelText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    ResultadoService.consultar.mockResolvedValue(resposta({ data: '2026-12-02' }));
+    fireEvent.press(getByLabelText('Dia anterior'));
+    await waitFor(() => expect(getByLabelText('Próximo dia')).not.toBeDisabled());
+
+    const dezenas = [{ posicao: 1, numero: '05', grupo: null, grupo_descricao: null }];
+    ResultadoService.consultar.mockResolvedValue(
+      resposta({ data: '2026-12-02', resultados: [{ ...resposta().resultados[0], numeros: dezenas }] }),
+    );
+    fireEvent.press(getByText('Quininha'));
+    expect(await findByText(' 1º 05')).toBeTruthy();
+    expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-02', 2);
+    expect(getByText('QUININHA')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir'));
+    });
+    expect(PrinterService.imprimir.mock.calls[0][0].slice(0, 2)).toEqual(['ZOOLOO - RESULTADOS', 'QUININHA']);
+  });
+
+  it('com o Jogo do Bicho desligado abre no primeiro jogo da lista', async () => {
+    ApostaService.listarJogos.mockResolvedValue(JOGOS.slice(1, 3));
+    const { findByText } = render(<ResultadosScreen />);
+    await findByText('QUININHA');
+    expect(ResultadoService.consultar).toHaveBeenLastCalledWith(undefined, 2);
+  });
+
+  it('sem a lista de jogos continua no Jogo do Bicho', async () => {
+    ApostaService.listarJogos.mockRejectedValue(new Error('Falha de rede'));
+    const { findByText, queryByText } = render(<ResultadosScreen />);
+    await findByText(' 1º 5724  06 CABRA');
+    expect(queryByText('Quininha')).toBeNull();
   });
 
   it('marca o sorteio instantâneo', async () => {
@@ -84,13 +142,13 @@ describe('tela de resultados', () => {
 
     ResultadoService.consultar.mockResolvedValueOnce(resposta({ data: '2026-12-02', resultados: [] }));
     fireEvent.press(getByLabelText('Dia anterior'));
-    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-02'));
+    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-02', 1));
     await findByText('02/12/2026');
     expect(queryByText('Hoje')).toBeNull();
     expect(getByLabelText('Próximo dia')).not.toBeDisabled();
 
     fireEvent.press(getByLabelText('Próximo dia'));
-    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-03'));
+    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-03', 1));
   });
 
   it('no primeiro dia consultável não volta mais', async () => {

@@ -34,6 +34,10 @@ Desde 2026-12-09 o login não diferencia maiúsculas: `Fulano` e `fulano` entram
 e o backend grava logins novos em minúsculas. O app não precisa mudar nada; só não deve tratar o
 login digitado e o `user`/`login` devolvido como iguais byte a byte (o devolvido vem em minúsculas).
 
+`permissoes` (`pode_cancelar`, `pode_reimprimir`, `pode_pagar`... em `S`/`N`; `null` para quem não é
+vendedor) fica em `secureStorage` (`getPermissoes`) e `useAuth().permissoes` só esconde as ações; quem
+recusa é o backend. O `refreshToken` não devolve `permissoes`: valem as do último login.
+
 ### `SorteioRestService::datas` e `::abertos` (venda antecipada)
 
 - Os dois aceitam `filtro_banca` (1 = JB, 2 = Quininha, 3 = Seninha, 4 = Lotinha; padrão 1) e
@@ -240,10 +244,10 @@ seção **Conta**. Circulares do legado: fora por ora (ver `tech-debt.md` do bac
 ## Relatórios do vendedor (`CaixaRestService::resumo`)
 
 Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
-`types/relatorio.ts`). O app **não manda datas do aparelho**: "Hoje" vai sem parâmetro e
+`types/relatorio.ts`). Nos períodos prontos o app **não manda datas do aparelho**: "Hoje" vai sem parâmetro e
 "7 dias"/"30 dias" vão como `dias: 7|30`; o backend resolve o período com a data dele e devolve
-`data_inicio`/`data_fim` (é o que a tela e o cupom mostram). O backend também aceita
-`data_inicio`/`data_fim` (`AAAA-MM-DD`, máx. 93 dias) e escopa pelo vendedor do token.
+`data_inicio`/`data_fim` (é o que a tela e o cupom mostram). Na faixa livre ("Período...")
+vão `data_inicio`/`data_fim` (`AAAA-MM-DD`; o backend aceita até 93 dias, o app até 31). Escopa pelo vendedor do token.
 Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
 `total_comissao` (**`null`** quando `exibe_comissao <> 'S'`), `total_premios_pagos`,
 `saldo_liquido` — o saldo **não** desconta a comissão),
@@ -303,7 +307,7 @@ primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo
 
 - Um dia por consulta. Sem `data`, o backend usa o dia dele (fuso São Paulo); com `data`
   (`AAAA-MM-DD`) consulta aquele dia. Também aceita `filtro_banca` (1 a 4, padrão 1) e
-  `extracao_id` (0 = todas); o app manda só `data` e mostra apenas o Jogo do Bicho.
+  `extracao_id` (0 = todas); o app manda `data` e o `filtro_banca` do jogo escolhido na tela.
 - Devolve `{ data, hoje, data_minima, resultados[] }`. A tela anda dia a dia entre
   `data_minima` (hoje − 30) e `hoje`, sem usar a data do aparelho. Cada resultado traz
   `sorteio_id`, `sorteio_numero`, `data_sorteio`, `hora_sorteio`, `extracao_id`,

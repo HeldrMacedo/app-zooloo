@@ -12,6 +12,7 @@ jest.mock('../../services/auth', () => ({
     getStoredUser: jest.fn(),
     getStoredTerminal: jest.fn(),
     getStoredColetor: jest.fn(),
+    getStoredPermissoes: jest.fn(),
     login: jest.fn(),
     logout: jest.fn(),
   },
@@ -64,6 +65,37 @@ describe('AuthContext — coletor', () => {
       await result.current.login({ login: 'v', password: 'x' });
     });
     expect(result.current.coletor).toBeNull();
+  });
+});
+
+describe('AuthContext — permissões', () => {
+  const permissoes = { pode_cancelar: 'N', pode_reimprimir: 'S', pode_pagar: 'S' };
+
+  it('carrega as permissões guardadas quando autenticado', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(true);
+    (AuthService.getStoredPermissoes as jest.Mock).mockResolvedValue(permissoes);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.permissoes).toEqual(permissoes);
+  });
+
+  it('login traz as permissões da resposta; logout zera', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(false);
+    (AuthService.login as jest.Mock).mockResolvedValue({ success: true, message: 'ok', user: { id: '1' }, permissoes });
+    (AuthService.logout as jest.Mock).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.permissoes).toBeNull();
+
+    await act(async () => {
+      await result.current.login({ login: 'v', password: 'x' });
+    });
+    expect(result.current.permissoes).toEqual(permissoes);
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(result.current.permissoes).toBeNull();
   });
 });
 

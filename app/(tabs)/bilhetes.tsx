@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { SeletorFaixaDatas } from '@/components/SeletorFaixaDatas';
 import { Screen } from '@/components/ui/screen';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteResumo, SituacaoBilhete } from '@/types/aposta';
@@ -10,6 +11,7 @@ import {
   temMaisPaginas,
   type PeriodoBilhetes,
 } from '@/utils/bilheteHelpers';
+import { rotuloPeriodo } from '@/utils/relatorioHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -29,17 +31,19 @@ const PERIODOS: { valor: PeriodoBilhetes; rotulo: string }[] = [
   { valor: '30dias', rotulo: '30 dias' },
 ];
 
-// `premiados` fica de fora: o backend ainda ignora esse filtro (ver tech-debt).
 const SITUACOES: { valor: SituacaoBilhete; rotulo: string }[] = [
   { valor: 'todos', rotulo: 'Todos' },
   { valor: 'ativos', rotulo: 'Ativos' },
   { valor: 'cancelados', rotulo: 'Cancelados' },
+  { valor: 'premiados', rotulo: 'Premiados' },
 ];
 
 const mensagemErro = (e: unknown) => (e instanceof Error ? e.message : 'Erro ao carregar bilhetes.');
 
 export default function BilhetesScreen() {
-  const [periodo, setPeriodo] = useState<PeriodoBilhetes>('hoje');
+  const [periodo, setPeriodo] = useState<PeriodoBilhetes | { dataInicio: string; dataFim: string }>('hoje');
+  const [escolhendoFaixa, setEscolhendoFaixa] = useState(false);
+  const faixa = typeof periodo === 'string' ? null : periodo;
   const [situacao, setSituacao] = useState<SituacaoBilhete>('todos');
   const [bilhetes, setBilhetes] = useState<BilheteResumo[]>([]);
   const [paginacao, setPaginacao] = useState({ total: 0, pagina: 0, por_pagina: 20 });
@@ -55,11 +59,15 @@ export default function BilhetesScreen() {
   // O que repetir no "Tentar novamente" do rodapé (página seguinte ou atualização).
   const repetirFalha = useRef<() => void>(() => {});
 
-  const chaveFiltro = `${periodo}|${situacao}`;
+  const chaveFiltro = `${faixa ? `${faixa.dataInicio}_${faixa.dataFim}` : periodo}|${situacao}`;
 
   const buscar = useCallback(
     (pagina: number) =>
-      BilheteService.lista({ ...intervaloDoPeriodo(periodo), situacao, pagina }),
+      BilheteService.lista({
+        ...(typeof periodo === 'string' ? intervaloDoPeriodo(periodo) : periodo),
+        situacao,
+        pagina,
+      }),
     [periodo, situacao],
   );
 
@@ -98,6 +106,9 @@ export default function BilhetesScreen() {
     async (paginas: number) => {
       const id = ++requisicao.current;
       atualizandoSilencioso.current = true;
+      // A consulta que esta substitui não limpa mais os próprios indicadores.
+      setLoadingMais(false);
+      setRefreshing(false);
       try {
         let ultima = await buscar(1);
         if (id !== requisicao.current) return;
@@ -133,6 +144,8 @@ export default function BilhetesScreen() {
         return;
       }
       setBilhetes([]);
+      // A lista saiu da tela: voltar ao filtro anterior antes da resposta também recarrega do zero.
+      filtroCarregado.current = null;
       carregar(1);
     }, [chaveFiltro, carregar, atualizarSilencioso]),
   );
@@ -193,7 +206,27 @@ export default function BilhetesScreen() {
             <Text style={[styles.chipText, periodo === p.valor && styles.chipTextAtivo]}>{p.rotulo}</Text>
           </TouchableOpacity>
         ))}
+        <TouchableOpacity
+          style={[styles.chip, faixa && styles.chipAtivo]}
+          onPress={() => setEscolhendoFaixa(true)}
+        >
+          <Text style={[styles.chipText, faixa && styles.chipTextAtivo]}>
+            {faixa ? rotuloPeriodo(faixa.dataInicio, faixa.dataFim) : 'Período...'}
+          </Text>
+        </TouchableOpacity>
       </View>
+      {escolhendoFaixa ? (
+        <SeletorFaixaDatas
+          hoje={intervaloDoPeriodo('hoje').dataFim}
+          inicio={faixa?.dataInicio}
+          fim={faixa?.dataFim}
+          onAplicar={(dataInicio, dataFim) => {
+            setPeriodo({ dataInicio, dataFim });
+            setEscolhendoFaixa(false);
+          }}
+          onFechar={() => setEscolhendoFaixa(false)}
+        />
+      ) : null}
       <View style={styles.chips}>
         {SITUACOES.map((s) => (
           <TouchableOpacity
@@ -267,7 +300,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   lerQrText: { color: colors.white, fontWeight: '600' },
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 14,
