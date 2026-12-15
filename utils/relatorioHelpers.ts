@@ -1,13 +1,13 @@
 import type { ResumoCaixaResponse } from '@/types/relatorio';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { COLUNAS_CUPOM, DIVISOR, MARCA_SEGUNDA_VIA } from '@/utils/comprovante';
+import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA, divisor } from '@/utils/comprovante';
 import { formatarDataBR } from '@/utils/datasSorteio';
 
 export type TipoRelatorio = 'caixa' | 'movimento' | 'comissao' | 'fechamento';
 
-/** "Rótulo ........ R$ 1,00" em exatamente `COLUNAS_CUPOM` colunas (rótulo é cortado se preciso). */
-export function linhaValor(rotulo: string, valor: string): string {
-  const espaco = COLUNAS_CUPOM - valor.length - 1;
+/** "Rótulo ........ R$ 1,00" em exatamente `colunas` colunas (rótulo é cortado se preciso). */
+export function linhaValor(rotulo: string, valor: string, colunas: number = COLUNAS_CUPOM): string {
+  const espaco = colunas - valor.length - 1;
   return `${rotulo.slice(0, Math.max(0, espaco)).padEnd(espaco)} ${valor}`;
 }
 
@@ -42,7 +42,7 @@ export function gerarLinhasRelatorio(
     `Operador: ${(r.vendedor_nome || 'OPERADOR').toUpperCase()}`.slice(0, COLUNAS_CUPOM),
     ...(opcoes.fechadoEm ? [`Fechado em: ${formatarDataHora(opcoes.fechadoEm)}`] : []),
     ...(opcoes.reimpressaoEm ? [`Reimpresso em: ${formatarDataHora(opcoes.reimpressaoEm)}`] : []),
-    DIVISOR,
+    divisor(),
   ];
 
   if (tipo === 'caixa' || tipo === 'fechamento') {
@@ -51,27 +51,27 @@ export function gerarLinhasRelatorio(
     linhas.push(linhaValor('Líquido', formatarMoeda(r.total_liquido)));
     linhas.push(linhaValor('Prêmios pagos', formatarMoeda(r.total_premios_pagos)));
     if (exibeComissao) linhas.push(linhaValor('Comissão', comissao));
-    linhas.push(DIVISOR);
+    linhas.push(divisor());
     linhas.push(linhaValor('SALDO', formatarMoeda(r.saldo_liquido)));
   } else if (tipo === 'movimento') {
     linhas.push('POR EXTRAÇÃO');
     r.por_extracao.forEach((e) =>
       linhas.push(linhaValor(`${e.extracao_descricao} (${e.qtde_bilhetes})`, formatarMoeda(e.total_vendido))),
     );
-    linhas.push(DIVISOR);
+    linhas.push(divisor());
     linhas.push('POR MODALIDADE');
     r.por_modalidade.forEach((m) =>
       linhas.push(linhaValor(`${m.sigla} ${m.modalidade} (${m.qtde_bilhetes})`, formatarMoeda(m.total_vendido))),
     );
-    linhas.push(DIVISOR);
+    linhas.push(divisor());
     linhas.push(linhaValor('Líquido', formatarMoeda(r.total_liquido)));
   } else {
     linhas.push(linhaValor('Vendido', formatarMoeda(r.total_vendido)));
     linhas.push(linhaValor('Cancelado', formatarMoeda(r.total_cancelado)));
-    linhas.push(DIVISOR);
+    linhas.push(divisor());
     linhas.push(exibeComissao ? linhaValor('COMISSÃO', comissao) : 'Comissão não habilitada');
   }
 
-  linhas.push(DIVISOR);
+  linhas.push(divisor());
   return linhas;
 }

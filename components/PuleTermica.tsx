@@ -3,10 +3,10 @@ import QrCodeView from '@/components/QrCodeView';
 import { PrinterService } from '@/services/PrinterService';
 import { BilheteRegistroResponse } from '@/types/aposta';
 import {
-  DIVISOR,
-  DIVISOR_APOSTAS,
   MARCA_SEGUNDA_VIA,
   cabecalhoPule,
+  divisor,
+  divisorApostas,
   ehCartelaDezenas,
   gerarLinhasComprovante,
   getSiglaModalidade,
@@ -15,6 +15,8 @@ import {
   linhasPremioJI,
   linhasResultadoJI,
   quebrarDezenas,
+  textoMilharBrinde,
+  tituloPule,
 } from '@/utils/comprovante';
 import { conteudoQrPule, matrizQr } from '@/utils/qrCode';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,16 +82,13 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
   };
 
   const handleImprimir = async () => {
-    const lines = gerarLinhasComprovante(data, { segundaVia });
-    const texto = lines.join('\n');
-
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && (window as { print?: () => void }).print) {
         (window as { print: () => void }).print();
         return;
       }
       try {
-        await Share.share({ title: 'Comprovante Zooloo', message: texto });
+        await Share.share({ title: 'Comprovante Zooloo', message: gerarLinhasComprovante(data, { segundaVia }).join('\n') });
       } catch {
         Alert.alert('Impressão', 'Não foi possível compartilhar o comprovante.');
       }
@@ -98,7 +97,8 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
 
     setPrinting(true);
     try {
-      const r = await PrinterService.imprimir(lines, { qr });
+      const colunas = await PrinterService.colunasDoBackend();
+      const r = await PrinterService.imprimir(gerarLinhasComprovante(data, { segundaVia, colunas }), { qr });
       if (!r.ok) {
         const semImpressora = r.motivo === 'sem-impressora';
         Alert.alert(
@@ -135,6 +135,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
 
   // Jogo instantâneo: frase e prêmio do bilhete (vazio nos demais).
   const premioJI = linhasPremioJI(data);
+  const brinde = textoMilharBrinde(data);
 
   return (
     <View style={styles.root}>
@@ -149,7 +150,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
         {/* collapsable={false}: no Android a View precisa existir nativamente para virar imagem. */}
         <View ref={ticketRef} collapsable={false} testID="comprovante-ticket" style={styles.ticket}>
           <Text style={[styles.mono, styles.ticketTitle, segundaVia && styles.ticketTitleSegundaVia]}>
-            ZOOLOO - COMPROVANTE
+            {tituloPule(data)}
           </Text>
           {segundaVia && (
             <Text style={[styles.mono, styles.marcaSegundaVia]}>{MARCA_SEGUNDA_VIA}</Text>
@@ -165,7 +166,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           <Text style={[styles.mono, styles.line]}>Operador: {vendedor}</Text>
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR_APOSTAS}
+            {divisorApostas()}
           </Text>
 
           {data.sorteios && data.sorteios.length > 0 ? (
@@ -211,7 +212,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           )}
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR}
+            {divisor()}
           </Text>
 
           <View style={styles.totalRow}>
@@ -222,7 +223,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           </View>
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR}
+            {divisor()}
           </Text>
 
           {premioJI.length > 0 && (
@@ -233,23 +234,25 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
                 </Text>
               ))}
               <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-                {DIVISOR}
+                {divisor()}
               </Text>
             </View>
           )}
 
-          <Text style={[styles.mono, styles.disclaimer]}>
-            ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00 TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ PREMIADA NO VALOR DE 300,00.
-          </Text>
+          {brinde && <Text style={[styles.mono, styles.disclaimer]}>{brinde}</Text>}
           <Text style={[styles.mono, styles.disclaimerCenter]}>-- BILHETE VÁLIDO PARA RECLAMAÇÃO --</Text>
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR}
+            {divisor()}
           </Text>
-          <Text style={[styles.mono, styles.line]}>Reclamações: 6 dia(s)</Text>
-          <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR}
-          </Text>
+          {data.pule && (
+            <>
+              <Text style={[styles.mono, styles.line]}>Reclamações: {data.pule.dias_reclamacao} dia(s)</Text>
+              <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
+                {divisor()}
+              </Text>
+            </>
+          )}
 
           <Text style={[styles.mono, styles.hashValue]}>{autorizacao}</Text>
           <Text style={[styles.mono, styles.hashValue]}>Bilhete: {bilheteNo}</Text>
@@ -260,7 +263,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
           )}
 
           <Text style={[styles.mono, styles.divider]} numberOfLines={1}>
-            {DIVISOR}
+            {divisor()}
           </Text>
           <Text style={[styles.mono, styles.line]}>Pagamento:</Text>
           <Text style={[styles.mono, styles.lineBold]}>Dinheiro</Text>

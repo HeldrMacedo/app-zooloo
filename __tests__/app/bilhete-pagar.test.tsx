@@ -11,7 +11,7 @@ jest.mock('@/services/premioService', () => ({
   PremioService: { situacao: jest.fn(), pagar: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { imprimir: jest.fn() },
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
 jest.mock('@/services/apiClient', () => {
   class ApiError extends Error {
@@ -143,7 +143,9 @@ describe('tela de pagamento de prêmio', () => {
 
     expect(PremioService.pagar).toHaveBeenCalledWith(10, expect.stringMatching(/^p-[A-Za-z0-9-]{6,62}$/));
     expect(await findByText('ZOOLOO - PAGAMENTO DE PRÊMIO')).toBeTruthy();
-    expect(PrinterService.imprimir).toHaveBeenCalledWith(expect.arrayContaining(['ZOOLOO - PAGAMENTO DE PRÊMIO']));
+    expect(PrinterService.imprimir).toHaveBeenCalledWith(
+      expect.arrayContaining(['ZOOLOO - PAGAMENTO DE PRÊMIO', '-'.repeat(32)]),
+    );
   });
 
   it('retry após erro de rede reutiliza a mesma chave', async () => {

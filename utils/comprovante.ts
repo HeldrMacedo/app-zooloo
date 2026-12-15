@@ -3,12 +3,42 @@ import { formatarDataBR } from '@/utils/datasSorteio';
 import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 
 /**
- * Largura util do cupom termico em colunas de fonte monoespacada.
- * O payload ESC/POS depende desse numero: alterar muda o que sai na impressora.
+ * Largura util do cupom na impressora interna e na tela, em colunas de fonte monoespacada.
+ * A Bluetooth tem largura propria: quem imprime passa `PrinterService.colunasDoBackend()`.
  */
 export const COLUNAS_CUPOM = 47;
-export const DIVISOR = '-'.repeat(COLUNAS_CUPOM);
-export const DIVISOR_APOSTAS = '-'.repeat(21) + 'APOSTAS' + '-'.repeat(19);
+
+export const divisor = (colunas: number = COLUNAS_CUPOM): string => '-'.repeat(colunas);
+
+export function divisorApostas(colunas: number = COLUNAS_CUPOM): string {
+  const titulo = 'APOSTAS';
+  const antes = Math.floor((colunas - titulo.length) / 2) + 1;
+  return ('-'.repeat(antes) + titulo).padEnd(colunas, '-');
+}
+
+/**
+ * Quebra o texto em linhas de até `colunas` caracteres, entre palavras. Palavra maior que a linha é
+ * partida. Texto que já cabe volta intacto (preserva o alinhamento por espaços).
+ */
+export function quebrarTexto(texto: string, colunas: number): string[] {
+  if (texto.length <= colunas) return [texto];
+  const linhas: string[] = [];
+  let atual = '';
+  texto.trim().split(/\s+/).forEach((palavra) => {
+    if (atual && atual.length + 1 + palavra.length <= colunas) {
+      atual += ` ${palavra}`;
+      return;
+    }
+    if (atual) linhas.push(atual);
+    atual = palavra;
+    while (atual.length > colunas) {
+      linhas.push(atual.slice(0, colunas));
+      atual = atual.slice(colunas);
+    }
+  });
+  linhas.push(atual);
+  return linhas;
+}
 
 /** Cabeçalho de cada aposta: "000002 CM 17:00 17/11/2026" (número, extração, data do sorteio). */
 export function linhaSorteio(s: SorteioDetalhe): string {
@@ -57,19 +87,7 @@ export const ehCartelaDezenas = (sigla: string): boolean => SIGLAS_CARTELA.inclu
 
 /** Dezenas separadas por espaço, quebradas em linhas de até `colunas` caracteres. */
 export function quebrarDezenas(dezenas: string[], colunas: number = COLUNAS_CUPOM): string[] {
-  const linhas: string[] = [];
-  let atual = '';
-  dezenas.forEach((d) => {
-    const proxima = atual ? `${atual} ${d}` : d;
-    if (proxima.length > colunas) {
-      linhas.push(atual);
-      atual = d;
-    } else {
-      atual = proxima;
-    }
-  });
-  if (atual) linhas.push(atual);
-  return linhas;
+  return dezenas.length === 0 ? [] : quebrarTexto(dezenas.join(' '), colunas);
 }
 
 /** Linha de jogo do item: "M 1 ao 5" ou, na cartela, "QUI 13 dezenas". */
@@ -115,18 +133,38 @@ export function linhasPremioJI(data: BilheteRegistroResponse): string[] {
   return [premio > 0 ? 'parabéns !' : 'Não foi desta vez! Tente a sorte novamente!', `Prêmio: ${reais(premio)}`];
 }
 
+/** "BANCA X - COMPROVANTE"; sem o nome vindo do backend, só "COMPROVANTE". */
+export function tituloPule(data: BilheteRegistroResponse): string {
+  const banca = data.pule?.nome_banca;
+  return banca ? `${banca.toUpperCase()} - COMPROVANTE` : 'COMPROVANTE';
+}
+
+/** Texto da milhar brinde com os valores da banca, ou `null` quando o backend não manda o brinde. */
+export function textoMilharBrinde(data: BilheteRegistroResponse): string | null {
+  const brinde = data.pule?.milhar_brinde;
+  if (!brinde) return null;
+  const valor = (v: string) => v.replace('.', ',');
+  return (
+    `ATENÇÃO, TODAS AS APOSTAS A PARTIR DE ${valor(brinde.valor_minimo)} TERÃO DIREITO A MILHAR BRINDE, ` +
+    `QUE SERÁ PREMIADA NO VALOR DE ${valor(brinde.valor_premio)}.`
+  );
+}
+
 /** Marca impressa/exibida só em reimpressões, para o pule não passar pelo original. */
 export const MARCA_SEGUNDA_VIA = '*** 2ª VIA ***';
 
 export interface OpcoesComprovante {
   /** Reimpressão: acrescenta `MARCA_SEGUNDA_VIA` logo abaixo do título. */
   segundaVia?: boolean;
+  /** Largura da impressora; sem ela, `COLUNAS_CUPOM`. */
+  colunas?: number;
 }
 
 export function gerarLinhasComprovante(
   data: BilheteRegistroResponse,
   opcoes: OpcoesComprovante = {},
 ): string[] {
+  const colunas = opcoes.colunas ?? COLUNAS_CUPOM;
   const dataHora = data.data_hora || new Date().toLocaleString('pt-BR');
   const vendedor = (data.vendedor_nome || 'OPERADOR').toUpperCase();
   const ponto = (data.area_descricao || 'PRJ').toUpperCase();
@@ -136,7 +174,7 @@ export function gerarLinhasComprovante(
 
   const lines: string[] = [];
 
-  lines.push('ZOOLOO - COMPROVANTE');
+  lines.push(tituloPule(data));
   if (opcoes.segundaVia) lines.push(MARCA_SEGUNDA_VIA);
   lines.push(`Aut: ${autorizacao}`);
   lines.push(`Data: ${dataHora.split(' ')[0] || dataHora}`);
@@ -146,7 +184,7 @@ export function gerarLinhasComprovante(
   lines.push(`Data: ${dataHora}`);
   lines.push(`Terminal: ${terminal}`);
   lines.push(`Operador: ${vendedor}`);
-  lines.push(DIVISOR_APOSTAS);
+  lines.push(divisorApostas(colunas));
 
   if (data.sorteios && data.sorteios.length > 0) {
     data.sorteios.forEach((s) => {
@@ -154,11 +192,12 @@ export function gerarLinhasComprovante(
       lines.push((s.modalidade_apresentacao || 'APOSTA').toUpperCase());
       const sigla = getSiglaModalidade(s.modalidade_apresentacao, s.modalidade_sigla);
       if (ehCartelaDezenas(sigla) && Array.isArray(s.palpites)) {
-        lines.push(...quebrarDezenas(s.palpites));
+        lines.push(...quebrarDezenas(s.palpites, colunas));
       } else {
         const palpitesStr = Array.isArray(s.palpites) ? s.palpites.join(', ') : String(s.palpites);
-        const dots = '.'.repeat(Math.max(2, 45 - palpitesStr.length));
-        lines.push(`${palpitesStr}${dots}`);
+        const linhas = quebrarTexto(palpitesStr, colunas - 2);
+        const ultima = linhas.pop() ?? '';
+        lines.push(...linhas, ultima + '.'.repeat(Math.max(2, colunas - 2 - ultima.length)));
       }
 
       const coloc = linhaColocacao(s, sigla);
@@ -173,24 +212,22 @@ export function gerarLinhasComprovante(
     lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
   }
 
-  lines.push(DIVISOR);
+  lines.push(divisor(colunas));
   lines.push('Total:');
   lines.push(`R$ ${(data.total_bilhete || 0).toFixed(2).replace('.', ',')}`);
-  lines.push(DIVISOR);
+  lines.push(divisor(colunas));
   const premioJI = linhasPremioJI(data);
-  if (premioJI.length > 0) lines.push(...premioJI, DIVISOR);
-  lines.push('ATENÇÃO, TODAS AS APOSTAS A PARTIR DE 5,00');
-  lines.push('TERÃO DIREITO A MILHAR BRINDE, QUE SERÁ');
-  lines.push('PREMIADA NO VALOR DE 300,00.');
+  if (premioJI.length > 0) lines.push(...premioJI, divisor(colunas));
+  const brinde = textoMilharBrinde(data);
+  if (brinde) lines.push(brinde);
   lines.push('-- BILHETE VÁLIDO PARA RECLAMAÇÃO --');
-  lines.push(DIVISOR);
-  lines.push('Reclamações: 6 dia(s)');
-  lines.push(DIVISOR);
+  lines.push(divisor(colunas));
+  if (data.pule) lines.push(`Reclamações: ${data.pule.dias_reclamacao} dia(s)`, divisor(colunas));
   lines.push(`${autorizacao}`);
   lines.push(`Bilhete: ${bilheteNo}`);
-  lines.push(DIVISOR);
+  lines.push(divisor(colunas));
   lines.push('Pagamento:');
   lines.push('Dinheiro');
 
-  return lines;
+  return lines.flatMap((l) => quebrarTexto(l, colunas));
 }

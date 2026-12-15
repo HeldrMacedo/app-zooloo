@@ -10,7 +10,7 @@ import { limparChavesPendentes } from '@/services/coletaChaves';
 import { ApiError } from '@/services/apiClient';
 
 jest.mock('@/services/coletaService', () => ({ ColetaService: { lancar: jest.fn() } }));
-jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn() } }));
+jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
   const { Text } = require('react-native');

@@ -111,6 +111,27 @@ describe('gerarLinhasRecibo', () => {
   });
 });
 
+describe('gerarLinhasRecibo por largura', () => {
+  it.each([32, 48])('cabe em %i colunas e quebra nome e observação longos sem cortar', (colunas) => {
+    const linhas = gerarLinhasRecibo(
+      {
+        ...recibo,
+        tipo: 'pagamento',
+        valor: 9999999.99,
+        saldo_atual: -9999999.99,
+        vendedor_nome: 'Maria Aparecida dos Santos Oliveira de Albuquerque Filha',
+        observacao: 'troco do dia entregue ao gerente da loja na presença do conferente de plantão',
+      },
+      { segundaVia: true, colunas },
+    );
+    const texto = linhas.join(' ');
+    expect(linhas.filter((l) => l.length > colunas)).toEqual([]);
+    expect(linhas).toContain('-'.repeat(colunas));
+    expect(texto).toContain('Ponto: MARIA APARECIDA DOS SANTOS OLIVEIRA DE ALBUQUERQUE FILHA');
+    expect(texto).toContain('Obs: troco do dia entregue ao gerente da loja na presença do conferente de plantão');
+  });
+});
+
 describe('avisoTipoContrario', () => {
   it('avisa só quando o tipo escolhido contraria o sugerido', () => {
     expect(avisoTipoContrario('coleta', 'coleta')).toBeNull();

@@ -122,6 +122,15 @@ export interface SorteioDetalhe {
   sorteado_colocacao?: string;
 }
 
+/** Textos do pule vindos de `cfg_parametros`. Valores em string decimal ("5.00"). */
+export interface PuleParametros {
+  /** Vazio quando a banca não preencheu o nome. */
+  nome_banca: string;
+  dias_reclamacao: number;
+  /** `null`: brinde desligado, sem valor ou bilhete instantâneo. */
+  milhar_brinde: { valor_minimo: string; valor_premio: string } | null;
+}
+
 export interface BilheteRegistroResponse {
   jb_id: number;
   bilhete_numero: number;
@@ -137,6 +146,8 @@ export interface BilheteRegistroResponse {
   sorteios?: SorteioDetalhe[];
   /** Soma dos prêmios dos itens (`sorteado_valor`), calculada pelo backend. */
   premio_total?: number;
+  /** Ausente em backend antigo e em venda pendente gravada antes da atualização. */
+  pule?: PuleParametros | null;
   /** Só no `registrar`: `true` = a chave já tinha bilhete gravado (nada novo foi criado). */
   reenvio?: boolean;
 }

@@ -11,7 +11,7 @@ jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { imprimir: jest.fn() },
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
 
 jest.mock('@expo/vector-icons', () => {
@@ -122,6 +122,47 @@ describe('PuleTermica — 2ª via', () => {
 
     const linhas = (PrinterService.imprimir as jest.Mock).mock.calls[0][0] as string[];
     expect(linhas[1]).toBe('*** 2ª VIA ***');
+  });
+});
+
+describe('PuleTermica — textos da banca', () => {
+  beforeEach(() => jest.clearAllMocks());
+  const pule = {
+    nome_banca: 'Banca X',
+    dias_reclamacao: 3,
+    milhar_brinde: { valor_minimo: '10.00', valor_premio: '450.00' },
+  };
+
+  it('mostra nome da banca, prazo e milhar brinde do backend', () => {
+    const { getByText } = render(<PuleTermica data={{ ...data, pule }} onFechar={jest.fn()} />);
+    expect(getByText('BANCA X - COMPROVANTE')).toBeTruthy();
+    expect(getByText('Reclamações: 3 dia(s)')).toBeTruthy();
+    expect(getByText(/A PARTIR DE 10,00 .* NO VALOR DE 450,00\./)).toBeTruthy();
+  });
+
+  it('sem milhar_brinde não mostra o rodapé do brinde', () => {
+    const { getByText, queryByText } = render(
+      <PuleTermica data={{ ...data, pule: { ...pule, milhar_brinde: null } }} onFechar={jest.fn()} />,
+    );
+    expect(queryByText(/BRINDE/)).toBeNull();
+    expect(getByText('Reclamações: 3 dia(s)')).toBeTruthy();
+  });
+
+  it('sem o bloco pule mostra só COMPROVANTE', () => {
+    const { getByText, queryByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    expect(getByText('COMPROVANTE')).toBeTruthy();
+    expect(queryByText(/BRINDE|Reclamações|ZOOLOO/)).toBeNull();
+  });
+
+  it('imprime na largura da impressora', async () => {
+    (PrinterService.imprimir as jest.Mock).mockResolvedValue({ ok: true });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { getByText } = render(<PuleTermica data={{ ...data, pule }} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    const linhas = (PrinterService.imprimir as jest.Mock).mock.calls[0][0] as string[];
+    expect(linhas).toContain('-'.repeat(32));
   });
 });
 

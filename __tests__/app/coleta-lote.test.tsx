@@ -9,7 +9,7 @@ import { limparChavesPendentes } from '@/services/coletaChaves';
 import { ApiError } from '@/services/apiClient';
 
 jest.mock('@/services/coletaService', () => ({ ColetaService: { saldos: jest.fn(), lancar: jest.fn() } }));
-jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn() } }));
+jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
 jest.mock('expo-router', () => {
   const React = require('react');
   return { router: { push: jest.fn() }, useFocusEffect: (cb) => React.useEffect(cb, [cb]) };

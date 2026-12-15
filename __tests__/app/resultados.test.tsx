@@ -16,7 +16,7 @@ jest.mock('@/services/apostaService', () => ({
   ApostaService: { listarJogos: jest.fn() },
 }));
 jest.mock('@/services/PrinterService', () => ({
-  PrinterService: { imprimir: jest.fn() },
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -191,6 +191,7 @@ describe('tela de resultados', () => {
     expect(linhas[0]).toBe('ZOOLOO - RESULTADOS');
     expect(linhas).toContain('000123 PB10:40');
     expect(linhas).toContain(' 2º 4300  25 VACA');
+    expect(linhas).toContain('-'.repeat(32));
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
