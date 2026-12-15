@@ -46,7 +46,7 @@ describe('gerarLinhasComprovantePremio', () => {
 });
 
 describe('gerarLinhasComprovantePremio por largura', () => {
-  it.each([32, 48])('cabe em %i colunas e quebra palpites longos sem cortar', (colunas) => {
+  it.each([24, 32, 48, 80])('cabe em %i colunas e quebra palpites longos sem cortar', (colunas) => {
     const palpites = Array.from({ length: 45 }, (_, i) => String(i + 1).padStart(2, '0'));
     const longo = {
       ...comprovante,

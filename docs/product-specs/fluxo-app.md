@@ -273,8 +273,9 @@ extrações. Regras em § 9 (Pós-venda).
 ### 8. Impressão (Fase 3)
 
 Impressão do pule na **térmica** da maquineta POS. Planejada para a Fase 3
-(ver [[plano#12]]). A largura segue a impressora: 47 colunas na interna; na Bluetooth, 32 (58 mm) ou
-48 (80 mm), escolhida em Ajustes. O cupom de teste imprime uma régua para conferir a escolha.
+(ver [[plano#12]]). A largura segue a impressora: 47 colunas na interna; na Bluetooth, de 24 a 80,
+ajustada em Ajustes (atalhos de 58 mm = 32 e 80 mm = 48, e − / + para as demais). O cupom de teste
+imprime uma régua para conferir a escolha. Vale para todos os comprovantes e relatórios.
 
 ---
 

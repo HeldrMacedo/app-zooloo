@@ -8,6 +8,10 @@ import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
  */
 export const COLUNAS_CUPOM = 47;
 
+/** Faixa aceita para a largura da Bluetooth. Abaixo de 24, um valor alto não cabe com folga. */
+export const COLUNAS_MIN = 24;
+export const COLUNAS_MAX = 80;
+
 export const divisor = (colunas: number = COLUNAS_CUPOM): string => '-'.repeat(colunas);
 
 export function divisorApostas(colunas: number = COLUNAS_CUPOM): string {

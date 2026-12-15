@@ -98,3 +98,5 @@ tags: [tarefa, status/concluido, impressao]
 - 2026-12-15: revisão Codex (gpt-6.3-astra, medium): dois P2 corrigidos com teste. Em 32 colunas o
   comprovante de prêmio cortava a lista de colocações premiadas (o valor agora desce de linha), e os
   controles de Ajustes passaram a rolar com a lista, para não esconder as impressoras em tela baixa.
+- 2026-12-15: a pedido do usuário, a largura da Bluetooth deixou de ser só 32 ou 48 (decisão 2): vai de
+  24 a 80, com − / + em Ajustes. Os relatórios passaram a seguir a largura também.

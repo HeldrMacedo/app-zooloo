@@ -12,11 +12,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import {
-  ColunasBluetooth,
   PreferenciaImpressora,
   PreferredPrinter,
   PrinterService,
 } from '@/services/PrinterService';
+import { COLUNAS_MAX, COLUNAS_MIN, quebrarTexto } from '@/utils/comprovante';
 import { BluetoothDevice } from '@/modules/zooloo-printer';
 
 const ESCOLHAS: { valor: PreferenciaImpressora; rotulo: string }[] = [
@@ -25,7 +25,8 @@ const ESCOLHAS: { valor: PreferenciaImpressora; rotulo: string }[] = [
   { valor: 'bluetooth', rotulo: 'Bluetooth' },
 ];
 
-const LARGURAS: { valor: ColunasBluetooth; rotulo: string }[] = [
+/** Atalhos das bobinas comuns; as demais larguras saem pelo − e +. */
+const LARGURAS: { valor: number; rotulo: string }[] = [
   { valor: 32, rotulo: '58 mm (32 colunas)' },
   { valor: 48, rotulo: '80 mm (48 colunas)' },
 ];
@@ -39,7 +40,7 @@ export default function ConfiguracoesScreen() {
   const [printing, setPrinting] = useState(false);
   const [internalAvailable, setInternalAvailable] = useState(false);
   const [preferencia, setPreferencia] = useState<PreferenciaImpressora>('auto');
-  const [colunasBluetooth, setColunasBluetooth] = useState<ColunasBluetooth>(32);
+  const [colunasBluetooth, setColunasBluetooth] = useState(32);
 
   const loadDevices = useCallback(async () => {
     setLoading(true);
@@ -131,7 +132,7 @@ export default function ConfiguracoesScreen() {
     await PrinterService.setPreferenciaImpressora(escolha);
   };
 
-  const handleEscolherLargura = async (colunas: ColunasBluetooth) => {
+  const handleEscolherLargura = async (colunas: number) => {
     setColunasBluetooth(colunas);
     await PrinterService.setColunasBluetooth(colunas);
   };
@@ -140,16 +141,17 @@ export default function ConfiguracoesScreen() {
     setPrinting(true);
     try {
       const colunas = await PrinterService.colunasDoBackend();
-      const r = await PrinterService.imprimir([
+      const linhas = [
         'ZOOLOO BET - TESTE DE IMPRESSÃO',
-        '===============================',
+        '='.repeat(colunas),
         'Data: ' + new Date().toLocaleString(),
         'Acentuação: ÁÉÍÓÚ ÂÊÔ ÃÕ Ç',
         // Régua: se quebrar em duas linhas, a largura escolhida é maior que a da impressora.
-        '0123456789'.repeat(5).slice(0, colunas),
-        '===============================',
+        '0123456789'.repeat(8).slice(0, colunas),
+        '='.repeat(colunas),
         'Obrigado por utilizar o Zooloo',
-      ]);
+      ];
+      const r = await PrinterService.imprimir(linhas.flatMap((l) => quebrarTexto(l, colunas)));
 
       if (r.ok) {
         Alert.alert('Sucesso', 'Cupom de teste enviado para a impressora.');
@@ -286,6 +288,33 @@ export default function ConfiguracoesScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
+              <View style={styles.ajusteLargura}>
+                <TouchableOpacity
+                  testID="colunas-menos"
+                  accessibilityRole="button"
+                  accessibilityLabel="Diminuir uma coluna"
+                  style={[styles.botaoAjuste, colunasBluetooth <= COLUNAS_MIN && styles.testButtonDisabled]}
+                  onPress={() => handleEscolherLargura(colunasBluetooth - 1)}
+                  disabled={colunasBluetooth <= COLUNAS_MIN}
+                >
+                  <Ionicons name="remove" size={22} color={colors.gray[700]} />
+                </TouchableOpacity>
+                <Text style={styles.larguraAtual}>{`${colunasBluetooth} colunas`}</Text>
+                <TouchableOpacity
+                  testID="colunas-mais"
+                  accessibilityRole="button"
+                  accessibilityLabel="Aumentar uma coluna"
+                  style={[styles.botaoAjuste, colunasBluetooth >= COLUNAS_MAX && styles.testButtonDisabled]}
+                  onPress={() => handleEscolherLargura(colunasBluetooth + 1)}
+                  disabled={colunasBluetooth >= COLUNAS_MAX}
+                >
+                  <Ionicons name="add" size={22} color={colors.gray[700]} />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.internalBannerText}>
+                Outra largura: ajuste com − e + e imprima o cupom de teste. A linha de números deve ocupar a largura
+                do papel sem quebrar.
+              </Text>
             </View>
           </>
         }
@@ -413,6 +442,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.default,
     backgroundColor: colors.white,
+  },
+  ajusteLargura: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  botaoAjuste: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    backgroundColor: colors.white,
+  },
+  larguraAtual: {
+    minWidth: 96,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.gray[800],
   },
   escolhaAtiva: {
     backgroundColor: colors.blue[600],

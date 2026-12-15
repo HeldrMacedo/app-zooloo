@@ -400,7 +400,7 @@ describe('largura por impressora', () => {
     expect(quebrarTexto('a ABCDEFGHIJ z', 4)).toEqual(['a', 'ABCD', 'EFGH', 'IJ z']);
   });
 
-  it.each([32, 48])('pule com textos longos cabe em %i colunas sem cortar', (colunas) => {
+  it.each([24, 32, 48, 80])('pule com textos longos cabe em %i colunas sem cortar', (colunas) => {
     const palpites = Array.from({ length: 20 }, (_, i) => String(1000 + i));
     const dados = {
       ...bilhete([
