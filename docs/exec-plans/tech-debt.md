@@ -57,9 +57,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Jogos instantâneos
 
-- [ ] **Cotação 0 no backend:** `prepararJogo` só chama `validarSemCotacaoZero` no JB comum, mas a
-      trigger aplica `cfg_palpite_cotado` também ao instantâneo (prêmio zerado). O app recusa o
-      palpite na digitação e no "Repetir"; falta o `../zooloo` recusar na venda.
 - [ ] Item instantâneo que volte sem `numeros_sorteados` (só com backend quebrado) ainda mostra
       "Não foi desta vez!". O app-base mostrava "Falha ao receber jogo.".
 - [ ] Carrinho vazio aberto pelo fluxo instantâneo mostra a seção de data/extração do JB (o

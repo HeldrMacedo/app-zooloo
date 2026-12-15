@@ -110,7 +110,8 @@ tags: [tarefa, status/concluido, venda]
     `app/aposta/modalidades.tsx` repassar o campo fora do instantâneo.
   - A seleção do Preview guarda a `premiacao_maxima`, para desmarcar também extrações de outras datas.
   - A surpresinha não sorteia número com cotação 0.
-  - Cotação 0 no instantâneo: o app recusa, mas o backend ainda não (ver `tech-debt.md`).
+  - Cotação 0 no instantâneo: o app recusa, mas o backend ainda não. Resolvido em 2026-12-15: o
+    `registrar` e o `validar` do `../zooloo` também recusam.
 - 2026-12-15: revisão do Codex (gpt-6.3-astra, medium): 3 importantes e 2 menores, todos corrigidos
   com teste. Surpresinha filtra a cotação 0 dentro de `gerarSurpresinha` (o laço na tela podia travar
   a interface); falha ao buscar extrações de outra data não deixa mais as da data anterior na tela
