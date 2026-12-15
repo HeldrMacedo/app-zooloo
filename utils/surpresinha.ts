@@ -77,7 +77,8 @@ const umPalpite = (regra: RegraPalpite, aleatorio: Aleatorio): string => {
 };
 
 /**
- * Até `quantidade` palpites novos e distintos (fora de `existentes`). Devolve menos quando a
+ * Até `quantidade` palpites novos e distintos, fora de `existentes` e que `aceita` deixe passar
+ * (ex.: número com cotação 0 não é vendido). Devolve menos quando a
  * modalidade não tem combinações livres suficientes; nenhum quando não tem fluxo no app.
  */
 export const gerarSurpresinha = (
@@ -85,6 +86,7 @@ export const gerarSurpresinha = (
   quantidade: number,
   aleatorio: Aleatorio = Math.random,
   existentes: string[] = [],
+  aceita: (palpite: string) => boolean = () => true,
 ): string[] => {
   const usados = new Set(existentes);
   const livres = capacidadeSurpresinha(regra) - usados.size;
@@ -94,7 +96,7 @@ export const gerarSurpresinha = (
   // faltar, completa com os primeiros livres em ordem.
   for (let tentativa = 0; gerados.length < alvo && tentativa < alvo * 50; tentativa++) {
     const palpite = umPalpite(regra, aleatorio);
-    if (!usados.has(palpite)) {
+    if (!usados.has(palpite) && aceita(palpite)) {
       usados.add(palpite);
       gerados.push(palpite);
     }
@@ -102,7 +104,7 @@ export const gerarSurpresinha = (
   if (gerados.length < alvo) {
     for (const palpite of todosOsPalpites(regra)) {
       if (gerados.length >= alvo) break;
-      if (!usados.has(palpite)) {
+      if (!usados.has(palpite) && aceita(palpite)) {
         usados.add(palpite);
         gerados.push(palpite);
       }

@@ -20,7 +20,6 @@ kanban-plugin: board
 - [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
 - [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares adiadas)
 - [ ] Crash report, conectividade e atualização do app (atualização feita) [[2026-11-26-observabilidade-atualizacao]] #fase/6
-- [ ] Auditoria app-base: venda (extração × colocação, cotação 0, qtd máx.) [[2026-12-07-venda-paridade-app-base]] #fase/4
 
 
 ## 🟢 Em Andamento
@@ -31,6 +30,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Auditoria app-base: venda (extração × colocação, cotação 0, qtd máx.) [[2026-12-07-venda-paridade-app-base]] #fase/4 ✅ 2026-12-15
 - [x] Auditoria app-base: pule com textos da banca e colunas por impressora [[2026-12-07-pule-parametrizado-colunas]] #fase/5 ✅ 2026-12-15
 - [x] Auditoria app-base: permissões e filtros do pós-venda [[2026-12-07-permissoes-filtros-pos-venda]] #fase/5 ✅ 2026-12-15
 - [x] Consulta e pagamento de bilhete premiado [[2026-11-26-pagamento-premio]] #fase/5 ✅ 2026-12-04

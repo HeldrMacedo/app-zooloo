@@ -1,10 +1,10 @@
 ---
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-15
 fase: 4
-status: a-fazer
+status: concluido
 branch: feat/venda-paridade-app-base
-tags: [tarefa, status/a-fazer, venda]
+tags: [tarefa, status/concluido, venda]
 ---
 
 # Venda: espelhar no app as validações novas do backend
@@ -46,48 +46,48 @@ tags: [tarefa, status/a-fazer, venda]
    de só avisar.
 
 ## Critérios de Aceite
-- [ ] `Extracao.premiacao_maxima` lido do `abertos`; no Preview, extração incompatível com o
+- [x] `Extracao.premiacao_maxima` lido do `abertos`; no Preview, extração incompatível com o
       carrinho fica desabilitada e mostra "Paga até o Nº prêmio".
-- [ ] Ao selecionar a extração não dá para criar combinação inválida; ao adicionar um item com
+- [x] Ao selecionar a extração não dá para criar combinação inválida; ao adicionar um item com
       colocação maior a uma seleção já feita, a extração incompatível é desmarcada com aviso.
-- [ ] Palpite com cotação 0 não entra na lista.
-- [ ] JB comum respeita `qtd_max_palpites`.
-- [ ] `npm run check` verde.
+- [x] Palpite com cotação 0 não entra na lista.
+- [x] JB comum respeita `qtd_max_palpites`.
+- [x] `npm run check` verde.
 
 ## Subtarefas
-1. [ ] **Tipo e service.**
+1. [x] **Tipo e service.**
    - `premiacao_maxima?: number` em `Extracao` (`types/aposta.ts:64-71`).
    - `ApostaService.listarExtracoes` (`services/apostaService.ts:228`) faz `Number(...)` do campo;
      ausente = sem restrição, para o backend antigo.
    - Teste em `__tests__/services/apostaService.test.ts`.
-2. [ ] **Regra pura (falha primeiro).** Em `utils/apostaHelpers.ts`:
+2. [x] **Regra pura (falha primeiro).** Em `utils/apostaHelpers.ts`:
    `extracaoAceitaItens(ext: Extracao, itens: ApostaItem[]): string | null`, que devolve o
    motivo ou `null`.
    - Testes em `__tests__/utils/apostaHelpers.test.ts`: `premiacao_maxima` 5 com item 1º ao 5º →
      `null`; com item 1º ao 7º → "Paga até o 5º prêmio";
    - item de cartela (Quininha) e item instantâneo são ignorados;
    - `premiacao_maxima` ausente → `null`.
-3. [ ] **Preview.**
+3. [x] **Preview.**
    - Em `app/aposta/preview.tsx:479-510`: extração com motivo fica desabilitada
      (`accessibilityState.disabled`) e mostra o motivo no lugar de "Até HH:MM".
    - Se a seleção atual ficar incompatível (item adicionado depois), desmarcar e avisar.
    - Testes em `__tests__/app/preview.test.tsx`.
-4. [ ] **Cotação 0.**
+4. [x] **Cotação 0.**
    - Teste em `__tests__/utils/palpiteRegras.test.ts`: `palpiteIndisponivel(palpite, cotados, sigla)`
      devolve "Número 1234 indisponível" para cotado 0 e `null` para cotado 50.
    - Implementar em `utils/palpiteRegras.ts` reaproveitando `buscarPalpitesCotados`.
    - Em `app/aposta/palpites.tsx` (onde adiciona o palpite, perto de `:96-124`), recusar com o
      texto.
    - Teste de tela em `__tests__/app/palpites.test.tsx`.
-5. [ ] **`qtd_max_palpites` no JB comum.**
+5. [x] **`qtd_max_palpites` no JB comum.**
    - Hoje só o instantâneo limita (`utils/jogoInstantaneo.ts:59-69`). Generalizar o limite (ou
      mover para `utils/apostaHelpers.ts`) e aplicar em `app/aposta/palpites.tsx` quando
      `qtd_max_palpites` vier na modalidade. O `ModalidadeRestService::listar` já manda o campo
      para todas as modalidades; conferir se `services/apostaService.ts:109` o repassa.
    - Testes de helper e de tela.
-6. [ ] **Espelho do `PalpiteJb`.** Comparar a tabela da tarefa 1 do plano do backend com
+6. [x] **Espelho do `PalpiteJb`.** Comparar a tabela da tarefa 1 do plano do backend com
    `utils/palpiteRegras.ts`; corrigir divergências com teste; atualizar o comentário do topo.
-7. [ ] **Docs:**
+7. [x] **Docs:**
    - `docs/product-specs/regras-jogo.md`: o servidor valida o formato do palpite e a colocação ×
      extração; tirar a nota de que a trigger não valida (`:159`);
    - `docs/product-specs/fluxo-app.md`, Preview: extração desabilitada;
@@ -102,3 +102,17 @@ tags: [tarefa, status/a-fazer, venda]
 
 ## Log de progresso
 - 2026-12-07: plano criado a partir da auditoria com o app-base.
+- 2026-12-15: concluído na branch `feat/venda-paridade-app-base`. Notas:
+  - Erro por item: a pré-validação (`validar`) já marcava o item do carrinho (`errosPorItem`). A
+    recusa do `registrar` segue como alerta geral: a resposta não diz qual item falhou.
+  - `palpiteRegras.ts` × `PalpiteJb.php`: nenhuma divergência de regra encontrada; só o comentário mudou.
+  - `qtd_max_palpites`: a tela de palpites já limitava por `maxPalpites`; faltava
+    `app/aposta/modalidades.tsx` repassar o campo fora do instantâneo.
+  - A seleção do Preview guarda a `premiacao_maxima`, para desmarcar também extrações de outras datas.
+  - A surpresinha não sorteia número com cotação 0.
+  - Cotação 0 no instantâneo: o app recusa, mas o backend ainda não (ver `tech-debt.md`).
+- 2026-12-15: revisão do Codex (gpt-6.3-astra, medium): 3 importantes e 2 menores, todos corrigidos
+  com teste. Surpresinha filtra a cotação 0 dentro de `gerarSurpresinha` (o laço na tela podia travar
+  a interface); falha ao buscar extrações de outra data não deixa mais as da data anterior na tela
+  (defeito anterior a esta branch); "Repetir" descarta aposta com número a 0%; invertida avisa a
+  cotação 0 já na digitação; nota sobre erro por item corrigida.

@@ -296,6 +296,93 @@ describe('PalpitesScreen', () => {
     );
   });
 
+  describe('cotação 0', () => {
+    const milhar = (extra = {}) => ({
+      modalidadeId: '2',
+      modalidadeNome: 'Milhar',
+      modalidadeSigla: 'M',
+      digitos: '4',
+      palpitesCotados: JSON.stringify([{ palpite: '1234', cotacao: 0, componente: 'M' }]),
+      ...extra,
+    });
+
+    it('recusa o palpite e não deixa avançar com ele digitado', () => {
+      setParams(milhar());
+      const { getByTestId, getByText, queryByText, queryByTestId } = render(<PalpitesScreen />);
+
+      fireEvent.changeText(getByTestId('palpite-input'), '1234');
+      expect(getByText('Número 1234 indisponível')).toBeTruthy();
+      expect(queryByText('Palpites Atuais:')).toBeNull();
+      expect(queryByTestId('aviso-palpite-cotado')).toBeNull();
+
+      fireEvent.press(getByText('Próximo'));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(getByText('Número 1234 indisponível')).toBeTruthy();
+    });
+
+    it('surpresinha pula o número indisponível', () => {
+      setParams({
+        ...milhar(),
+        modalidadeNome: 'GRUPO',
+        modalidadeSigla: 'G',
+        digitos: '2',
+        palpitesCotados: JSON.stringify([{ palpite: '01', cotacao: 0, componente: 'G' }]),
+      });
+      const aleatorio = jest.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.5);
+      const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+      fireEvent.press(getByTestId('botao-surpresinha'));
+      aleatorio.mockRestore();
+      expect(getByText('13')).toBeTruthy();
+      expect(queryByText('01')).toBeNull();
+    });
+
+    it('invertida avisa ao digitar, e Adicionar e Próximo recusam', () => {
+      setParams(milhar({ modalidadeNome: 'Milhar Invertida', modalidadeSigla: 'MI', digitos: '10' }));
+      const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+      fireEvent.changeText(getByTestId('palpite-input'), '432');
+      expect(queryByText(/indisponível/)).toBeNull();
+      fireEvent.changeText(getByTestId('palpite-input'), '4321');
+      expect(getByText('Número 1234 indisponível')).toBeTruthy();
+
+      fireEvent.press(getByTestId('adicionar-palpite'));
+      fireEvent.press(getByText('Próximo'));
+      expect(queryByText('Palpites Atuais:')).toBeNull();
+      expect(router.push).not.toHaveBeenCalled();
+
+      fireEvent.changeText(getByTestId('palpite-input'), '4325');
+      expect(queryByText(/indisponível/)).toBeNull();
+    });
+
+    it('instantâneo também recusa', () => {
+      setParams(
+        milhar({
+          modalidadeSigla: 'MINST',
+          filtroBanca: '5',
+          palpitesCotados: JSON.stringify([{ palpite: '1234', cotacao: 0, componente: 'MINST' }]),
+        }),
+      );
+      const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+      fireEvent.changeText(getByTestId('palpite-input'), '1234');
+      expect(getByText('Número 1234 indisponível')).toBeTruthy();
+      fireEvent.press(getByText('Próximo'));
+      expect(router.push).not.toHaveBeenCalled();
+    });
+  });
+
+  it('JB comum não passa de qtd_max_palpites', () => {
+    setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4', maxPalpites: '1' });
+    const { getByTestId, getByText } = render(<PalpitesScreen />);
+
+    fireEvent.changeText(getByTestId('palpite-input'), '1234');
+    fireEvent.changeText(getByTestId('palpite-input'), '5678');
+    expect(getByText('Esta modalidade aceita no máximo 1 palpite por aposta.')).toBeTruthy();
+    fireEvent.press(getByText('Próximo'));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   describe('jogo instantâneo', () => {
     const paramsMilhar = {
       modalidadeId: '22',

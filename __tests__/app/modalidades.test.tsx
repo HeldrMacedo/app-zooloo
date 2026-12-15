@@ -164,6 +164,19 @@ describe('ModalidadesScreen', () => {
     });
   });
 
+  it('repassa qtd_max_palpites no JB comum, sem os params do instantâneo', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce([
+      { id: 33, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true, qtd_max_palpites: 20 },
+    ]);
+
+    const { findByTestId } = renderScreen();
+    fireEvent.press(await findByTestId('modalidade-card-33'));
+
+    const { params } = (router.push as jest.Mock).mock.calls[0][0];
+    expect(params).toMatchObject({ modalidadeSigla: 'M', maxPalpites: '20' });
+    expect(params).not.toHaveProperty('filtroBanca');
+  });
+
   it('repassa palpitesCotados quando a modalidade tem palpites cotados', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce([
       {

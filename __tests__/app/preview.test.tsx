@@ -321,6 +321,20 @@ describe('PreviewScreen — data do sorteio', () => {
     await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Falha ao buscar datas de sorteio'));
   });
 
+  it('falha ao trocar de data não deixa as extrações da data anterior na tela', async () => {
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    svc.listarExtracoes.mockRejectedValueOnce(new Error('Sem conexão'));
+
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Sem conexão'));
+    expect(queryByTestId('extracao-11')).toBeNull();
+    // A seleção legítima do dia 15 continua no bilhete.
+    expect(getByTestId('selecionado-11')).toHaveTextContent('15/11/2026 · PT 10:40');
+  });
+
   it('erro ao buscar extrações mostra Alert', async () => {
     svc.listarExtracoes.mockRejectedValue({});
     renderPreview();
@@ -365,6 +379,57 @@ describe('PreviewScreen — extrações e totais', () => {
     await findByText('Extração PT 10:40');
     fireEvent.press(getByTestId('confirmar-aposta'));
     expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+});
+
+describe('PreviewScreen — colocação × premiacao_maxima', () => {
+  const ITEM_7 = { ...ITEM, id_interno: 'c3', colocacao_final: 7 };
+  const EXT_5 = { ...EXT_A, premiacao_maxima: 5 };
+  const EXT_10 = { ...EXT_B, premiacao_maxima: 10 };
+
+  it('extração incompatível fica desabilitada com o motivo e a primeira compatível vem marcada', async () => {
+    mockCarrinho.itens = [ITEM_7];
+    svc.listarExtracoes.mockResolvedValue([EXT_5, EXT_10]);
+    const { findByText, getByTestId, queryByTestId, queryByText } = renderPreview();
+
+    expect(await findByText('Paga até o 5º prêmio')).toBeTruthy();
+    expect(queryByText('Até 10:25:00')).toBeNull();
+    expect(getByTestId('extracao-11').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(getByTestId('extracao-12').props.accessibilityState).toMatchObject({ disabled: false });
+
+    fireEvent.press(getByTestId('extracao-11'));
+    expect(queryByTestId('selecionado-11')).toBeNull();
+    expect(getByTestId('selecionado-12')).toBeTruthy();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('item adicionado depois desmarca a extração incompatível, inclusive de outra data, e avisa', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_5] : [EXT_10]));
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    fireEvent.press(tela.getByTestId('botao-data-sorteio'));
+    fireEvent.press(tela.getByTestId('escolher-2026-11-17'));
+    await tela.findByText('Extração CM');
+    fireEvent.press(tela.getByTestId('extracao-12'));
+    expect(tela.getByTestId('selecionado-11')).toBeTruthy();
+
+    mockCarrinho.itens = [ITEM, ITEM_7];
+    tela.rerender(<PreviewScreen />);
+
+    await waitFor(() => expect(tela.queryByTestId('selecionado-11')).toBeNull());
+    expect(tela.getByTestId('selecionado-12')).toBeTruthy();
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Extração desmarcada',
+      '15/11/2026 · PT 10:40: Paga até o 5º prêmio.',
+    );
+  });
+
+  it('sem premiacao_maxima (backend antigo) nada muda', async () => {
+    mockCarrinho.itens = [ITEM_7];
+    const { findByText, getByTestId } = renderPreview();
+    expect(await findByText('Até 10:25:00')).toBeTruthy();
+    expect(getByTestId('extracao-11-check')).toBeTruthy();
   });
 });
 

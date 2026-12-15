@@ -34,12 +34,8 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
   - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico, ADR do GPS)
 
 Correções da [auditoria de paridade com o app-base de 2026-12-07](../references/auditoria-paridade-app-base-2026-12-07.md).
-Cada uma depende de um plano no backend (`../zooloo/docs/exec-plans/active/2026-12-07-app-*`), que
-vai primeiro. Itens que dependem de decisão do negócio estão no `tech-debt.md`.
-
-- [2026-12-07-venda-paridade-app-base](active/2026-12-07-venda-paridade-app-base.md) — extração
-  incompatível com a colocação no Preview, cotação 0, `qtd_max_palpites` no JB e `palpiteRegras`
-  como espelho do backend
+Os planos `2026-12-07-*` estão concluídos (lista abaixo). Itens que dependem de decisão do negócio
+estão no `tech-debt.md`.
 
 Fora do escopo por ora (existem no legado, sem plano): apostas esportivas, rifa, show de
 prêmios, bingo, bolão, e-ticket, recarga de celular, venda de PIN, saque, PIX avulso,
@@ -47,6 +43,7 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-07-venda-paridade-app-base](completed/2026-12-07-venda-paridade-app-base.md) — extração incompatível com a colocação desabilitada no Preview, cotação 0 recusada, `qtd_max_palpites` no JB e `palpiteRegras` como espelho do backend (validar em aparelho)
 - [2026-12-07-pule-parametrizado-colunas](completed/2026-12-07-pule-parametrizado-colunas.md) — textos do pule vindos da banca e largura por impressora (validar em aparelho)
 - [2026-12-07-permissoes-filtros-pos-venda](completed/2026-12-07-permissoes-filtros-pos-venda.md) — permissões escondem Reimprimir/Cancelar/Pagar, filtro Premiados, faixa de datas, resultados por jogo e 2ª via do comprovante de prêmio (validar em aparelho)
 - [2026-12-05-jogos-instantaneos](completed/2026-12-05-jogos-instantaneos.md) — Mod. Instantânea (Milhar, Centena, Dezena e Grupo) com resultado no pule (validar em aparelho)

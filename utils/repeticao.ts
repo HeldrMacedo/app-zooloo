@@ -1,5 +1,6 @@
 import type { ApostaItem, ItemRepeticao, Modalidade } from '@/types/aposta';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
+import { palpiteIndisponivel } from '@/utils/palpiteRegras';
 
 /**
  * "Repetir" um bilhete: transforma os itens de `BilheteRestService::repetir` em itens do carrinho.
@@ -8,9 +9,14 @@ import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 
 export interface ItensRepeticao {
   itens: Omit<ApostaItem, 'id_interno'>[];
-  /** Itens que não voltam: modalidade inativa no backend ou fora da lista do app. */
+  /** Itens que não voltam: modalidade inativa ou fora da lista do app, ou número com cotação 0. */
   ignorados: number;
 }
+
+/** Se algum número do item está hoje com cotação 0 (a cartela de dezenas não usa cotação por palpite). */
+const temNumeroIndisponivel = (item: ItemRepeticao, modalidade: Modalidade): boolean =>
+  !ehJogoDezenas(item.filtro_banca) &&
+  item.palpites.some((p) => palpiteIndisponivel(p, modalidade.palpites_cotados ?? [], modalidade.sigla) !== null);
 
 export const montarItensRepeticao = (
   itens: ItemRepeticao[],
@@ -23,7 +29,7 @@ export const montarItensRepeticao = (
 
   for (const item of itens) {
     const modalidade = porId.get(item.modalidade_id);
-    if (!modalidade || modalidade.ativa === false) {
+    if (!modalidade || modalidade.ativa === false || temNumeroIndisponivel(item, modalidade)) {
       ignorados++;
       continue;
     }
@@ -47,5 +53,5 @@ export const avisoIgnorados = (ignorados: number): string | null =>
   ignorados <= 0
     ? null
     : ignorados === 1
-      ? '1 aposta não foi repetida: a modalidade não está mais disponível.'
-      : `${ignorados} apostas não foram repetidas: as modalidades não estão mais disponíveis.`;
+      ? '1 aposta não foi repetida: a modalidade ou o número não está mais disponível.'
+      : `${ignorados} apostas não foram repetidas: a modalidade ou o número não está mais disponível.`;

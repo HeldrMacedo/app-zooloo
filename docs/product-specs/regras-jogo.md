@@ -59,8 +59,12 @@ de `mov_jb_sorteio.palpites` no banco legado `jb` e contra a trigger
   (`qtd_colocacao_premio = 2`), mas `func_trg_mv_sorteio_regular` não tem ramo para eles (só
   `PS1/2` e `PS1/5`): a aposta nunca seria premiada. O app mostra "Indisponível no app" e
   `BilheteRestService::registrar` recusa. Decisão pendente em `../zooloo/docs/exec-plans/tech-debt.md`.
+- **O servidor valida (JB comum, desde 2026-12-14):** formato do palpite (`PalpiteJb`, de que
+  `utils/palpiteRegras.ts` é espelho), `qtd_max_palpites`, cotação 0 e colocação final até a
+  `premiacao_maxima` da extração. O app só antecipa os mesmos erros.
 - **Palpites cotados (`cfg_palpite_cotado`):** vêm em `ModalidadeRestService::listar` e geram
-  aviso não bloqueante na tela de palpites; o ajuste do prêmio (`premio * cotacao / 100`, que
+  aviso não bloqueante na tela de palpites. **Cotação 0** nunca paga: o palpite é recusado com
+  "Número X indisponível" (`palpiteIndisponivel`), e a surpresinha não o sorteia. O ajuste do prêmio (`premio * cotacao / 100`, que
   pode ser acima ou abaixo de 100%) ocorre na trigger do banco. Nos compostos a trigger aplica
   a cotação da Milhar/Centena/Dezena às linhas expandidas, não a da própria composta: o
   backend devolve esses cotados com `componente` (`M`/`C`/`D`) e o app compara pelo fim do
@@ -156,7 +160,7 @@ graph TD
 
 ## 3. Regras de Validação por Modalidade
 
-Não existem validações de formato ou restrições que gerem `RAISE EXCEPTION` de erro associadas aos palpites no schema SQL. A normalização e inserção dos palpites seguem as lógicas descritas abaixo (realizadas pela função `public.func_trg_mv_jb_sorteio_atualiza_palpites()`):
+O formato do palpite, a quantidade, a cotação 0 e a colocação × `premiacao_maxima` da extração são validados no backend antes da gravação (`BilheteRestService::prepararJogo` e `PalpiteJb`; mensagens em [backend-zooloo.md](../references/backend-zooloo.md) § `registrar`). No schema SQL não há `RAISE EXCEPTION` associado aos palpites: os "não identificado no schema" abaixo se referem só ao banco. A normalização e inserção dos palpites seguem as lógicas descritas abaixo (realizadas pela função `public.func_trg_mv_jb_sorteio_atualiza_palpites()`):
 
 *   **Milhar (`M`) / Milhar Brinde (`MB`) / Milhar Brinde Progressiva (`MBP`) / Milhar Instantânea (`MINST`)**
     *   *Regex/Validação:* ⚠️ Não identificado no schema.

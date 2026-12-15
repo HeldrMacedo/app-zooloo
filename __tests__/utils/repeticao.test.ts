@@ -48,10 +48,28 @@ describe('montarItensRepeticao', () => {
   });
 });
 
+describe('montarItensRepeticao — cotação 0', () => {
+  const cotado = (cotacao: number) => [{ palpite: '1234', cotacao, componente: 'M' }];
+
+  it('aposta com número a 0% não volta ao carrinho; cotação reduzida volta', () => {
+    expect(montarItensRepeticao([item()], [{ ...milhar, palpites_cotados: cotado(0) }])).toEqual({
+      itens: [],
+      ignorados: 1,
+    });
+    expect(montarItensRepeticao([item()], [{ ...milhar, palpites_cotados: cotado(50) }]).itens).toHaveLength(1);
+  });
+
+  it('cartela de dezenas não usa cotação por palpite', () => {
+    const cartela = item({ modalidade_id: 30, filtro_banca: 2, palpites: ['01', '02'] });
+    const comCotado = { ...quina, palpites_cotados: [{ palpite: '01', cotacao: 0, componente: 'Q13' }] };
+    expect(montarItensRepeticao([cartela], [comCotado]).itens).toHaveLength(1);
+  });
+});
+
 describe('avisoIgnorados', () => {
   it('só avisa quando algo ficou de fora', () => {
     expect(avisoIgnorados(0)).toBeNull();
-    expect(avisoIgnorados(1)).toBe('1 aposta não foi repetida: a modalidade não está mais disponível.');
-    expect(avisoIgnorados(2)).toBe('2 apostas não foram repetidas: as modalidades não estão mais disponíveis.');
+    expect(avisoIgnorados(1)).toBe('1 aposta não foi repetida: a modalidade ou o número não está mais disponível.');
+    expect(avisoIgnorados(2)).toBe('2 apostas não foram repetidas: a modalidade ou o número não está mais disponível.');
   });
 });

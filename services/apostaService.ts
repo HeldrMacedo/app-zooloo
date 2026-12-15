@@ -258,7 +258,10 @@ export class ApostaService {
     );
     // Adianti costuma retornar arrays dentro da propriedade data dependendo de como o método foi implementado,
     // mas o apiClient já extrai envelope.data. Se a API em si retornar { data: [...] }, extraímos aqui.
-    return Array.isArray(response) ? response : (response.data || []);
+    const lista = Array.isArray(response) ? response : (response.data || []);
+    return lista.map(({ premiacao_maxima, ...ext }) =>
+      premiacao_maxima == null ? ext : { ...ext, premiacao_maxima: Number(premiacao_maxima) },
+    );
   }
 
   /**

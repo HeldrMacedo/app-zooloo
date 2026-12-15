@@ -26,7 +26,7 @@ export const montarJogosInstantaneos = (itens: ApostaItem[]): JogoPayload[] =>
     rateado: item.bitT_rateado,
   }));
 
-/** `cad_modalidade.qtd_max_palpites`: nulo ou 0 = sem limite. */
+/** `cad_modalidade.qtd_max_palpites` (JB comum e instantâneo): nulo ou 0 = sem limite. */
 export const excedeLimitePalpites = (quantidade: number, maximo: number | null | undefined): boolean =>
   !!maximo && maximo > 0 && quantidade > maximo;
 

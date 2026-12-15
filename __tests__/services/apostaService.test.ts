@@ -453,6 +453,21 @@ describe('ApostaService', () => {
       });
     });
 
+    it('converte premiacao_maxima; ausente ou nula = sem restrição', async () => {
+      const base = { extracao_id: 6, descricao: 'CM', descricao_mobile: 'CM', hora_limite: '17:00:00' };
+      (apiCall as jest.Mock).mockResolvedValueOnce([
+        { ...base, sorteio_id: 1, premiacao_maxima: '5' },
+        { ...base, sorteio_id: 2 },
+        { ...base, sorteio_id: 3, premiacao_maxima: null },
+      ]);
+
+      const [texto, ausente, nula] = await ApostaService.listarExtracoes('2026-12-15');
+
+      expect(texto.premiacao_maxima).toBe(5);
+      expect(ausente.premiacao_maxima).toBeUndefined();
+      expect(nula.premiacao_maxima).toBeUndefined();
+    });
+
     it('deve extrair data caso a api retorne num envelope', async () => {
       const mockDataSorteio = '2023-10-10';
       const mockResponseData = [

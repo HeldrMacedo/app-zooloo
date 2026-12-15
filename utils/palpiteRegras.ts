@@ -2,6 +2,7 @@ import type { PalpiteCotado } from '@/types/aposta';
 
 /**
  * Regras de entrada de palpite por modalidade do Jogo do Bicho (só UX; o servidor é autoritativo).
+ * Espelho de `app/service/jb/PalpiteJb.php` do backend: divergência entre os dois é bug daqui.
  *
  * A regra sai de `int_jogo` (abreviação, tamanho_max, qtd_colocacao_premio), conferida contra
  * amostras reais do banco legado `jb` e a trigger `func_trg_mv_jb_sorteio_atualiza_palpites`.
@@ -193,7 +194,7 @@ const contemDigitos = (palpite: string, alvo: string): boolean => {
 };
 
 /**
- * Cotações (`cfg_palpite_cotado`) que a trigger aplicaria ao palpite (só aviso). Nos jogos
+ * Cotações (`cfg_palpite_cotado`) que a trigger aplicaria ao palpite. Nos jogos
  * compostos compara com a parte expandida: fim do palpite (MC/MCD/CD) ou arranjo dos dígitos
  * (MI/CI/MCI). Cotado sem `componente` (backend antigo) só casa em modalidade simples.
  */
@@ -215,6 +216,16 @@ export const buscarPalpitesCotados = (
     if (!tamanho || alvo.length !== tamanho) return false;
     return COMPOSTAS_FIXAS.has(modalidade) ? limpo.slice(-tamanho) === alvo : contemDigitos(limpo, alvo);
   });
+};
+
+/** Cotação 0 nunca paga: motivo da recusa (texto do backend), ou `null` se o palpite pode ser vendido. */
+export const palpiteIndisponivel = (
+  palpite: string,
+  cotados: PalpiteCotado[],
+  sigla: string,
+): string | null => {
+  const zerado = buscarPalpitesCotados(palpite, cotados, sigla).find((c) => c.cotacao <= 0);
+  return zerado ? `Número ${zerado.palpite.trim()} indisponível` : null;
 };
 
 /** Texto do aviso: "8765: prêmio pago a 50% do normal" ou "5678: milhar 8765 pago a 50% do normal". */

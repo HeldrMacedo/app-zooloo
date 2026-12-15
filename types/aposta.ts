@@ -36,7 +36,7 @@ export interface Modalidade {
   multiplicador_colocacao_01?: number;
   /** Jogos instantâneos: colocação máxima (de 1 até este prêmio). */
   qtd_premios?: number;
-  /** Jogos instantâneos: palpites por aposta (`null` = sem limite). */
+  /** Palpites por aposta no JB e no instantâneo (`null` = sem limite). */
   qtd_max_palpites?: number | null;
 }
 
@@ -72,6 +72,8 @@ export interface Extracao {
   descricao: string;
   descricao_mobile: string;
   hora_limite: string;
+  /** Colocação final máxima aceita no JB comum; ausente no backend antigo = sem restrição. */
+  premiacao_maxima?: number;
   selecionada?: boolean; // Controle na UI do Preview
 }
 
@@ -174,13 +176,13 @@ export type PalpitesRouteParams = {
   digitos: string | string[];
   /** `int_jogo.qtd_colocacao_premio` (duque = 2, terno = 3). */
   qtdColocacao?: string | string[];
-  /** Lista JSON de `PalpiteCotado` vinda de `ModalidadeRestService::listar` (só aviso). */
+  /** Lista JSON de `PalpiteCotado` vinda de `ModalidadeRestService::listar` (aviso; cotação 0 recusa o palpite). */
   palpitesCotados?: string | string[];
   /** `filtro_banca` do jogo (ausente = 1, Jogo do Bicho; 5 = instantâneo). */
   filtroBanca?: string | string[];
   /** Instantâneo: colocação máxima (`cad_modalidade.qtd_premios`). */
   qtdPremios?: string | string[];
-  /** Instantâneo: palpites por aposta (`qtd_max_palpites`); ausente = sem limite. */
+  /** Palpites por aposta (`qtd_max_palpites`); ausente = sem limite. */
   maxPalpites?: string | string[];
 };
 

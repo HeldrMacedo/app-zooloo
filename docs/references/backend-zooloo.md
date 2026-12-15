@@ -49,7 +49,8 @@ recusa é o backend. O `refreshToken` não devolve `permissoes`: valem as do úl
   hoje (fuso São Paulo) → erro `Data do sorteio não pode ser anterior a hoje`; formato errado →
   `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece. Cada sorteio traz
   `premiacao_maxima` (int, desde 2026-12-14): a colocação final máxima que o `registrar` aceita no
-  JB comum naquela extração.
+  JB comum naquela extração. O Preview desabilita a extração incompatível com o carrinho
+  (`extracaoAceitaItens`, `utils/apostaHelpers.ts`); campo ausente (backend antigo) = sem restrição.
 - O backend revalida na venda (`registrar`): data + hora limite. Detalhes:
   `../zooloo/docs/references/api-contract.md`.
 
@@ -203,7 +204,7 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
   o mesmo total da venda original. O mesmo item em várias extrações volta uma vez.
 - Item de modalidade inativa fica de fora (`ignorados`). `BilheteService.itensParaRepetir` busca
   as modalidades de cada `filtro_banca` e também descarta o item cuja modalidade não está mais na
-  lista. O vendedor vê o aviso de `avisoIgnorados` (`utils/repeticao.ts`).
+  lista ou que tem número com cotação 0. O vendedor vê o aviso de `avisoIgnorados` (`utils/repeticao.ts`).
 - Usado no detalhe do bilhete (vai para o Preview) e no pule logo após a venda (o carrinho
   recebe os itens e o Preview continua aberto).
 
@@ -218,8 +219,9 @@ Erros 422: `chave_idempotencia é obrigatória` e `chave_idempotencia inválida`
 
 Além dos campos de `cad_modalidade` e `int_jogo` (`sigla`/`abreviacao`, `digitos`/`tamanho_max`,
 `qtd_colocacao_premio`), devolve `palpites_cotados` (`{ palpite, cotacao, componente }[]`) com os
-registros ativos de `cfg_palpite_cotado` que a trigger aplica na modalidade, usados como aviso na
-tela de palpites. Nos compostos (`MC`, `MCD`, `CD`, `MI`, `CI`, `MCI`) vêm os cotados da
+registros ativos de `cfg_palpite_cotado` que a trigger aplica na modalidade, usados na tela de
+palpites: aviso, ou recusa com cotação 0. `qtd_max_palpites` (`null` = sem limite) vem para todas as
+modalidades e limita os palpites por aposta no JB comum e no instantâneo. Nos compostos (`MC`, `MCD`, `CD`, `MI`, `CI`, `MCI`) vêm os cotados da
 Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (backend antigo)
 é ignorado nessas modalidades. `BilheteRestService::registrar` recusa `PS` sem sufixo e
 `DDCOMB` (sem apuração no sorteio).
