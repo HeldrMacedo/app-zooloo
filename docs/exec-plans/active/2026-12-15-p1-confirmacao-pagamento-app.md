@@ -1,0 +1,63 @@
+---
+created: 2026-12-15
+updated: 2026-12-15
+fase: revisao
+status: a-fazer
+branch: main
+tags: [tarefa, revisao, p1]
+---
+
+# A2 — P1 • Reconfirmação de prêmio alterado (CR-04)
+
+## Objetivo
+
+Liquidar somente a situação que o vendedor confirmou e preservar o comprovante em reenvios.
+
+A tela mostra os valores do servidor e devolve a versão opaca recebida. O app não calcula prêmio ou elegibilidade.
+
+Base do review de 15/12/2026 — [plano de origem](../completed/2026-11-26-pagamento-premio.md) e [princípios do projeto](../../design-docs/golden-principles.md).
+Expo 54, React Native 0.81 e TypeScript. REST via `apiCall`, sessão via `useAuth`, valores oficiais do servidor.
+
+## Dependências e ordem de entrega
+
+Depende da especificação e do servidor compatível de B2. Desenvolver com fixtures depois de acordar o contrato. Publicar antes de B2 exigir versão obrigatória. Homologar em conjunto.
+
+- [B2 — P1 • Pagamento pelo valor confirmado (CR-04)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p1-confirmacao-pagamento.md)
+
+Contratos descritos aqui são propostas. Para cada mudança, o backend define o contrato e os testes antes da adoção no app. Sincronizar `zooloo/docs/references/api-contract.md` e `app-zooloo/docs/references/backend-zooloo.md` no mesmo ciclo.
+
+## Passos e testes
+
+### 1. CR-04 • Consulta e confirmação
+
+- [ ] Em `__tests__/services/premioService.test.ts` e `__tests__/app/bilhete-pagar.test.tsx`, simular consulta de R$ 100, mudança para R$ 150, troca de itens pelo mesmo valor e versão ausente.
+- [ ] Executar os casos novos isoladamente e registrar a falha inicial ou o comportamento já correto.
+- [ ] Atualizar `types/premio.ts`, `services/premioService.ts` e `app/bilhete/pagar/[id].tsx` conforme B2. Associar a confirmação exibida à `versao_pagamento` recebida. Enviar com `bilhete_id` e `chave_idempotencia`. Sem versão válida, oferecer atualização da consulta e indisponibilidade segura. Manter leitura e exibição de motivos de recusa.
+- [ ] Reexecutar os casos e conferir o critério 1 abaixo.
+
+### 2. CR-04 • Reenvio e liberação
+
+- [ ] Simular duplo toque, timeout após pagamento, dia fechado, permissão revogada e prêmio expirado. Confrontar o recibo original com o reenvio.
+- [ ] Executar os casos novos isoladamente e registrar a falha inicial ou o comportamento já correto.
+- [ ] Usar a mesma chave e versão na tentativa incerta. Criar nova tentativa só após recusa definitiva e nova confirmação. Conservar segunda via e valores retornados. Homologar com B2 em modo compatível e obrigatório.
+- [ ] Reexecutar os casos e conferir o critério 2 abaixo.
+
+## Critérios de aceite
+
+- [ ] 1. Com 422 `Prêmio alterado, consulte novamente`, atualizar situação, invalidar a confirmação e exigir novo toque explícito. Nunca reenviar automaticamente o novo valor. Versão ausente não gera pagamento novo.
+- [ ] 2. Uma liquidação por tentativa. Reenvio confirmado mostra o comprovante original. O operador vê o motivo correto em cada bloqueio. A versão mínima da venda não é usada como garantia de compatibilidade do pagamento.
+- [ ] Atualizar `docs/design-docs/pagamento-premio.md`, `docs/references/backend-zooloo.md` e registrar a versão do APK homologado com B2.
+- [ ] `npm run check` verde. Registrar evidências no log, reconciliar `docs/exec-plans/tech-debt.md` e atualizar índices e roadmap ao mover para `completed/`. Atualizar também links dos planos relacionados.
+
+## Validação
+
+Na raiz do app, executar os testes focados e a verificação completa. Conferir o fluxo alterado em aparelho de homologação quando houver mudança visual ou de sessão.
+
+```sh
+npx jest --ci --runInBand "premioService|bilhete-pagar|premioHelpers"
+npm run check
+```
+
+## Log de progresso
+
+- 2026-12-15 — Plano criado a partir do review de `zooloo@cbd0ba4` e `app-zooloo@38cf9c8`. Implementação e validações deste plano ainda não iniciadas.
