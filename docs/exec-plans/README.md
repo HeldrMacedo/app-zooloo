@@ -23,7 +23,6 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 Review de 15/12 — começar por A1 e pelo contrato de A2 com o backend. A3 e A4 seguem os P1.
 
 - [A1 — P1 • Carrinho e pendências por operador (CR-02, 03)](active/2026-12-15-p1-isolamento-operador.md)
-- [A2 — P1 • Reconfirmação de prêmio alterado (CR-04)](active/2026-12-15-p1-confirmacao-pagamento-app.md)
 - [A3 — P2 • Pendência, repetição e validação (CR-07, 08, 09, 10, 13, 15)](active/2026-12-15-p2-recuperacao-repeticao.md)
 - [A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17)](active/2026-12-15-p2-p3-comissao-premios-cobertura.md)
 
@@ -50,6 +49,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-15-p1-confirmacao-pagamento-app](completed/2026-12-15-p1-confirmacao-pagamento-app.md) — CR-04: o app
+  paga só a `versao_pagamento` consultada e reconfirma se o prêmio mudou (sem teste em aparelho ainda)
 - [2026-12-07-venda-paridade-app-base](completed/2026-12-07-venda-paridade-app-base.md) — extração incompatível com a colocação desabilitada no Preview, cotação 0 recusada, `qtd_max_palpites` no JB e `palpiteRegras` como espelho do backend (validar em aparelho)
 - [2026-12-07-pule-parametrizado-colunas](completed/2026-12-07-pule-parametrizado-colunas.md) — textos do pule vindos da banca e largura por impressora (validar em aparelho)
 - [2026-12-07-permissoes-filtros-pos-venda](completed/2026-12-07-permissoes-filtros-pos-venda.md) — permissões escondem Reimprimir/Cancelar/Pagar, filtro Premiados, faixa de datas, resultados por jogo e 2ª via do comprovante de prêmio (validar em aparelho)

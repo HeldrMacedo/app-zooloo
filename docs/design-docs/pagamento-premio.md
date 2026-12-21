@@ -50,7 +50,7 @@ Datas vêm do PHP em `America/Sao_Paulo` (`$hoje` `Y-m-d`, `$agora` `Y-m-d H:i:s
   `jb_sorteio_id`, extração, data do sorteio, modalidade, palpites, colocação, `sorteado_valor`,
   `pago` (`S`/`N`), `pago_em`, `expirado` (bool), `prazo_ate`; mais `total_a_pagar` e
   `pode_pagar` + `motivo` quando não pode.
-- `pagar(PDO $conn, int $jb_id, int $vendedor_id, int $usuario_id, $chave, string $agora): array`
+- `pagar(PDO $conn, int $jb_id, int $vendedor_id, int $usuario_id, $chave, string $agora, bool $pode_pagar, ?string $versao): array`
   1. `SELECT ... FROM mov_jb WHERE jb_id = :id FOR UPDATE` — serializa pagamentos do mesmo bilhete.
   2. Se já existe item desse bilhete com `pagamento_chave = :chave`: devolve o comprovante desse
      pagamento com `reenvio: true` (retry após resposta perdida), sem revalidar.
@@ -59,7 +59,9 @@ Datas vêm do PHP em `America/Sao_Paulo` (`$hoje` `Y-m-d`, `$agora` `Y-m-d H:i:s
      - cancelado: `Bilhete cancelado`;
      - nenhum item `sorteado = 'S'`: `Bilhete não premiado`;
      - todos os premiados já pagos: `Prêmio já pago em dd/mm/aaaa hh:mm`;
-     - premiados não pagos todos fora do prazo: `Prazo de pagamento expirado em dd/mm/aaaa`.
+     - premiados não pagos todos fora do prazo: `Prazo de pagamento expirado em dd/mm/aaaa`;
+     - `versao_pagamento` obrigatória (`versao_pagamento é obrigatória...`) e igual à atual; senão
+       `Prêmio alterado, consulte novamente` (CR-04). Ver `api-contract.md`.
   4. `UPDATE mov_jb_sorteio SET sorteado_pago = 'S', sorteado_valor_pago = sorteado_valor,
      pago_em = :agora, pago_usuario_id = :u, pagamento_chave = :chave` nos itens premiados, não pagos
      e dentro do prazo.
@@ -78,7 +80,7 @@ como não premiado (`sorteado = 'S' AND sorteado_valor > 0` em toda a regra).
 Mesmo padrão do `BilheteRestService` (`_auth`, `getVendedor`, `TTransaction::open('permission')`).
 
 - `situacao({ bilhete_id })` → retorno de `PagamentoPremio::situacao`.
-- `pagar({ bilhete_id, chave_idempotencia })` → comprovante. `chave_idempotencia` obrigatória,
+- `pagar({ bilhete_id, chave_idempotencia, versao_pagamento })` → comprovante. `chave_idempotencia` obrigatória,
   mesmo formato aceito por `BilheteRestService::lerChave`.
 
 Erros de regra saem 422 com a mensagem acima (envelope atual). Documentar em `api-contract.md`.
@@ -99,7 +101,7 @@ chave nova sobre bilhete já pago dá `já pago`, prazo lido de `cfg_parametros`
 
 ### `services/premioService.ts`
 
-`situacao(bilheteId)` e `pagar(bilheteId, chave)` via `apiCall`, tipos espelhando o contrato.
+`situacao(bilheteId)` e `pagar(bilheteId, chave, versao)` via `apiCall`, tipos espelhando o contrato.
 Nenhum cálculo: totais e flags vêm da resposta.
 
 ### Telas
@@ -110,7 +112,10 @@ Nenhum cálculo: totais e flags vêm da resposta.
   1. carrega `situacao`; se `pode_pagar` é falso, mostra `motivo` e não oferece pagamento;
   2. lista itens premiados (pagos, a pagar, expirados) e o `total_a_pagar`;
   3. gera a chave (UUID) ao abrir a tela e a reutiliza em todo retry até o sucesso;
-  4. **Confirmar pagamento** → `pagar`; erro de rede mantém a chave e permite tentar de novo;
+  4. **Confirmar pagamento** → `pagar` com a `versao_pagamento` da consulta mostrada (sem versão,
+     não paga e reconsulta); erro de rede mantém chave e versão e permite tentar de novo; recusa
+     definitiva (ex.: 422 `Prêmio alterado, consulte novamente`) gera chave nova, recarrega a
+     situação e exige novo toque, nunca reenvia sozinho;
   5. sucesso: tela de comprovante com os valores da resposta, imprime na térmica, compartilha
      imagem e permite reimprimir.
 

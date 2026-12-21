@@ -26,6 +26,8 @@ export interface SituacaoPremio {
   pode_pagar: boolean;
   /** Mensagem do backend quando `pode_pagar` é falso. */
   motivo: string | null;
+  /** Hash opaco do que seria pago agora: o app só guarda e devolve em `pagar`. `null` se não dá para pagar. */
+  versao_pagamento: string | null;
 }
 
 export type ItemPagoPremio = Omit<ItemPremio, 'pago' | 'pago_em' | 'prazo_ate' | 'expirado'>;

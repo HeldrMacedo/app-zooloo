@@ -88,18 +88,30 @@ Pagamento de bilhete premiado, só pelo vendedor que vendeu. Regra em
 `app/service/jb/PagamentoPremio.php` (a mesma do painel). Params planos (sem envelope `data`).
 
 - `situacao` — `{ bilhete_id }`. Resposta `{ jb_id, bilhete_numero, string_autorizacao, cancelado,
-  itens[], total_a_pagar, pode_pagar, motivo }`. Item: `{ jb_sorteio_id, data_sorteio,
+  itens[], total_a_pagar, pode_pagar, motivo, versao_pagamento }`. Item: `{ jb_sorteio_id, data_sorteio,
   extracao_descricao, modalidade_apresentacao, palpites[], sorteado_colocacao, sorteado_valor, pago
   ('S'|'N'), pago_em ('AAAA-MM-DD HH:MM:SS' ou null), prazo_ate ('AAAA-MM-DD'), expirado }`.
   `motivo` é `null` quando há o que pagar; senão a mesma mensagem que `pagar` devolveria.
   Vendedor sem `pode_pagar` recebe `pode_pagar: false` e `motivo: "Vendedor sem permissão para
-  pagar prêmios"`; `pagar` devolve 422 com a mesma mensagem.
-- `pagar` — `{ bilhete_id, chave_idempotencia }` (8–64 caracteres, letras, dígitos e `-`; gerada
+  pagar prêmios"`; `pagar` devolve 422 com a mesma mensagem. `versao_pagamento` é um hash opaco do
+  que seria pago agora (`null` quando `pode_pagar` é `false`): o app guarda e devolve em `pagar`,
+  sem interpretar.
+- `pagar` — `{ bilhete_id, chave_idempotencia, versao_pagamento }` (8–64 caracteres, letras, dígitos e `-`; gerada
   pelo app por tentativa). Paga todos os itens premiados, não pagos e no prazo
   (`cfg_parametros.dias_prazo_premio`, padrão 6, contado da data do sorteio). Resposta
   `{ jb_id, bilhete_numero, string_autorizacao, vendedor_nome, itens[], total_pago, pago_em,
   reenvio }`; item sem `pago`/`pago_em`/`prazo_ate`/`expirado`. Reenvio com a mesma chave devolve o
   mesmo comprovante com `reenvio: true`.
+
+**Versão de pagamento (CR-04).** `pagar` só liquida se `versao_pagamento` ainda for a da consulta:
+senão 422 `Prêmio alterado, consulte novamente`, nada é pago e o app chama `situacao` de novo e
+pede nova confirmação (ex.: consultou R$ 100, apuraram mais R$ 50 → nova consulta mostra R$ 150).
+A mesma `chave_idempotencia` já paga devolve o comprovante original sem olhar a versão.
+**Obrigatória por padrão (2026-12-21, sem vendedores em produção):** sem versão, 422
+`versao_pagamento é obrigatória. Atualize o aplicativo e consulte o bilhete novamente`. Valor que
+não é texto (`false`, número) recebe 422 `versao_pagamento inválida`, nunca é tratado como
+ausente. Reversão:
+`PAGAMENTO_EXIGE_VERSAO=0` no servidor volta ao modo compatível. Reenvio de chave já paga segue recuperável nas três fases.
 
 Erros 422: `bilhete_id é obrigatório`, `chave_idempotencia é obrigatória`,
 `chave_idempotencia inválida`, `Bilhete não encontrado` (inclui bilhete de outro vendedor),
@@ -107,7 +119,7 @@ Erros 422: `bilhete_id é obrigatório`, `chave_idempotencia é obrigatória`,
 `Prêmio já pago em DD/MM/AAAA HH:MM` (ou `Prêmio já pago` em pagamentos antigos sem data),
 `Prêmio alterado, consulte novamente` (o `UPDATE` não encontrou todos os itens elegíveis — uma
 correção de resultado mudou o item entre a leitura e a gravação; o app deve chamar `situacao` de
-novo), `Dia fechado. Pagamentos só a partir do próximo dia.` (o vendedor já fechou o dia; reenvio
+novo; vale também quando a versão enviada não é mais a atual), `Dia fechado. Pagamentos só a partir do próximo dia.` (o vendedor já fechou o dia; reenvio
 com a mesma chave continua devolvendo o comprovante).
 
 Prêmio vencido não é pago, mas o bilhete não é cancelado. O prêmio pago entra no caixa e na coleta
@@ -350,7 +362,9 @@ nunca texto. Tipos: `types/resultado.ts`.
   backend recusa (422) quantidade diferente de `qtd_dezenas`, dezena fora de 01..`qtd_dezenas_grade`,
   repetida ou sem 2 dígitos, extração de outro jogo (`A extração escolhida não é deste jogo.`),
   jogo desligado no admin (`Quininha não está liberada para venda.`) e modalidade inativa
-  (`Modalidade inativa.`, vale também para o JB). Item cujo total arredonda para zero (ex.: R$ 0,01
+  (`Modalidade inativa.`, vale também para o JB), cartela sem chance de prêmio ou com prêmio garantido
+  nas faixas pagas (`Qtd Números (N) nunca ganha...` / `sempre ganha...`, desde 2026-12-21; `validar`
+  e `registrar` iguais; o app só exibe a mensagem). Item cujo total arredonda para zero (ex.: R$ 0,01
   rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.`
 - Cartela: Quininha e Seninha 80, Lotinha 25 (modalidades 17 a 23). O admin limita "Qtd Números"
   a 67.

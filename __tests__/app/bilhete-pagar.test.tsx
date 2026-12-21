@@ -64,6 +64,7 @@ const situacao = (over = {}) => ({
   total_a_pagar: 4000,
   pode_pagar: true,
   motivo: null,
+  versao_pagamento: 'v-4000',
   ...over,
 });
 
@@ -141,14 +142,14 @@ describe('tela de pagamento de prêmio', () => {
     fireEvent.press(await findByText('Confirmar pagamento'));
     await confirmarNoAlert();
 
-    expect(PremioService.pagar).toHaveBeenCalledWith(10, expect.stringMatching(/^p-[A-Za-z0-9-]{6,62}$/));
+    expect(PremioService.pagar).toHaveBeenCalledWith(10, expect.stringMatching(/^p-[A-Za-z0-9-]{6,62}$/), 'v-4000');
     expect(await findByText('ZOOLOO - PAGAMENTO DE PRÊMIO')).toBeTruthy();
     expect(PrinterService.imprimir).toHaveBeenCalledWith(
       expect.arrayContaining(['ZOOLOO - PAGAMENTO DE PRÊMIO', '-'.repeat(32)]),
     );
   });
 
-  it('retry após erro de rede reutiliza a mesma chave', async () => {
+  it('retry após erro de rede reutiliza a mesma chave e a mesma versão', async () => {
     PremioService.pagar.mockRejectedValueOnce(new Error('Sem conexão'));
     const { findByText } = render(<PagarPremioScreen />);
     fireEvent.press(await findByText('Confirmar pagamento'));
@@ -156,8 +157,50 @@ describe('tela de pagamento de prêmio', () => {
     fireEvent.press(await findByText('Confirmar pagamento'));
     await confirmarNoAlert();
 
-    const [primeira, segunda] = PremioService.pagar.mock.calls.map((c) => c[1]);
-    expect(segunda).toBe(primeira);
+    const [primeira, segunda] = PremioService.pagar.mock.calls;
+    expect(segunda[1]).toBe(primeira[1]);
+    expect(segunda[2]).toBe('v-4000');
+  });
+
+  it('prêmio alterado: recarrega, mostra o novo total, não repaga sozinho e usa nova chave e versão', async () => {
+    PremioService.situacao
+      .mockResolvedValueOnce(situacao())
+      .mockResolvedValueOnce(situacao({ total_a_pagar: 6000, versao_pagamento: 'v-6000' }));
+    PremioService.pagar.mockRejectedValueOnce(new ApiError(422, 'Prêmio alterado, consulte novamente'));
+    const { findByText, findAllByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+
+    expect(Alert.alert).toHaveBeenCalledWith('Pagamento', 'Prêmio alterado, consulte novamente');
+    expect((await findAllByText(/R\$ 6\.000,00/)).length).toBeGreaterThan(0);
+    expect(PremioService.pagar).toHaveBeenCalledTimes(1);
+
+    // Só um novo toque explícito paga, com o valor e a versão novos.
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    expect(Alert.alert.mock.calls.at(-1)[1]).toContain('6.000,00');
+    await confirmarNoAlert();
+    const [antiga, nova] = PremioService.pagar.mock.calls;
+    expect(antiga[2]).toBe('v-4000');
+    expect(nova[2]).toBe('v-6000');
+    expect(nova[1]).not.toBe(antiga[1]);
+  });
+
+  it('sem versão_pagamento na consulta não paga: avisa e recarrega', async () => {
+    PremioService.situacao.mockResolvedValue(situacao({ versao_pagamento: null }));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+
+    expect(PremioService.pagar).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Pagamento', expect.stringContaining('Consulte novamente'));
+    await waitFor(() => expect(PremioService.situacao).toHaveBeenCalledTimes(2));
+  });
+
+  it('reenvio devolve o comprovante original e avisa que já estava registrado', async () => {
+    PremioService.pagar.mockResolvedValueOnce(comprovante({ reenvio: true, total_pago: 4000 }));
+    const { findByText } = render(<PagarPremioScreen />);
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    await confirmarNoAlert();
+    expect(await findByText('Pagamento já estava registrado.')).toBeTruthy();
   });
 
   it('recusa do backend (4xx) mostra a mensagem e recarrega a situação', async () => {

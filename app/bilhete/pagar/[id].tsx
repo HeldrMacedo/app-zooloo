@@ -108,12 +108,12 @@ export default function PagarPremioScreen() {
     }
   };
 
-  const pagar = async () => {
+  const pagar = async (versao: string) => {
     if (pagandoRef.current) return;
     pagandoRef.current = true;
     setPagando(true);
     try {
-      const c = await PremioService.pagar(bilheteId, chaveRef.current);
+      const c = await PremioService.pagar(bilheteId, chaveRef.current, versao);
       setComprovante(c);
       await imprimir(c);
     } catch (e) {
@@ -122,6 +122,9 @@ export default function PagarPremioScreen() {
         // Mantém a chave: repetir não paga duas vezes; o backend devolve o comprovante gravado.
         Alert.alert('Pagamento', `${msg}\n\nToque em Confirmar de novo: o pagamento não será duplicado.`);
       } else {
+        // Recusa definitiva: nada foi pago. A próxima tentativa só sai após nova consulta e novo
+        // toque do operador, com chave nova (a versão e o valor mostrados mudaram).
+        chaveRef.current = gerarChave('p');
         Alert.alert('Pagamento', msg);
         carregar();
       }
@@ -133,9 +136,16 @@ export default function PagarPremioScreen() {
 
   const confirmar = () => {
     if (!situacao) return;
+    // A confirmação vale para esta consulta: sem versão não há o que confirmar.
+    const versao = situacao.versao_pagamento;
+    if (!versao) {
+      Alert.alert('Pagamento', 'Não foi possível confirmar este pagamento. Consulte novamente.');
+      carregar();
+      return;
+    }
     Alert.alert('Pagar prêmio', `Pagar ${formatarMoeda(situacao.total_a_pagar)} ao apostador?`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Pagar', onPress: pagar },
+      { text: 'Pagar', onPress: () => pagar(versao) },
     ]);
   };
 
