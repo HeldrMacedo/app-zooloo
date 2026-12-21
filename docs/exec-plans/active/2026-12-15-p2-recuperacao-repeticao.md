@@ -22,7 +22,7 @@ Expo 54, React Native 0.81 e TypeScript. REST via `apiCall`, sessão via `useAut
 
 CR-08 segue A1. CR-07, 09, 10, 13 e 15 seguem B4. Verificar também a recusa de cartelas de B3. Preservar o fluxo de revelação instantânea em andamento.
 
-- [B3 — P1 • Configurações de cartela e faixas de prêmio (CR-05)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p1-cartelas-premiacao.md)
+- [B3 — P1 • Configurações de cartela e faixas de prêmio (CR-05)](../../../../zooloo/docs/exec-plans/completed/2026-12-15-p1-cartelas-premiacao.md)
 - [B4 — P2 • Venda, descarte e repetição (CR-07, 09, 10, 13, 15)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p2-venda-reenvio-repeticao.md)
 - [A1 — P1 • Carrinho e pendências por operador (CR-02, 03)](2026-12-15-p1-isolamento-operador.md)
 
