@@ -185,6 +185,25 @@ describe('tela de pagamento de prêmio', () => {
     expect(nova[1]).not.toBe(antiga[1]);
   });
 
+  it('confirmação de antes da recusa não paga com a chave nova: só o novo toque', async () => {
+    PremioService.situacao
+      .mockResolvedValueOnce(situacao())
+      .mockResolvedValueOnce(situacao({ total_a_pagar: 6000, versao_pagamento: 'v-6000' }));
+    PremioService.pagar.mockRejectedValueOnce(new ApiError(422, 'Prêmio alterado, consulte novamente'));
+    const { findByText } = render(<PagarPremioScreen />);
+    // Dois toques em Confirmar deixam dois diálogos de confirmação da MESMA consulta (R$ 4.000).
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    const primeiro = Alert.alert.mock.calls.at(-1)[2].find((b) => b.text === 'Pagar');
+    fireEvent.press(await findByText('Confirmar pagamento'));
+    const segundo = Alert.alert.mock.calls.at(-1)[2].find((b) => b.text === 'Pagar');
+
+    await act(async () => primeiro.onPress());
+    await waitFor(() => expect(PremioService.situacao).toHaveBeenCalledTimes(2));
+    await act(async () => segundo.onPress());
+
+    expect(PremioService.pagar).toHaveBeenCalledTimes(1);
+  });
+
   it('sem versão_pagamento na consulta não paga: avisa e recarrega', async () => {
     PremioService.situacao.mockResolvedValue(situacao({ versao_pagamento: null }));
     const { findByText } = render(<PagarPremioScreen />);

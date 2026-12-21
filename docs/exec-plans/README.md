@@ -50,7 +50,7 @@ promoções, propaganda e o módulo Mago.
 ## Concluídos
 
 - [2026-12-15-p1-confirmacao-pagamento-app](completed/2026-12-15-p1-confirmacao-pagamento-app.md) — CR-04: o app
-  paga só a `versao_pagamento` consultada e reconfirma se o prêmio mudou (sem teste em aparelho ainda)
+  paga só a `versao_pagamento` consultada e reconfirma se o prêmio mudou (testado em aparelho em 2026-12-21)
 - [2026-12-07-venda-paridade-app-base](completed/2026-12-07-venda-paridade-app-base.md) — extração incompatível com a colocação desabilitada no Preview, cotação 0 recusada, `qtd_max_palpites` no JB e `palpiteRegras` como espelho do backend (validar em aparelho)
 - [2026-12-07-pule-parametrizado-colunas](completed/2026-12-07-pule-parametrizado-colunas.md) — textos do pule vindos da banca e largura por impressora (validar em aparelho)
 - [2026-12-07-permissoes-filtros-pos-venda](completed/2026-12-07-permissoes-filtros-pos-venda.md) — permissões escondem Reimprimir/Cancelar/Pagar, filtro Premiados, faixa de datas, resultados por jogo e 2ª via do comprovante de prêmio (validar em aparelho)

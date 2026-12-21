@@ -22,7 +22,7 @@ Expo 54, React Native 0.81 e TypeScript. REST via `apiCall`, sessão via `useAut
 
 Começar imediatamente. Não depende de B1. Conferir o identificador estável disponível no login e em `VendedorRestService::me`. Se insuficiente, acordar campo adicional com o backend antes de habilitar recuperação. A3 amplia o descarte após B4.
 
-- [B1 — P1 • Gravação concorrente de vendas (CR-01)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p1-vendas-concorrentes.md)
+- [B1 — P1 • Gravação concorrente de vendas (CR-01)](../../../../zooloo/docs/exec-plans/completed/2026-12-15-p1-vendas-concorrentes.md)
 - [B4 — P2 • Venda, descarte e repetição (CR-07, 09, 10, 13, 15)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p2-venda-reenvio-repeticao.md)
 - [A3 — P2 • Pendência, repetição e validação (CR-07, 08, 09, 10, 13, 15)](2026-12-15-p2-recuperacao-repeticao.md)
 
