@@ -45,7 +45,7 @@ export interface VendedorPayload {
   area_id: number | null;
   coletor_id: number | null;
   nome: string;
-  comissao: number;
+  comissao: number | null;
   limite_venda: number;
   tipo_limite: string | null;
   treinamento: string;

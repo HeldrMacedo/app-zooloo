@@ -5,7 +5,7 @@ export interface PerfilVendedor {
   area_id: number;
   area_descricao: string;
   coletor_id: number;
-  comissao: number;
+  comissao: number | null;
   limite_venda: number;
   tipo_limite: string | null;
   exibe_comissao: string;

@@ -54,7 +54,7 @@ describe('PerfilScreen', () => {
   });
 
   it('esconde a comissão quando o cadastro não exibe', async () => {
-    ContaService.perfil.mockResolvedValueOnce({ ...perfil, exibe_comissao: 'N', limite_venda: 0 });
+    ContaService.perfil.mockResolvedValueOnce({ ...perfil, exibe_comissao: 'N', comissao: null, limite_venda: 0 });
     const { findByText, queryByText } = render(<PerfilScreen />);
     await findByText('Maria');
     expect(queryByText('Comissão')).toBeNull();

@@ -22,7 +22,7 @@ Expo 54, React Native 0.81 e TypeScript. REST via `apiCall`, sessão via `useAut
 
 CR-06 depende do contrato proposto em B5. Entregar suporte a nulos antes de ativar a alteração do servidor. CR-16 requer decisão de UX e coordenação com A3. CR-17 é independente.
 
-- [B5 — P2 e P3 • Caixa, pós-venda e painel (CR-06, 11, 12, 14, 18)](../../../../zooloo/docs/exec-plans/active/2026-12-15-p2-p3-caixa-painel.md)
+- [B5 — P2 e P3 • Caixa, pós-venda e painel (CR-06, 11, 12, 14, 18)](../../../../zooloo/docs/exec-plans/completed/2026-12-15-p2-p3-caixa-painel.md)
 - [A3 — P2 • Pendência, repetição e validação (CR-07, 08, 09, 10, 13, 15)](2026-12-15-p2-recuperacao-repeticao.md)
 
 Contratos descritos aqui são propostas. Para cada mudança, o backend define o contrato e os testes antes da adoção no app. Sincronizar `zooloo/docs/references/api-contract.md` e `app-zooloo/docs/references/backend-zooloo.md` no mesmo ciclo.

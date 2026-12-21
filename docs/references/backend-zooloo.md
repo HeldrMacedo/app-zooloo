@@ -249,7 +249,9 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
   da nova senha é só da tela (`utils/contaHelpers.ts`). Sem resposta do servidor, a troca pode ter
   sido gravada: a tela avisa para entrar com a senha nova se o app pedir login.
 - `VendedorRestService::me` → perfil do vendedor ativo (`nome`, `area_descricao`, `comissao`,
-  `limite_venda`, flags `pode_*`, `exibe_comissao`, `treinamento`). Usuário sem vendedor ativo
+  `limite_venda`, flags `pode_*`, `exibe_comissao`, `treinamento`). `comissao` é **`null`** quando
+  `exibe_comissao <> 'S'` (também em `vendedor.comissao` do login), e o `resumo` de
+  `FechamentoDiaRestService` segue a permissão atual (`total_comissao` nulo). Usuário sem vendedor ativo
   (ex.: coletor) recebe 422 `Este usuário não tem cadastro de vendedor ativo.`. Tipo: `types/conta.ts`.
 
 Telas: `app/conta/perfil.tsx` (Meu perfil) e `app/conta/senha.tsx` (Trocar senha), no menu,

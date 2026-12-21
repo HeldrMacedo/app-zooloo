@@ -200,7 +200,7 @@ export interface BilheteResumo {
   bilhete_numero: number;
   data_hora: string;
   total_bilhete: number;
-  comissao_valor: number;
+  comissao_valor: number | null;
   cancelado: 'S' | 'N';
   string_autorizacao: string;
   sorteios_ids: string | null;
