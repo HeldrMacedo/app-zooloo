@@ -82,3 +82,9 @@ npm run check
     não achar dados de `app/aposta/dezenas.tsx` e `utils/cartelaDezenas.ts`, não tocados aqui.
   - **NÃO TESTADO em aparelho** (nenhum conectado por USB). Conferir: troca de operador, sessão
     caindo numa tela interna, pendência após reiniciar e a atualização sobre uma pendência antiga.
+- 2026-12-22 — Conferido em aparelho (SM-A715F, build de desenvolvimento, backend local, dois
+  vendedores de teste no mesmo aparelho): pendência continua após reiniciar o app; o segundo
+  operador não vê a pendência nem o carrinho do primeiro; ao voltar, o primeiro reencontra a
+  pendência (o carrinho volta vazio) e o reenvio emite o comprovante; tokens revogados numa tela
+  interna levam ao login e o "voltar" sai do app; registro antigo sem dono (gravado à mão no
+  armazenamento) mostra o aviso quando não consta e emite o comprovante quando consta.

@@ -101,8 +101,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
       vender, ela fica sem resolver. Avaliar um aviso na Home.
 - [ ] No Preview, o mesmo `loading` cobre a venda e a carga de datas/extrações: ao tirar o último
       item instantâneo o botão mostra "Registrando..." por alguns segundos, sem venda em curso.
-- [ ] Validar em aparelho (A3): diálogo de avisos do "Repetir", estimativa com várias extrações do
-      JB e venda confirmada depois do reenvio (recibo).
 - [ ] `CarrinhoContext` atualiza a referência de conferência num efeito: duas inclusões no mesmo
       ciclo de desenho passariam juntas do limite de 150 (nenhum fluxo da tela faz isso hoje).
 - [ ] Validar no aparelho (maquineta) com a rede caindo no meio da venda.

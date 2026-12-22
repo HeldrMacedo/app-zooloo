@@ -7,8 +7,9 @@ import HomeScreen from '../../app/(tabs)/index';
 import { ApostaService } from '@/services/apostaService';
 import { carregarVendaPendente } from '@/services/vendaPendente';
 
+let mockUser = null;
 jest.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ logout: jest.fn(), isLoading: false }),
+  useAuth: () => ({ logout: jest.fn(), isLoading: false, user: mockUser }),
 }));
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -250,5 +251,13 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     fireEvent.press(await findByText('Lotinha'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('A última venda, de Jogo do Bicho');
+  });
+
+  it('saúda o operador que está logado pelo primeiro nome', () => {
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([JOGOS[0]]);
+    mockUser = { name: 'Maria das Dores' };
+    expect(render(<HomeScreen />).getByText('Olá, Maria')).toBeTruthy();
+    mockUser = null;
+    expect(render(<HomeScreen />).getByText('Olá')).toBeTruthy();
   });
 });

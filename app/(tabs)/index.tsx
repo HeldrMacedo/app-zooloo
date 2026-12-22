@@ -39,7 +39,8 @@ const abrirJogo = (filtroBanca: number) => {
 };
 
 export default function HomeScreen() {
-  const { logout, isLoading } = useAuth();
+  const { logout, isLoading, user } = useAuth();
+  const primeiroNome = user?.name?.trim().split(/\s+/)[0];
   const { jogo: jogoDoCarrinho, itensQuantidade, limparCarrinho } = useCarrinho();
   const { situacao: situacaoVersao } = useAppVersao();
   // Sem resposta do backend, o Jogo do Bicho continua disponível.
@@ -144,7 +145,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerInfo}>
             <Text style={styles.greeting} numberOfLines={1}>
-              Olá, Helder
+              {primeiroNome ? `Olá, ${primeiroNome}` : 'Olá'}
             </Text>
             <Text style={styles.subtitle} numberOfLines={2}>
               O que deseja fazer hoje?

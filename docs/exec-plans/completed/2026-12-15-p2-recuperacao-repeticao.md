@@ -106,3 +106,7 @@ npm run check
   e não emitiu recibo. Continuam sem teste em aparelho: diálogo de avisos do "Repetir", estimativa
   com várias extrações, venda confirmada (recibo) e impressão.
   `npm run check` verde (76 suítes, 1043 testes).
+- 2026-12-22 — Aparelho, segunda passada, o que faltava: venda confirmada em duas extrações
+  (R$ 200,00) com recibo; diálogo de avisos do "Repetir" (limite reduzido no banco de dev), com
+  "Voltar" e "Incluir"; estimativa de duas extrações no cartão de venda pendente. Continua sem
+  teste: impressão (aparelho sem impressora interna nem Bluetooth pareada).
