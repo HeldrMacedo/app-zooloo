@@ -181,3 +181,36 @@ describe('ApiError', () => {
     expect(e.payload).toEqual({ extra: true });
   });
 });
+
+describe('apiCall — repetição após 401', () => {
+  const jwtDe = (userid: string) => {
+    const parte = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    return `${parte({ alg: 'HS256' })}.${parte({ userid, exp: Math.floor(Date.now() / 1000) + 600 })}.sig`;
+  };
+  const resposta = (status: number, data: unknown) => ({
+    status,
+    json: async () => ({ status: status === 200 ? 'success' : 'error', data }),
+  });
+
+  it('não repete com o token de outro usuário (troca de operador com a chamada em voo)', async () => {
+    await saveToken(jwtDe('1'));
+    setRefreshHandler(async () => jwtDe('2'));
+    (global.fetch as jest.Mock).mockResolvedValue(resposta(401, 'expirado'));
+
+    await expect(apiCall({ class: 'X', method: 'y' })).rejects.toMatchObject({ httpStatus: 401 });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('repete quando o token renovado é do mesmo usuário', async () => {
+    await saveToken(jwtDe('1'));
+    setRefreshHandler(async () => {
+      await saveToken(jwtDe('1'));
+      return jwtDe('1');
+    });
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce(resposta(401, 'expirado'))
+      .mockResolvedValueOnce(resposta(200, 'ok'));
+
+    expect(await apiCall({ class: 'X', method: 'y' })).toBe('ok');
+  });
+});

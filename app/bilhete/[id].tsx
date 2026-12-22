@@ -1,5 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
+import { confirmarRepeticao } from '@/components/aposta/confirmarRepeticao';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
@@ -9,10 +10,10 @@ import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { linhaSorteio, linhasResultadoJI } from '@/utils/comprovante';
 import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 import { temPremioAPagar } from '@/utils/premioHelpers';
-import { avisoIgnorados } from '@/utils/repeticao';
+import { avisosDaRepeticao } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -45,7 +46,7 @@ export default function BilheteDetalheScreen() {
   const [segundaVia, setSegundaVia] = useState<BilheteDetalheResponse | null>(null);
 
   const { permissoes } = useAuth();
-  const { adicionarItens } = useCarrinho();
+  const { adicionarItens, capturarSessao } = useCarrinho();
   const [repetindo, setRepetindo] = useState(false);
 
   const [cancelando, setCancelando] = useState(false);
@@ -126,24 +127,42 @@ export default function BilheteDetalheScreen() {
     );
   };
 
+  const repeticaoEmCurso = useRef(false);
+
+  // Resposta que chega depois de o vendedor sair da tela.
+  const montada = useRef(true);
+  useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
+    };
+  }, []);
+
   // Os itens vêm do backend (não do detalhe em tela) e vão para o carrinho, onde o vendedor
   // escolhe data e extrações de novo. Vale também para bilhete cancelado.
   const repetir = async () => {
+    // Trava síncrona: o botão só desabilita no próximo desenho.
+    if (repeticaoEmCurso.current) return;
+    repeticaoEmCurso.current = true;
     setAcaoErro(null);
     setRepetindo(true);
+    const sessaoAtiva = capturarSessao();
     try {
-      const { itens, ignorados } = await BilheteService.itensParaRepetir(bilheteId);
-      const aviso = avisoIgnorados(ignorados);
-      if (itens.length === 0) {
-        setAcaoErro(aviso ?? 'O bilhete não tem apostas para repetir.');
+      const repeticao = await BilheteService.itensParaRepetir(bilheteId);
+      if (!sessaoAtiva() || !montada.current) return;
+      const avisos = avisosDaRepeticao(repeticao);
+      if (repeticao.itens.length === 0) {
+        setAcaoErro(avisos.join('\n') || 'O bilhete não tem apostas para repetir.');
         return;
       }
-      adicionarItens(itens);
-      if (aviso) Alert.alert('Repetir bilhete', aviso);
+      if (avisos.length > 0 && !(await confirmarRepeticao(avisos))) return;
+      if (!sessaoAtiva() || !montada.current) return;
+      adicionarItens(repeticao.itens);
       router.push('/aposta/preview');
     } catch (e) {
       setAcaoErro(mensagem(e, 'Não foi possível repetir o bilhete.'));
     } finally {
+      repeticaoEmCurso.current = false;
       setRepetindo(false);
     }
   };

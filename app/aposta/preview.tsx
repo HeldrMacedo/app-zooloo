@@ -1,6 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
+import { confirmarRepeticao } from '@/components/aposta/confirmarRepeticao';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
@@ -15,7 +16,7 @@ import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
 import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
-import { avisoIgnorados } from '@/utils/repeticao';
+import { avisosDaRepeticao } from '@/utils/repeticao';
 import {
   deveRevelar,
   montarRoteiro,
@@ -50,8 +51,12 @@ type SorteioSelecionado = Pick<Extracao, 'sorteio_id' | 'descricao' | 'premiacao
   data_sorteio: string;
 };
 
+// Fora do componente: voltar e reabrir o carrinho não pode mandar as mesmas apostas duas vezes.
+let confirmacaoEmCurso: (() => boolean) | null = null;
+
 export default function PreviewScreen() {
-  const { itens, adicionarItens, removerItem, limparCarrinho, restaurarItens, getTotalEstimado } = useCarrinho();
+  const { itens, adicionarItens, removerItem, restaurarItens, getTotalEstimado, capturarSessao } =
+    useCarrinho();
   // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
   const filtroBanca = itens[0]?.filtro_banca ?? 1;
   // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
@@ -91,15 +96,39 @@ export default function PreviewScreen() {
   // Venda enviada sem resposta definitiva (ADR-001). Enquanto existir, não se começa outra.
   const [pendente, setPendente] = useState<VendaPendente | null>(null);
 
+  // Nova venda só depois de saber que não há pendência: falha na leitura não libera.
+  const [cargaPendencia, setCargaPendencia] = useState<'carregando' | 'ok' | 'erro'>('carregando');
+
+  // Venda de antes da atualização que não consta para este usuário (só o aviso, sem a aposta).
+  const [vendaAntiga, setVendaAntiga] = useState(false);
+
+  // Ref: a carga não pode refazer a cada render do carrinho.
+  const capturarRef = useRef(capturarSessao);
   useEffect(() => {
-    let atual = true;
-    carregarVendaPendente().then((v) => {
-      if (atual) setPendente(v);
-    });
-    return () => {
-      atual = false;
-    };
+    capturarRef.current = capturarSessao;
+  });
+
+  const carregarPendencia = useCallback(async () => {
+    const sessaoAtiva = capturarRef.current();
+    setCargaPendencia('carregando');
+    try {
+      setPendente(await carregarVendaPendente());
+      const antiga = await ApostaService.conciliarVendaAntiga();
+      if (!sessaoAtiva()) return;
+      setVendaAntiga(antiga.status === 'nao-consta');
+      if (antiga.status === 'confirmada') {
+        setReciboData(antiga.bilhete);
+        Alert.alert('Venda anterior confirmada', 'A venda que ficou sem confirmação foi registrada. Este é o comprovante dela.');
+      }
+      setCargaPendencia('ok');
+    } catch {
+      setCargaPendencia('erro');
+    }
   }, []);
+
+  useEffect(() => {
+    carregarPendencia();
+  }, [carregarPendencia]);
 
   // Mantém a data escolhida se ela ainda tiver sorteio aberto; senão vai para a primeira disponível.
   const carregarDatas = useCallback(async () => {
@@ -230,7 +259,14 @@ export default function PreviewScreen() {
       return;
     }
 
+    if (confirmacaoEmCurso?.()) {
+      Alert.alert('Aguarde', 'Há uma venda sendo enviada.');
+      return;
+    }
+
     setLoading(true);
+    const sessaoAtiva = capturarSessao();
+    confirmacaoEmCurso = sessaoAtiva;
     try {
       const terminalId =
         terminal?.terminal_id ?? (await AuthService.getStoredTerminal())?.terminal_id ?? null;
@@ -257,6 +293,8 @@ export default function PreviewScreen() {
       // Pré-validação: aponta o item com problema antes de gerar a venda. Falha na checagem
       // (rede, versão) não bloqueia; o `registrar` valida de novo.
       const validacao = await ApostaService.validarBilhete(payload);
+      // Outro operador entrou no meio: as apostas em mãos são do anterior.
+      if (!sessaoAtiva()) return;
       if (validacao && !validacao.valido) {
         setErrosItens(
           errosPorItem(
@@ -275,13 +313,26 @@ export default function PreviewScreen() {
         return;
       }
 
-      await tratarResultado(await ApostaService.iniciarVenda(payload, itens), itens);
+      const resultado = await ApostaService.iniciarVenda(payload, itens, calcularTotalFinal());
+      if (!sessaoAtiva()) return;
+      await tratarResultado(resultado, itens);
     } catch (e: any) {
+      if (!sessaoAtiva()) return;
       Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
     } finally {
+      if (confirmacaoEmCurso === sessaoAtiva) confirmacaoEmCurso = null;
       setLoading(false);
     }
   };
+
+  // Resposta que chega depois de o vendedor sair da tela.
+  const montada = useRef(true);
+  useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
+    };
+  }, []);
 
   // Trava síncrona: um toque duplo poria as apostas duas vezes no carrinho.
   const repeticaoEmCurso = useRef(false);
@@ -290,16 +341,19 @@ export default function PreviewScreen() {
   const repetirVenda = async () => {
     if (repeticaoEmCurso.current || !reciboData?.jb_id) return;
     repeticaoEmCurso.current = true;
+    const sessaoAtiva = capturarSessao();
     try {
-      const { itens: novos, ignorados } = await BilheteService.itensParaRepetir(reciboData.jb_id);
-      const aviso = avisoIgnorados(ignorados);
-      if (novos.length === 0) {
-        Alert.alert('Repetir bilhete', aviso ?? 'O bilhete não tem apostas para repetir.');
+      const repeticao = await BilheteService.itensParaRepetir(reciboData.jb_id);
+      if (!sessaoAtiva() || !montada.current) return;
+      const avisos = avisosDaRepeticao(repeticao);
+      if (repeticao.itens.length === 0) {
+        Alert.alert('Repetir bilhete', avisos.join('\n') || 'O bilhete não tem apostas para repetir.');
         return;
       }
-      adicionarItens(novos);
+      if (avisos.length > 0 && !(await confirmarRepeticao(avisos))) return;
+      if (!sessaoAtiva() || !montada.current) return;
+      adicionarItens(repeticao.itens);
       setReciboData(null);
-      if (aviso) Alert.alert('Repetir bilhete', aviso);
     } catch (e: any) {
       Alert.alert('Não foi possível repetir', e?.message || 'Houve um erro.');
     } finally {
@@ -307,17 +361,19 @@ export default function PreviewScreen() {
     }
   };
 
-  /** Carrinho atual = itens da venda (mesma sessão)? Itens novos, de depois de um reinício, ficam. */
-  const carrinhoEhDaVenda = (daVenda: ApostaItem[]) =>
-    itens.length === daVenda.length && itens.every((i, n) => i.id_interno === daVenda[n].id_interno);
-
   const mostrarRecibo = (bilhete: unknown, daVenda: ApostaItem[]) => {
     // A venda já foi registrada no backend: o pule tem que aparecer e o carrinho tem que esvaziar
     // mesmo que o roteiro da revelação não dê pra montar (resposta malformada). Por isso isso vem
     // antes do try/catch, que só protege o calculo da revelação (cosmético).
     setPendente(null);
     setReciboData(bilhete);
-    if (carrinhoEhDaVenda(daVenda)) limparCarrinho();
+    // Sai só o que foi vendido: o carrinho pode ter mudado com o envio em voo.
+    daVenda.forEach((i) => removerItem(i.id_interno));
+    // Sem tela para o comprovante: avisa, senão o vendedor refaria a venda.
+    if (!montada.current) {
+      Alert.alert('Venda registrada', 'O bilhete foi registrado. O comprovante está em Bilhetes.');
+      return;
+    }
     try {
       const modo = ApostaService.modoResultadoInstantaneo();
       const b = bilhete as BilheteRegistroResponse;
@@ -339,8 +395,14 @@ export default function PreviewScreen() {
       Alert.alert('Venda não confirmada', r.mensagem);
     } else {
       setPendente(null);
-      restaurarItens(daVenda);
-      Alert.alert('Erro ao Registrar', r.mensagem);
+      const naoCoube = restaurarItens(daVenda) === false;
+      Alert.alert(
+        'Erro ao Registrar',
+        naoCoube
+          ? `${r.mensagem} As apostas dela não cabem no carrinho atual ` +
+              `(outro jogo ou limite de ${LIMITE_ITENS_CARRINHO}). Refaça as apostas.`
+          : r.mensagem,
+      );
       if (r.mensagem === MENSAGEM_VERSAO_DESATUALIZADA) {
         // Cache de até 30 min: o mínimo pode ter subido desde a última checagem. Força
         // reverificar e manda o vendedor para a tela de atualização.
@@ -353,21 +415,44 @@ export default function PreviewScreen() {
     }
   };
 
-  const handleReenviar = async () => {
-    if (!pendente) return;
+  /** Reenvio e descarte usam a trava da confirmação: um por vez, mesmo reabrindo a tela. */
+  const comVendaTravada = async (operacao: (sessaoAtiva: () => boolean) => Promise<void>) => {
+    if (confirmacaoEmCurso?.()) {
+      Alert.alert('Aguarde', 'Há uma venda sendo enviada.');
+      return;
+    }
     setLoading(true);
+    const sessaoAtiva = capturarSessao();
+    confirmacaoEmCurso = sessaoAtiva;
     try {
-      await tratarResultado(await ApostaService.enviarVenda(pendente), pendente.itens);
+      // Outra instância da tela pode ter resolvido esta venda: vale o que está gravado.
+      const gravada = await carregarVendaPendente();
+      if (!sessaoAtiva()) return;
+      if (gravada?.chave !== pendente?.chave) {
+        setPendente(gravada);
+        return;
+      }
+      await operacao(sessaoAtiva);
     } finally {
+      if (confirmacaoEmCurso === sessaoAtiva) confirmacaoEmCurso = null;
       setLoading(false);
     }
   };
 
+  const handleReenviar = async () => {
+    if (!pendente) return;
+    await comVendaTravada(async (sessaoAtiva) => {
+      const resultado = await ApostaService.enviarVenda(pendente);
+      if (!sessaoAtiva()) return;
+      await tratarResultado(resultado, pendente.itens);
+    });
+  };
+
   const handleVerificarPendente = async () => {
     if (!pendente) return;
-    setLoading(true);
-    try {
+    await comVendaTravada(async (sessaoAtiva) => {
       const r = await ApostaService.resolverPendente(pendente);
+      if (!sessaoAtiva()) return;
       if (r.status === 'confirmada') {
         mostrarRecibo(r.bilhete, pendente.itens);
       } else if (r.status === 'nao-registrada') {
@@ -380,15 +465,13 @@ export default function PreviewScreen() {
                 `(outro jogo ou limite de ${LIMITE_ITENS_CARRINHO}). Refaça as apostas.`,
         );
       } else {
-        Alert.alert('Sem conexão', `${r.mensagem} A venda continua pendente.`);
+        Alert.alert('Não foi possível verificar', `${r.mensagem} A venda continua pendente.`);
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   };
 
   const confirmDisabled =
-    loading || !!pendente || itens.length === 0 || (!instantaneo && extracoesSelecionadas.length === 0);
+    loading || cargaPendencia !== 'ok' || !!pendente || itens.length === 0 || (!instantaneo && extracoesSelecionadas.length === 0);
 
   if (reciboData) {
     return (
@@ -431,6 +514,33 @@ export default function PreviewScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.pageTitle}>Revisar Apostas</Text>
 
+        {cargaPendencia === 'erro' && (
+          <View style={styles.pendenteCard} testID="erro-pendencia">
+            <Text style={styles.pendenteTexto}>
+              Não foi possível verificar se há venda sem confirmação. Sem isso não dá para vender.
+            </Text>
+            <View style={styles.pendenteBotoes}>
+              <TouchableOpacity
+                testID="recarregar-pendencia"
+                onPress={carregarPendencia}
+                style={[styles.pendenteBotao, styles.buttonGreen]}
+              >
+                <Text style={styles.pendenteBotaoTexto}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {vendaAntiga && (
+          <View style={styles.pendenteCard} testID="venda-antiga">
+            <Text style={styles.pendenteTexto}>
+              Há neste aparelho uma venda sem confirmação, anterior à atualização, que não consta para o seu
+              usuário. Se foi outro vendedor, ele precisa entrar com o próprio usuário e abrir esta tela. Se foi
+              você, confira em Bilhetes antes de vender de novo.
+            </Text>
+          </View>
+        )}
+
         {pendente && (
           <View style={styles.pendenteCard} testID="venda-pendente">
             <View style={styles.pendenteTituloRow}>
@@ -438,7 +548,7 @@ export default function PreviewScreen() {
               <Text style={styles.pendenteTitulo}>Venda não confirmada</Text>
             </View>
             <Text style={styles.pendenteTexto}>
-              {`A última venda (R$ ${totalPendente(pendente).toFixed(2).replace('.', ',')}) ficou sem ` +
+              {`A última venda${textoEstimativa(pendente)} ficou sem ` +
                 'resposta do servidor e pode ter sido registrada. Reenviar não duplica o bilhete. ' +
                 'Nova venda só depois de resolver esta.'}
             </Text>
@@ -1025,9 +1135,10 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Total estimado dos itens da venda pendente (só para identificá-la na tela). */
-function totalPendente(venda: VendaPendente): number {
-  return venda.itens.reduce((total, item) => total + item.total_item, 0);
+/** Estimativa gravada no envio (não é valor oficial). Vazio em tentativa antiga, sem ela. */
+function textoEstimativa({ totalEstimado }: VendaPendente): string {
+  if (typeof totalEstimado !== 'number') return '';
+  return ` (total estimado de R$ ${totalEstimado.toFixed(2).replace('.', ',')})`;
 }
 
 /** Erros da pré-validação embaixo do item do carrinho. */

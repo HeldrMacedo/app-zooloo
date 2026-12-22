@@ -68,12 +68,26 @@ export default function HomeScreen() {
       abrirJogo(jogo.filtro_banca);
       return;
     }
-    const pendente = await carregarVendaPendente();
+    let pendente;
+    try {
+      pendente = await carregarVendaPendente();
+    } catch {
+      Alert.alert('Venda não confirmada', 'Não foi possível verificar se há venda sem confirmação.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Tentar novamente', onPress: () => escolherJogo(jogo) },
+      ]);
+      return;
+    }
     if (jogoDoCarrinho === null) {
       // Carrinho vazio com venda não confirmada (ex.: app reiniciado): a venda volta ao carrinho
       // se não tiver sido registrada, então só o jogo dela pode ser aberto.
       const jogoPendente = pendente?.itens[0] ? jogoDoItem(pendente.itens[0]) : jogo.filtro_banca;
       if (jogoPendente !== jogo.filtro_banca) {
+        // Jogo desligado ou lista que não carregou: não há card para abrir, então vai ao carrinho.
+        if (!jogos.some((j) => j.filtro_banca === jogoPendente)) {
+          router.push('/aposta/preview');
+          return;
+        }
         const nome = jogos.find((j) => j.filtro_banca === jogoPendente)?.nome ?? 'outro jogo';
         Alert.alert(
           'Venda não confirmada',

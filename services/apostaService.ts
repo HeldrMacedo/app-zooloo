@@ -1,6 +1,9 @@
-import { apiCall, podeTerSidoGravado } from '@/services/apiClient';
+import { ApiError, apiCall, podeTerSidoGravado } from '@/services/apiClient';
 import {
   VendaPendente,
+  carregarVendaAntiga,
+  donoAtual,
+  limparVendaAntiga,
   limparVendaPendente,
   salvarVendaPendente,
 } from '@/services/vendaPendente';
@@ -14,6 +17,7 @@ import {
   Modalidade,
   ModoResultadoInstantaneo,
   PalpiteCotado,
+  RespostaPendencia,
 } from '@/types/aposta';
 import { gerarChave } from '@/utils/coletaHelpers';
 import { FILTRO_BANCA_INSTANTANEO } from '@/utils/jogoInstantaneo';
@@ -29,12 +33,52 @@ export type ResultadoVenda =
 /** Resultado da checagem de uma venda pendente pelo servidor. */
 export type ResultadoPendencia =
   | { status: 'confirmada'; bilhete: BilheteRegistroResponse }
-  /** O servidor não tem o bilhete: a pendência foi descartada e os itens podem voltar ao carrinho. */
+  /** O servidor descartou a chave: ela não será mais gravada e os itens podem voltar ao carrinho. */
   | { status: 'nao-registrada'; venda: VendaPendente }
   | { status: 'sem-resposta'; mensagem: string };
 
+/** Conciliação da venda gravada antes de a pendência ter dono. */
+export type ResultadoVendaAntiga =
+  | { status: 'sem-registro' }
+  | { status: 'confirmada'; bilhete: BilheteRegistroResponse; itens: ApostaItem[] }
+  /** Não é do vendedor logado ou não foi gravada: inconclusivo, o registro fica. */
+  | { status: 'nao-consta' };
+
 export const AVISO_VENDA_PENDENTE =
   'Sem resposta do servidor. A venda pode ter sido registrada. Reenviar não duplica o bilhete.';
+
+const AVISO_SESSAO_EXPIRADA =
+  'Sua sessão expirou. Entre novamente e reenvie: a venda continua pendente.';
+
+const AVISO_OUTRO_VINCULO =
+  'Seu usuário agora está ligado a outro vendedor. Saia, entre de novo e confira a venda com a banca.';
+
+const AVISO_OUTRO_VENDEDOR = 'Esta venda é de outro vendedor. Entre com o usuário que a fez.';
+
+const AVISO_SERVIDOR_SEM_DESCARTE = 'O servidor ainda não permite descartar vendas.';
+
+/** A sessão atual é a dona da venda? Em caso de dúvida, não. */
+async function ehDaSessao(venda: VendaPendente): Promise<boolean> {
+  try {
+    const atual = await donoAtual(venda.dono.terminal_id);
+    return atual.banca === venda.dono.banca && atual.vendedor_id === venda.dono.vendedor_id;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * O usuário pode ter sido religado a outro vendedor com a sessão aberta: o servidor não acharia a
+ * chave e gravaria a venda de novo. Devolve o motivo para não reenviar nem descartar, ou `null`.
+ */
+async function vinculoMudou(venda: VendaPendente): Promise<string | null> {
+  try {
+    const me = await apiCall<{ vendedor_id?: number }>({ class: 'VendedorRestService', method: 'me' });
+    return me?.vendedor_id === venda.dono.vendedor_id ? null : AVISO_OUTRO_VINCULO;
+  } catch (e) {
+    return (e as Error)?.message || AVISO_VENDA_PENDENTE;
+  }
+}
 
 export class ApostaService {
   /** Último modo do resultado instantâneo lido em `listarJogos` (a Home recarrega ao focar). */
@@ -198,47 +242,108 @@ export class ApostaService {
   static async iniciarVenda(
     payload: BilheteRegistroPayload,
     itens: ApostaItem[],
+    totalEstimado?: number,
     agora: number = Date.now(),
   ): Promise<ResultadoVenda> {
     const chave = gerarChave('v');
     const venda: VendaPendente = {
       chave,
+      dono: await donoAtual(payload.data.terminal_id),
       payload: { data: { ...payload.data, chave_idempotencia: chave } },
       itens,
       em: agora,
+      totalEstimado,
     };
     await salvarVendaPendente(venda);
-    return ApostaService.enviarVenda(venda);
+    return ApostaService.despacharVenda(venda);
   }
 
-  /** Envia (ou reenvia) a venda com a chave dela. A pendência só sai com resposta definitiva. */
+  /** Reenvia a venda pendente com a chave dela. */
   static async enviarVenda(venda: VendaPendente): Promise<ResultadoVenda> {
+    if (!(await ehDaSessao(venda))) return { status: 'pendente', venda, mensagem: AVISO_OUTRO_VENDEDOR };
+    const motivo = await vinculoMudou(venda);
+    if (motivo) return { status: 'pendente', venda, mensagem: motivo };
+    return ApostaService.despacharVenda(venda, true);
+  }
+
+  /** Envia a venda já gravada. A pendência só sai com resposta definitiva. */
+  private static async despacharVenda(venda: VendaPendente, reenvio = false): Promise<ResultadoVenda> {
+    // O token é o da sessão atual: enviar a venda de outro a gravaria no vendedor errado.
+    if (!(await ehDaSessao(venda))) return { status: 'pendente', venda, mensagem: AVISO_OUTRO_VENDEDOR };
     try {
       const bilhete = await ApostaService.registrarBilhete(venda.payload);
-      await limparVendaPendente();
+      // Sucesso sem comprovante não prova nada: a chave fica para reenviar.
+      if (!bilhete?.jb_id) return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
+      await limparVendaPendente(venda);
       return { status: 'confirmada', bilhete };
     } catch (e) {
+      // 401 não é recusa da venda: a sessão caiu, e uma tentativa anterior pode ter gravado.
+      if (e instanceof ApiError && e.httpStatus === 401) {
+        return { status: 'pendente', venda, mensagem: AVISO_SESSAO_EXPIRADA };
+      }
       if (podeTerSidoGravado(e)) {
         return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
       }
-      await limparVendaPendente();
-      return { status: 'recusada', mensagem: (e as Error)?.message || 'Houve um erro.' };
+      const mensagem = (e as Error)?.message || 'Houve um erro.';
+      // Recusa no reenvio não encerra a chave (a 1ª tentativa ainda pode chegar): o servidor decide.
+      if (reenvio) {
+        const r = await ApostaService.resolverPendente(venda);
+        if (r.status === 'confirmada') return r;
+        if (r.status === 'sem-resposta') {
+          return { status: 'pendente', venda, mensagem: `${mensagem} ${r.mensagem}` };
+        }
+        return { status: 'recusada', mensagem };
+      }
+      await limparVendaPendente(venda);
+      return { status: 'recusada', mensagem };
     }
   }
 
-  /** Pergunta ao servidor se a venda pendente foi gravada, para descartá-la com segurança. */
+  /** Pede ao servidor o desfecho da chave: bilhete gravado ou descarte definitivo. */
   static async resolverPendente(venda: VendaPendente): Promise<ResultadoPendencia> {
-    let bilhete: BilheteRegistroResponse | null;
+    if (!(await ehDaSessao(venda))) return { status: 'sem-resposta', mensagem: AVISO_OUTRO_VENDEDOR };
+    const motivo = await vinculoMudou(venda);
+    if (motivo) return { status: 'sem-resposta', mensagem: motivo };
+    let r: RespostaPendencia | null;
     try {
-      bilhete = await ApostaService.buscarBilhetePorChave(venda.chave);
+      r = await apiCall<RespostaPendencia | null>({
+        class: 'BilheteRestService',
+        method: 'resolverPendencia',
+        chave_idempotencia: venda.chave,
+      });
     } catch (e) {
-      return {
-        status: 'sem-resposta',
-        mensagem: (e as Error)?.message || 'Não foi possível conectar ao servidor.',
-      };
+      // 404 = backend anterior, sem o método.
+      const mensagem =
+        e instanceof ApiError && e.httpStatus === 404
+          ? AVISO_SERVIDOR_SEM_DESCARTE
+          : (e as Error)?.message || 'Não foi possível conectar ao servidor.';
+      return { status: 'sem-resposta', mensagem };
     }
-    await limparVendaPendente();
-    return bilhete ? { status: 'confirmada', bilhete } : { status: 'nao-registrada', venda };
+    // Operador trocado com a consulta em voo: a resposta pode ter saído com o token de outro.
+    if (!(await ehDaSessao(venda))) return { status: 'sem-resposta', mensagem: AVISO_OUTRO_VENDEDOR };
+    // Só um desfecho reconhecido apaga a pendência.
+    if (r?.estado === 'confirmada' && r.bilhete?.jb_id) {
+      await limparVendaPendente(venda);
+      return { status: 'confirmada', bilhete: r.bilhete };
+    }
+    if (r?.estado === 'descartada') {
+      await limparVendaPendente(venda);
+      return { status: 'nao-registrada', venda };
+    }
+    return { status: 'sem-resposta', mensagem: 'Resposta inesperada do servidor.' };
+  }
+
+  /**
+   * O `porChave` só devolve bilhete do vendedor logado: achar é a prova de que a venda antiga é
+   * dele. Sem resposta do servidor, lança e nada é apagado.
+   */
+  static async conciliarVendaAntiga(): Promise<ResultadoVendaAntiga> {
+    const antiga = await carregarVendaAntiga();
+    if (!antiga) return { status: 'sem-registro' };
+    const bilhete = await ApostaService.buscarBilhetePorChave(antiga.chave);
+    if (!bilhete) return { status: 'nao-consta' };
+    await limparVendaAntiga();
+    return { status: 'confirmada', bilhete, itens: antiga.itens };
   }
 
   /**

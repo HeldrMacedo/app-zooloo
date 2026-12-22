@@ -29,8 +29,9 @@ sido pago pelo cliente e impresso.
 O app **não vende offline**: comprovante só sai com a resposta do servidor. Cada tentativa de
 venda leva uma `chave_idempotencia` gerada no app. Se a resposta se perde, a venda fica
 **pendente**: reenviar usa a mesma chave e o backend devolve o bilhete já gravado em vez de
-criar outro. Para descartar a pendência, o app pergunta ao servidor (`porChave`) se o bilhete
-existe. Se existir, mostra o comprovante.
+criar outro. Para descartar a pendência, o app pede a decisão ao servidor (`resolverPendencia`,
+desde 2026-12-22; antes `porChave`): `confirmada` mostra o comprovante; só `descartada` apaga a
+chave, que o servidor passa a recusar.
 
 ## Consequências
 
@@ -40,7 +41,9 @@ existe. Se existir, mostra o comprovante.
 - A pendência (chave, payload e itens) fica no AsyncStorage e sobrevive a reinício do app. O
   carrinho comum continua só em memória.
 - "Pode ter sido gravado" = sem conexão, tempo esgotado ou erro 5xx (`podeTerSidoGravado`).
-  Erro 4xx é recusa: o servidor desfez tudo, então a pendência é descartada.
+  Erro 4xx no primeiro envio é recusa: o servidor desfez tudo, então a pendência é descartada.
+  No reenvio o 4xx não basta (a primeira requisição ainda pode chegar): vale a decisão de
+  `resolverPendencia`.
 - Verificação: testes de `services/apostaService` (timeout, reenvio, duplicidade, descarte) e
   da tela `preview`; no backend, `tests/integration/bilhete-idempotencia.test.php`.
 

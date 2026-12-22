@@ -246,6 +246,21 @@ describe('PremiosScreen', () => {
     });
   });
 
+  it('sem parâmetro de limite a grade é 1–10, e o 10º é aceito (CR-13)', () => {
+    setParams({ ...baseParams });
+    const { getByTestId, queryByTestId, getByText, getByPlaceholderText } = render(<PremiosScreen />);
+
+    expect(getByTestId('premio-10')).toBeTruthy();
+    expect(queryByTestId('premio-11')).toBeNull();
+    fireEvent.press(getByTestId('premio-10'));
+    fireEvent.changeText(getByPlaceholderText('0,00'), '1');
+    fireEvent.press(getByText('Adicionar ao Carrinho'));
+
+    expect(adicionarItens).toHaveBeenCalledWith([
+      expect.objectContaining({ colocacao_inicial: 1, colocacao_final: 10, total_item: 10 }),
+    ]);
+  });
+
   describe('jogo instantâneo', () => {
     const paramsDezena = {
       modalidadeId: '39',

@@ -20,10 +20,8 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ## Ativos
 
-Review de 15/12 — começar por A1 e pelo contrato de A2 com o backend. A3 e A4 seguem os P1.
+Review de 15/12 — A1, A2 e A3 concluídos; A4 pendente.
 
-- [A1 — P1 • Carrinho e pendências por operador (CR-02, 03)](active/2026-12-15-p1-isolamento-operador.md)
-- [A3 — P2 • Pendência, repetição e validação (CR-07, 08, 09, 10, 13, 15)](active/2026-12-15-p2-recuperacao-repeticao.md)
 - [A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17)](active/2026-12-15-p2-p3-comissao-premios-cobertura.md)
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
@@ -48,6 +46,12 @@ prêmios, bingo, bolão, e-ticket, recarga de celular, venda de PIN, saque, PIX 
 promoções, propaganda e o módulo Mago.
 
 ## Concluídos
+
+- [2026-12-15-p2-recuperacao-repeticao](completed/2026-12-15-p2-recuperacao-repeticao.md) — CR-07/08/09/10/13/15:
+  estimativa da venda pendente, `resolverPendencia`, avisos antes de repetir (testado em parte no
+  aparelho)
+- [2026-12-15-p1-isolamento-operador](completed/2026-12-15-p1-isolamento-operador.md) — CR-02/03:
+  carrinho e venda pendente por operador (ADR-003; não testado em aparelho)
 
 - [2026-12-15-p1-confirmacao-pagamento-app](completed/2026-12-15-p1-confirmacao-pagamento-app.md) — CR-04: o app
   paga só a `versao_pagamento` consultada e reconfirma se o prêmio mudou (testado em aparelho em 2026-12-21)

@@ -10,6 +10,7 @@ const USER_KEY = 'zooloo.auth.user';
 const TERMINAL_KEY = 'zooloo.auth.terminal';
 const COLETOR_KEY = 'zooloo.auth.coletor';
 const PERMISSOES_KEY = 'zooloo.auth.permissoes';
+const VENDEDOR_KEY = 'zooloo.auth.vendedor';
 const DEVICE_SERIAL_KEY = 'zooloo.device.serial';
 const LEGACY_TOKEN_KEY = 'userToken';
 const LEGACY_USER_KEY = 'userData';
@@ -93,6 +94,19 @@ export async function getUser<T>(): Promise<T | null> {
 export async function clearUser(): Promise<void> {
   await AsyncStorage.removeItem(USER_KEY);
   await AsyncStorage.removeItem(LEGACY_USER_KEY);
+}
+
+/** `vendedor_id` do login: dono da venda pendente. Não é segredo. */
+export async function saveVendedorId(vendedorId: number): Promise<void> {
+  await AsyncStorage.setItem(VENDEDOR_KEY, String(vendedorId));
+}
+
+export async function getVendedorId(): Promise<number | null> {
+  return Number(await AsyncStorage.getItem(VENDEDOR_KEY)) || null;
+}
+
+export async function clearVendedorId(): Promise<void> {
+  await AsyncStorage.removeItem(VENDEDOR_KEY);
 }
 
 export interface StoredTerminal {

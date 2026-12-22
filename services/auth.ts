@@ -1,5 +1,12 @@
 import type { ColetorPayload } from '@/types/coleta';
-import { ApiError, apiCall, decodeJwt, isTokenExpiringSoon, setRefreshHandler } from './apiClient';
+import {
+  ApiError,
+  apiCall,
+  decodeJwt,
+  isTokenExpiringSoon,
+  podeTerSidoGravado,
+  setRefreshHandler,
+} from './apiClient';
 import { getDeviceSerial } from './deviceSerial';
 import {
   clearRefreshToken,
@@ -8,6 +15,7 @@ import {
   clearTerminal,
   clearToken,
   clearUser,
+  clearVendedorId,
   getRefreshToken,
   getColetor,
   getPermissoes,
@@ -20,6 +28,7 @@ import {
   saveTerminal,
   saveToken,
   saveUser,
+  saveVendedorId,
   type StoredTerminal,
 } from './secureStorage';
 
@@ -102,6 +111,16 @@ function isJwtExpired(token: string, skewSeconds = 30): boolean {
 }
 
 class AuthService {
+  private ouvintes = new Set<() => void>();
+
+  /** Avisa quando o servidor encerra a sessão (refresh recusado). Devolve como parar de ouvir. */
+  aoEncerrarSessao(ouvinte: () => void): () => void {
+    this.ouvintes.add(ouvinte);
+    return () => {
+      this.ouvintes.delete(ouvinte);
+    };
+  }
+
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
     const serial =
       (credentials.serial && credentials.serial.trim()) || (await getDeviceSerial());
@@ -131,9 +150,17 @@ class AuthService {
       );
     }
 
-    if (payload.token) await saveToken(payload.token);
-    if (payload.refresh_token) await saveRefreshToken(payload.refresh_token);
+    // Apaga a sessão anterior antes de gravar, e o access token vai por último: login interrompido
+    // não autentica nem mistura dois operadores.
+    await clearToken();
+    await clearRefreshToken();
+    await clearUser();
+    await clearVendedorId();
+    await clearTerminal();
+    await clearColetor();
+    await clearPermissoes();
     if (payload.user) await saveUser(payload.user);
+    if (payload.vendedor?.vendedor_id) await saveVendedorId(payload.vendedor.vendedor_id);
     if (payload.terminal?.terminal_id) {
       await saveTerminal({
         terminal_id: payload.terminal.terminal_id,
@@ -141,19 +168,11 @@ class AuthService {
         tipo: payload.terminal.tipo,
         multi_usuario: payload.terminal.multi_usuario,
       });
-    } else {
-      await clearTerminal();
     }
-    if (payload.coletor?.coletor_id) {
-      await saveColetor(payload.coletor);
-    } else {
-      await clearColetor();
-    }
-    if (payload.permissoes) {
-      await savePermissoes(payload.permissoes);
-    } else {
-      await clearPermissoes();
-    }
+    if (payload.coletor?.coletor_id) await saveColetor(payload.coletor);
+    if (payload.permissoes) await savePermissoes(payload.permissoes);
+    if (payload.refresh_token) await saveRefreshToken(payload.refresh_token);
+    if (payload.token) await saveToken(payload.token);
     return payload;
   }
 
@@ -187,17 +206,22 @@ class AuthService {
         },
         { skipAuth: true, skipRetry: true },
       );
+      // Saiu ou entrou outro operador enquanto esperava: a resposta não é mais desta sessão.
+      if ((await getRefreshToken()) !== refresh) return null;
       if (data?.success && data.token) {
         await saveToken(data.token);
         if (data.refresh_token) await saveRefreshToken(data.refresh_token);
         return data.token;
       }
-    } catch {
-      // fallthrough — limpa abaixo
+    } catch (e) {
+      // Sem resposta definitiva (rede, 5xx, excesso de tentativas) o refresh continua valendo.
+      if (podeTerSidoGravado(e) || (e as ApiError).httpStatus === 429) return null;
     }
+    if ((await getRefreshToken()) !== refresh) return null;
     // refresh inválido/revogado: limpa estado local
     await clearToken();
     await clearRefreshToken();
+    this.ouvintes.forEach((ouvinte) => ouvinte());
     return null;
   }
 
@@ -207,6 +231,7 @@ class AuthService {
    * Erro de validação chega com a mensagem do backend (422).
    */
   async trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+    const usuario = (await getUser<User>())?.id;
     let data: LoginResponse;
     try {
       data = await apiCall<LoginResponse>({
@@ -228,6 +253,8 @@ class AuthService {
     if (!data?.success || !data.token || !data.refresh_token) {
       throw new Error(data?.message || 'Não foi possível trocar a senha.');
     }
+    // Saiu, a sessão caiu ou entrou outro operador enquanto esperava: os tokens não são da atual.
+    if (!(await getRefreshToken()) || (await getUser<User>())?.id !== usuario) return;
     await saveToken(data.token);
     await saveRefreshToken(data.refresh_token);
   }
@@ -253,6 +280,7 @@ class AuthService {
     await clearToken();
     await clearRefreshToken();
     await clearUser();
+    await clearVendedorId();
     await clearTerminal();
     await clearColetor();
     await clearPermissoes();

@@ -73,7 +73,7 @@ export class BilheteService {
     });
     const jogos = [...new Set(r.itens.map((i) => i.filtro_banca))];
     const modalidades = (await Promise.all(jogos.map((j) => ApostaService.listarModalidades(j)))).flat();
-    return montarItensRepeticao(r.itens, modalidades, r.ignorados);
+    return montarItensRepeticao(r.itens, modalidades, r.ignorados, r.avisos);
   }
 
   static async cancelar(bilheteId: number, motivo: string): Promise<BilheteCancelamentoResponse> {

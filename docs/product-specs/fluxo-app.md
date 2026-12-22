@@ -229,7 +229,7 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   desabilitada, com "Paga até o Nº prêmio" no lugar da hora limite; a primeira marcada sozinha é a
   primeira compatível. Item que entra depois (ex.: "Repetir") desmarca as extrações incompatíveis
   de todas as datas, com aviso.
-- Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações.
+- Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações. A venda enviada guarda essa estimativa (R$ 10 em três extrações: R$ 30 sem rateio, R$ 10 rateado) para identificar a pendência; ela nunca vai para o comprovante.
 - **Finaliza** (enviando para o backend, que recalcula oficialmente). Antes de gerar a venda, o
   "Confirmar" chama a **pré-validação** (`BilheteRestService::validar`, não grava nada): item com
   erro (limite do palpite, extração encerrada, modalidade inativa...) fica com a borda vermelha e
@@ -246,17 +246,35 @@ Ao finalizar, o app envia o carrinho via `apiCall` (Bearer + refresh + retry já
 pelo `apiClient`). Quando o servidor recusa (4xx), `ApiError` é exibido e o Preview relê datas e
 extrações (o sorteio pode ter passado da hora limite enquanto o vendedor revisava): mantém a data
 escolhida se ainda houver sorteio aberto nela, senão vai para a primeira disponível. Extrações
-marcadas que não estão mais abertas saem da seleção. O vendedor confere e tenta de novo.
+marcadas que não estão mais abertas saem da seleção. O vendedor confere e tenta de novo. A recusa
+mostra a orientação do servidor (inclusive a do item e a da cartela sem faixa possível), mantém o
+carrinho e não emite comprovante. O app não tem limite comercial próprio: a grade de colocações é
+1–10 e os limites são os do servidor.
 
 Sem resposta (sem conexão, tempo esgotado, 5xx), a venda **não** é vendida offline
 ([ADR-001](../design-docs/adr/ADR-001-venda-sem-offline.md)): fica **pendente** e o carrinho é
-mantido. O Preview mostra o cartão "Venda não confirmada" e bloqueia nova venda até resolver.
+mantido. O Preview mostra o cartão "Venda não confirmada", com o "total estimado" do envio quando
+conhecido (pendência gravada por versão anterior fica sem valor), e bloqueia nova venda até resolver.
 **Reenviar** manda a mesma venda com a mesma `chave_idempotencia`; se o servidor já tinha gravado,
-devolve o mesmo bilhete. **Verificar e descartar** pergunta ao servidor (`porChave`): se o bilhete
-existe, mostra o pule; se não existe, descarta a pendência e devolve as apostas ao carrinho (antes
-das que o vendedor já tiver posto; se não couberem, por outro jogo ou pelo limite de 150, avisa
-para refazê-las). A
+devolve o mesmo bilhete. **Verificar e descartar** pede a decisão ao servidor
+(`resolverPendencia`): `confirmada` mostra o pule; `descartada` apaga a pendência (o servidor passa
+a recusar aquela chave) e devolve as apostas ao carrinho (antes das que o vendedor já tiver posto;
+se não couberem, por outro jogo ou pelo limite de 150, avisa para refazê-las). Erro, tempo esgotado,
+servidor sem esse método ou resposta desconhecida mantêm a pendência. Se o **reenvio** for recusado
+(4xx), o app também consulta `resolverPendencia` antes de apagar a chave: a primeira tentativa ainda
+pode chegar ao servidor.
+Resposta de sucesso sem o número do bilhete também mantém a pendência. Confirmada a venda com o
+carrinho já alterado, saem só os itens vendidos. Reenvio e descarte rodam um por vez e releem a
+pendência gravada antes de agir. Se a confirmação chegar com o Preview fechado, um alerta manda
+conferir o comprovante em Bilhetes; "Repetir" abandonado (tela fechada) não mexe no carrinho. A
 pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Preview pelo carrinho.
+
+A pendência é do vendedor que vendeu ([ADR-003](../design-docs/adr/ADR-003-pendencia-por-operador.md)):
+outro operador no mesmo aparelho não a vê. Enquanto o app não consegue lê-la (ou identificar o
+vendedor), não vende: a Home oferece "Tentar novamente" ao abrir um jogo e o Preview mostra o mesmo
+botão. `401` mantém a pendência até o vendedor entrar de novo. O carrinho é zerado ao sair ou
+trocar de operador. Uma venda pendente gravada antes dessa mudança não tem dono: se o servidor a
+reconhece para quem está logado, o Preview mostra o comprovante; senão fica guardada, com um aviso.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 
@@ -273,8 +291,8 @@ repassar como bilhete falso. Se a imagem não puder ser gerada, o app avisa e n�
 A validade do bilhete continua sendo conferida pelo código de autorização no backend.
 
 **Repetir aposta no pule.** O pule logo após a venda tem "Repetir aposta": as apostas do bilhete
-voltam ao carrinho (`BilheteRestService::repetir`) e o Preview continua aberto para escolher data e
-extrações. Regras em § 9 (Pós-venda).
+voltam ao carrinho (`BilheteRestService::repetir`), com a mesma revisão de avisos do detalhe, e o
+Preview continua aberto para escolher data e extrações. Regras em § 9 (Pós-venda).
 
 ### 8. Impressão (Fase 3)
 
@@ -326,9 +344,12 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
 - **Repetir aposta (2026-12-04):** botão no detalhe, também em bilhete cancelado. Busca os itens
   em `BilheteRestService::repetir`, põe no carrinho e abre o Preview para escolher data e
   extrações. Cada item volta com o valor que cobra o mesmo da venda original (sempre "Rateado",
-  porque o backend não guarda a escolha). O mesmo item em várias extrações volta uma vez, com o
-  valor de uma extração. Item de modalidade que não está mais ativa fica de fora, com aviso. Se não
-  couber no carrinho (outro jogo, limite de 150), mostra o erro e nada muda.
+  porque o backend não guarda a escolha; o valor pode ter fração de centavo e o app não arredonda).
+  O mesmo item em várias extrações volta uma vez, com o valor de uma extração; itens repetidos de
+  propósito voltam repetidos. Havendo `avisos` do backend ou item de fora (modalidade que não está
+  mais ativa, número com cotação 0), o app mostra tudo e pergunta antes: **Incluir** põe os itens no
+  carrinho; **Voltar** mantém o carrinho como estava. Vale igual no detalhe e no pule. Se não couber
+  no carrinho (outro jogo, limite de 150), mostra o erro e nada muda: não há inclusão parcial.
 - **Cancelar:** modal com motivo obrigatório (até 200 caracteres, tamanho de
   `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
   aparece no modal e nada muda localmente; sucesso relê o bilhete. Bilhete instantâneo

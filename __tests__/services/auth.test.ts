@@ -1,4 +1,5 @@
 // @ts-nocheck
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import AuthService from '../../services/auth';
 import { getDeviceSerial } from '../../services/deviceSerial';
 import {
@@ -68,6 +69,8 @@ describe('AuthService.login', () => {
     const r = await AuthService.login({ login: 'admin', password: 'pass' });
     expect(r.success).toBe(true);
     expect(r.vendedor?.vendedor_id).toBe(7);
+    // Identifica o dono da venda pendente, inclusive depois de reiniciar o app.
+    expect(await AsyncStorage.getItem('zooloo.auth.vendedor')).toBe('7');
     expect(await getToken()).toBe(accessTok);
     expect(await getRefreshToken()).toBe(refreshTok);
     expect((await getUser())?.login).toBe('admin');
@@ -220,6 +223,12 @@ describe('AuthService.login — coletor', () => {
     expect(await getColetor()).toBeNull();
   });
 
+  it('logout esquece o vendedor gravado', async () => {
+    await AsyncStorage.setItem('zooloo.auth.vendedor', '7');
+    await AuthService.logout();
+    expect(await AsyncStorage.getItem('zooloo.auth.vendedor')).toBeNull();
+  });
+
   it('persiste as permissões do vendedor e as expõe em getStoredPermissoes', async () => {
     const permissoes = { pode_cancelar: 'N', pode_reimprimir: 'S', pode_pagar: 'N' };
     (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ permissoes }));
@@ -347,5 +356,123 @@ describe('AuthService.trocarSenha', () => {
     await saveToken(makeJwt(900));
     (global.fetch as jest.Mock).mockResolvedValueOnce(ok({ success: true, message: 'ok' }));
     await expect(AuthService.trocarSenha('1234', '9876')).rejects.toThrow('ok');
+  });
+});
+
+describe('AuthService.refreshToken — resposta atrasada', () => {
+  const responder = (corpo: unknown) =>
+    (global.fetch = jest.fn(async () => {
+      // Enquanto o refresh de A estava em voo, B entrou.
+      await saveToken('token-b');
+      await saveRefreshToken('refresh-b');
+      return { status: 200, json: async () => corpo };
+    }) as jest.Mock);
+
+  it.each([
+    ['com tokens novos', { status: 'success', data: { success: true, token: 'token-a2', refresh_token: 'refresh-a2' } }],
+    ['com recusa', { status: 'success', data: { success: false } }],
+  ])('%s não grava nem apaga os tokens da sessão nova', async (_nome, corpo) => {
+    await saveRefreshToken('refresh-a');
+    responder(corpo);
+
+    expect(await AuthService.refreshToken()).toBeNull();
+    expect(await getToken()).toBe('token-b');
+    expect(await getRefreshToken()).toBe('refresh-b');
+  });
+});
+
+describe('AuthService — sessão que muda ou cai', () => {
+  const envelope = (status: number, corpo: unknown) =>
+    (global.fetch = jest.fn(async () => ({ status, json: async () => corpo })) as jest.Mock);
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    await saveRefreshToken('refresh-a');
+    await saveToken('token-a');
+  });
+
+  it.each([0, 503, 429])('refresh sem resposta definitiva (HTTP %s) não derruba a sessão', async (status) => {
+    if (status === 0) global.fetch = jest.fn(async () => { throw new Error('sem rede'); }) as jest.Mock;
+    else envelope(status, { status: 'error', data: 'x' });
+    const caiu = jest.fn();
+    const sair = AuthService.aoEncerrarSessao(caiu);
+
+    expect(await AuthService.refreshToken()).toBeNull();
+
+    expect(await getToken()).toBe('token-a');
+    expect(caiu).not.toHaveBeenCalled();
+    sair();
+  });
+
+  it('refresh recusado pelo servidor avisa que a sessão caiu', async () => {
+    envelope(401, { status: 'error', data: 'revogado' });
+    const caiu = jest.fn();
+    const sair = AuthService.aoEncerrarSessao(caiu);
+
+    await AuthService.refreshToken();
+
+    expect(await getToken()).toBeNull();
+    expect(caiu).toHaveBeenCalledTimes(1);
+    sair();
+  });
+
+  it('troca de senha que responde depois do logout não grava os tokens', async () => {
+    await AsyncStorage.setItem('zooloo.auth.user', JSON.stringify({ id: '1' }));
+    global.fetch = jest.fn(async () => {
+      await AsyncStorage.setItem('zooloo.auth.user', JSON.stringify({ id: '2' }));
+      await saveToken('token-b');
+      return {
+        status: 200,
+        json: async () => ({ status: 'success', data: { success: true, token: 'token-a2', refresh_token: 'refresh-a2' } }),
+      };
+    }) as jest.Mock;
+
+    await AuthService.trocarSenha('1234', '9876');
+
+    expect(await getToken()).toBe('token-b');
+  });
+
+  it('troca de senha que responde depois de a sessão cair não a reativa', async () => {
+    await AsyncStorage.setItem('zooloo.auth.user', JSON.stringify({ id: '1' }));
+    global.fetch = jest.fn(async () => {
+      // Refresh recusado numa outra chamada: tokens apagados, usuário ainda salvo.
+      await clearToken();
+      await clearRefreshToken();
+      return {
+        status: 200,
+        json: async () => ({ status: 'success', data: { success: true, token: 'token-a2', refresh_token: 'refresh-a2' } }),
+      };
+    }) as jest.Mock;
+
+    await AuthService.trocarSenha('1234', '9876');
+
+    expect(await getToken()).toBeNull();
+    expect(await getRefreshToken()).toBeNull();
+  });
+
+  it('login interrompido não autentica nem deixa o perfil do operador anterior', async () => {
+    await saveColetor({ coletor_id: 9, nome: 'A', area_id: null, outras_areas: 'N' });
+    await savePermissoes({ pode_pagar: 'S' });
+    envelope(200, { status: 'success', data: { success: true, token: 't', refresh_token: 'r', user: { id: '2' } } });
+    (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error('app fechado'));
+
+    await expect(AuthService.login({ login: 'b', password: 'x' })).rejects.toThrow();
+
+    expect(await getToken()).toBeNull();
+    expect(await getColetor()).toBeNull();
+    expect(await getPermissoes()).toBeNull();
+  });
+
+  it('login interrompido não mistura o operador novo com credenciais do anterior', async () => {
+    await AsyncStorage.setItem('zooloo.auth.vendedor', '99');
+    await AsyncStorage.setItem('zooloo.auth.user', JSON.stringify({ id: '1' }));
+    envelope(200, { status: 'success', data: { success: true, token: 't', user: { id: '2' }, vendedor: { vendedor_id: 5 } } });
+    (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error('app fechado'));
+
+    await expect(AuthService.login({ login: 'b', password: 'x' })).rejects.toThrow();
+
+    expect(await AsyncStorage.getItem('zooloo.auth.vendedor')).toBeNull();
+    expect(await AsyncStorage.getItem('zooloo.auth.user')).toBeNull();
+    expect(await getRefreshToken()).toBeNull();
   });
 });

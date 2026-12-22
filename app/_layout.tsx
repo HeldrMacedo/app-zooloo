@@ -4,7 +4,7 @@ import { CarrinhoProvider } from '@/context/CarrinhoContext';
 import { SYSTEM_BAR_COLOR } from '@/constants/system-bars';
 import { useSystemBars } from '@/hooks/use-system-bars';
 import { SplashScreen, Stack, router, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
@@ -23,13 +23,18 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AppVersaoProvider>
         <AuthProvider>
-          <CarrinhoProvider>
+          <CarrinhoDaSessao>
             <RootLayoutNav />
-          </CarrinhoProvider>
+          </CarrinhoDaSessao>
         </AuthProvider>
       </AppVersaoProvider>
     </SafeAreaProvider>
   );
+}
+
+function CarrinhoDaSessao({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <CarrinhoProvider sessao={user?.id ?? null}>{children}</CarrinhoProvider>;
 }
 
 function RootLayoutNav() {
@@ -73,14 +78,19 @@ function RootLayoutNav() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" />
-      <Stack.Screen name="terminal" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="aposta" />
-      <Stack.Screen name="bilhete" />
-      <Stack.Screen name="coleta" />
-      <Stack.Screen name="relatorios" />
-      <Stack.Screen name="conta" />
+      {/* Sessão encerrada tira estas rotas do histórico: nada do operador anterior volta nelas. */}
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="aposta" />
+        <Stack.Screen name="bilhete" />
+        <Stack.Screen name="coleta" />
+        <Stack.Screen name="relatorios" />
+        <Stack.Screen name="conta" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="terminal" />
+      </Stack.Protected>
       <Stack.Screen name="atualizar" options={{ headerShown: true, title: 'Atualizar app' }} />
     </Stack>
   );

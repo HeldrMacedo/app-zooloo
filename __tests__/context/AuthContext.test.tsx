@@ -15,6 +15,7 @@ jest.mock('../../services/auth', () => ({
     getStoredPermissoes: jest.fn(),
     login: jest.fn(),
     logout: jest.fn(),
+    aoEncerrarSessao: jest.fn(() => () => {}),
   },
 }));
 
@@ -174,5 +175,24 @@ describe('AuthContext', () => {
 
   it('useAuth lança fora do AuthProvider', () => {
     expect(() => renderHook(() => useAuth())).toThrow(/AuthProvider/);
+  });
+});
+
+describe('AuthContext — sessão que caiu', () => {
+  it('refresh recusado desautentica: o carrinho reinicia e o login volta', async () => {
+    let caiu = () => {};
+    (AuthService.aoEncerrarSessao as jest.Mock).mockImplementation((fn) => {
+      caiu = fn;
+      return () => {};
+    });
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(true);
+    (AuthService.getStoredUser as jest.Mock).mockResolvedValue({ id: '1' });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user).toEqual({ id: '1' }));
+
+    act(() => caiu());
+
+    expect(result.current.user).toBeNull();
+    expect(result.current.isAuthenticated).toBe(false);
   });
 });

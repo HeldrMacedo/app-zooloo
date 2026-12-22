@@ -27,6 +27,7 @@ export function podeTerSidoGravado(e: unknown): boolean {
 }
 
 interface JwtPayload {
+  userid?: number | string;
   exp?: number;
   expires?: number;
 }
@@ -146,7 +147,8 @@ export async function apiCall<T>(
   // Retry transparente em 401 (token revogado server-side / clock skew)
   if (res.status === 401 && !opts.skipAuth && !opts.skipRetry) {
     const refreshed = await performRefresh();
-    if (refreshed) {
+    // Trocou o operador com a chamada em voo: repeti-la mandaria os dados de um com o token de outro.
+    if (refreshed && decodeJwt(refreshed)?.userid === (token ? decodeJwt(token)?.userid : undefined)) {
       return apiCall<T>(body, { ...opts, skipRetry: true });
     }
   }

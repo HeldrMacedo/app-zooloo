@@ -383,6 +383,19 @@ describe('PalpitesScreen', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('sem qtd_max_palpites (parâmetro ausente) o app não inventa limite', () => {
+    setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4' });
+    const { getByTestId, getByText, queryByText } = render(<PalpitesScreen />);
+
+    const palpites = Array.from({ length: 30 }, (_, n) => String(1000 + n));
+    palpites.forEach((p) => fireEvent.changeText(getByTestId('palpite-input'), p));
+    expect(queryByText(/aceita no máximo/)).toBeNull();
+    fireEvent.press(getByText('Próximo'));
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ params: expect.objectContaining({ palpites: JSON.stringify(palpites) }) }),
+    );
+  });
+
   describe('jogo instantâneo', () => {
     const paramsMilhar = {
       modalidadeId: '22',

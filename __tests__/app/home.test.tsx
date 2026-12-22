@@ -221,6 +221,29 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
+  it('falha ao ler a pendência não abre o jogo; oferece tentar de novo', async () => {
+    (carregarVendaPendente as jest.Mock).mockRejectedValueOnce(new Error('disco')).mockResolvedValueOnce(null);
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Quininha'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    expect(router.push).not.toHaveBeenCalled();
+
+    tocarNoAlerta('Tentar novamente');
+
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/aposta/dezenas', params: { filtroBanca: '2' } }),
+    );
+  });
+
+  it('pendência de um jogo que sumiu da Home abre o carrinho para resolver', async () => {
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([JOGOS[0]]);
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{ filtro_banca: 2 }] });
+    const { findByText } = render(<HomeScreen />);
+    fireEvent.press(await findByText('Jogo do Bicho'));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/preview'));
+  });
+
   it('venda antiga sem filtro_banca conta como Jogo do Bicho', async () => {
     (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{}] });
     const { findByText } = render(<HomeScreen />);

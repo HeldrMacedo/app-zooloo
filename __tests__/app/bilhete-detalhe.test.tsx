@@ -13,8 +13,9 @@ const mockAuth = { permissoes: null };
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 
 const mockAdicionarItens = jest.fn();
+let mockSessaoAtiva = true;
 jest.mock('@/context/CarrinhoContext', () => ({
-  useCarrinho: () => ({ adicionarItens: mockAdicionarItens }),
+  useCarrinho: () => ({ adicionarItens: mockAdicionarItens, capturarSessao: () => () => mockSessaoAtiva }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -140,11 +141,31 @@ describe('BilheteDetalheScreen', () => {
   });
 
   describe('repetir', () => {
+    it('sessão encerrada durante a busca: não leva o operador seguinte ao carrinho', async () => {
+      const { router } = require('expo-router');
+      router.push.mockClear();
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockImplementationOnce(async () => {
+        mockSessaoAtiva = false;
+        return { itens: [itemCarrinho], ignorados: 0, avisos: [] };
+      });
+      const { findByTestId } = render(<BilheteDetalheScreen />);
+      const botao = await findByTestId('botao-repetir');
+      await act(async () => {
+        fireEvent.press(botao);
+      });
+
+      expect(BilheteService.itensParaRepetir).toHaveBeenCalled();
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      mockSessaoAtiva = true;
+    });
+
     const itemCarrinho = { filtro_banca: 1, modalidade: { id: 2 }, palpites: ['1234'], valor_palpite: 1, total_item: 1 };
 
     it('põe os itens do backend no carrinho e abre o carrinho', async () => {
       BilheteService.detalhe.mockResolvedValueOnce(detalhe());
-      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0 });
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0, avisos: [] });
       const { findByTestId } = render(<BilheteDetalheScreen />);
 
       fireEvent.press(await findByTestId('botao-repetir'));
@@ -155,23 +176,112 @@ describe('BilheteDetalheScreen', () => {
       expect(Alert.alert).not.toHaveBeenCalled();
     });
 
-    it('avisa as apostas que ficaram de fora', async () => {
+    const abrirRevisao = async (resposta = { itens: [itemCarrinho], ignorados: 1, avisos: ['O valor por palpite mudou.'] }) => {
+      const { router } = require('expo-router');
+      router.push.mockClear();
       BilheteService.detalhe.mockResolvedValueOnce(detalhe());
-      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 1 });
-      const { findByTestId } = render(<BilheteDetalheScreen />);
+      BilheteService.itensParaRepetir.mockResolvedValueOnce(resposta);
+      const tela = render(<BilheteDetalheScreen />);
+      const botao = await tela.findByTestId('botao-repetir');
+      await act(async () => {
+        fireEvent.press(botao);
+      });
+      return { ...tela, router };
+    };
 
-      fireEvent.press(await findByTestId('botao-repetir'));
+    it('mostra as perdas antes de incluir; "Incluir" leva ao carrinho', async () => {
+      const { router } = await abrirRevisao();
 
-      await waitFor(() => expect(router.push).toHaveBeenCalled());
       expect(Alert.alert).toHaveBeenCalledWith(
         'Repetir bilhete',
-        '1 aposta não foi repetida: a modalidade ou o número não está mais disponível.',
+        '1 aposta não foi repetida: a modalidade ou o número não está mais disponível.\nO valor por palpite mudou.',
+        expect.any(Array),
+        expect.any(Object),
       );
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+
+      await confirmarAlert('Incluir');
+
+      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho]);
+      expect(router.push).toHaveBeenCalledWith('/aposta/preview');
+    });
+
+    it('"Voltar" na revisão não altera o carrinho', async () => {
+      const { router } = await abrirRevisao();
+
+      await confirmarAlert('Voltar');
+
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('sessão encerrada com a revisão aberta: nada entra no carrinho', async () => {
+      const { router } = await abrirRevisao();
+      mockSessaoAtiva = false;
+
+      await confirmarAlert('Incluir');
+
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      mockSessaoAtiva = true;
+    });
+
+    it('limite de 150: nada entra e o motivo aparece', async () => {
+      mockAdicionarItens.mockImplementationOnce(() => {
+        throw new Error('Cabe só mais 1 aposta no carrinho (limite de 150).');
+      });
+      const tela = await abrirRevisao({ itens: [itemCarrinho, itemCarrinho], ignorados: 0, avisos: [] });
+
+      expect(await tela.findByText('Cabe só mais 1 aposta no carrinho (limite de 150).')).toBeTruthy();
+      expect(tela.router.push).not.toHaveBeenCalled();
+    });
+
+    it('dois toques antes de redesenhar fazem uma só repetição', async () => {
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockResolvedValue({ itens: [itemCarrinho], ignorados: 0, avisos: [] });
+      const { findByTestId } = render(<BilheteDetalheScreen />);
+      const botao = await findByTestId('botao-repetir');
+
+      await act(async () => {
+        fireEvent.press(botao);
+        fireEvent.press(botao);
+      });
+
+      expect(BilheteService.itensParaRepetir).toHaveBeenCalledTimes(1);
+      expect(mockAdicionarItens).toHaveBeenCalledTimes(1);
+    });
+
+    it('saiu da tela com a revisão aberta: nada entra no carrinho', async () => {
+      const { router, unmount } = await abrirRevisao();
+      unmount();
+
+      await confirmarAlert('Incluir');
+
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('saiu da tela antes da resposta: nada entra no carrinho nem abre o Preview', async () => {
+      router.push.mockClear();
+      let concluir;
+      BilheteService.detalhe.mockResolvedValueOnce(detalhe());
+      BilheteService.itensParaRepetir.mockReturnValueOnce(new Promise((ok) => (concluir = ok)));
+      const tela = render(<BilheteDetalheScreen />);
+      const botao = await tela.findByTestId('botao-repetir');
+      await act(async () => {
+        fireEvent.press(botao);
+      });
+      tela.unmount();
+
+      await act(async () => concluir({ itens: [itemCarrinho], ignorados: 0, avisos: [] }));
+
+      expect(mockAdicionarItens).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
     });
 
     it('sem nada para repetir mostra o motivo e não abre o carrinho', async () => {
       BilheteService.detalhe.mockResolvedValueOnce(detalhe());
-      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [], ignorados: 2 });
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [], ignorados: 2, avisos: [] });
       const { findByTestId, findByText } = render(<BilheteDetalheScreen />);
 
       fireEvent.press(await findByTestId('botao-repetir'));
@@ -185,7 +295,7 @@ describe('BilheteDetalheScreen', () => {
 
     it('carrinho com outro jogo mostra o erro do carrinho', async () => {
       BilheteService.detalhe.mockResolvedValueOnce(detalhe());
-      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0 });
+      BilheteService.itensParaRepetir.mockResolvedValueOnce({ itens: [itemCarrinho], ignorados: 0, avisos: [] });
       mockAdicionarItens.mockImplementationOnce(() => {
         throw new Error('O carrinho já tem apostas de outro jogo.');
       });

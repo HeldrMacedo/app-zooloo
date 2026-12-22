@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { ApostaItem } from '@/types/aposta';
 
 export const LIMITE_ITENS_CARRINHO = 150;
@@ -22,19 +22,48 @@ interface CarrinhoContextData {
   restaurarItens: (itens: ApostaItem[]) => boolean;
   getTotalEstimado: () => number;
   itensQuantidade: number;
+  /** Chamar antes de um `await`; a função devolvida diz se a sessão de então ainda é a atual. */
+  capturarSessao: () => () => boolean;
 }
 
 const CarrinhoContext = createContext<CarrinhoContextData | undefined>(undefined);
 
 const novoId = () => Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
 
-export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
-  const [itens, setItens] = useState<ApostaItem[]>([]);
+interface ProviderProps {
+  children: ReactNode;
+  /** Identidade do operador logado. Mudou (inclusive saiu): carrinho novo. */
+  sessao?: string | null;
+}
+
+export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => {
+  const [estado, setEstado] = useState({ sessao, geracao: 0, itens: [] as ApostaItem[] });
+  if (estado.sessao !== sessao) {
+    setEstado({ sessao, geracao: estado.geracao + 1, itens: [] });
+  }
+  const { itens, geracao } = estado;
+
+  const geracaoAtual = useRef(geracao);
+  useEffect(() => {
+    geracaoAtual.current = geracao;
+  }, [geracao]);
+  const capturarSessao = () => () => geracaoAtual.current === geracao;
+
+  // Função capturada antes de um `await` confere o carrinho de agora, não o daquele desenho.
+  const itensAtuais = useRef(itens);
+  useEffect(() => {
+    itensAtuais.current = itens;
+  }, [itens]);
+
+  // Callback criado numa sessão encerrada (resposta atrasada) não altera o carrinho da atual.
+  const setItens = (mudar: (prev: ApostaItem[]) => ApostaItem[]) =>
+    setEstado((e) => (e.geracao === geracao ? { ...e, itens: mudar(e.itens) } : e));
   const jogo = itens.length > 0 ? jogoDoItem(itens[0]) : null;
 
   const adicionarItens = (novos: Omit<ApostaItem, 'id_interno'>[]) => {
     if (novos.length === 0) return;
-    const cabem = LIMITE_ITENS_CARRINHO - itens.length;
+    const atuais = itensAtuais.current;
+    const cabem = LIMITE_ITENS_CARRINHO - atuais.length;
     if (novos.length > cabem) {
       throw new Error(
         cabem <= 0
@@ -43,7 +72,7 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
               `(limite de ${LIMITE_ITENS_CARRINHO}).`,
       );
     }
-    const jogoAtual = jogo ?? jogoDoItem(novos[0]);
+    const jogoAtual = jogoDoItem(atuais[0] ?? novos[0]);
     if (novos.some((n) => jogoDoItem(n) !== jogoAtual)) {
       throw new Error('O carrinho já tem apostas de outro jogo.');
     }
@@ -58,15 +87,17 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const limparCarrinho = () => {
-    setItens([]);
+    setItens(() => []);
   };
 
   const restaurarItens = (restaurados: ApostaItem[]) => {
-    const faltando = restaurados.filter((r) => !itens.some((i) => i.id_interno === r.id_interno));
+    const atuais = itensAtuais.current;
+    const faltando = restaurados.filter((r) => !atuais.some((i) => i.id_interno === r.id_interno));
     if (faltando.length === 0) return true;
     if (
-      itens.length > 0 &&
-      (itens.length + faltando.length > LIMITE_ITENS_CARRINHO || faltando.some((r) => jogoDoItem(r) !== jogo))
+      atuais.length > 0 &&
+      (atuais.length + faltando.length > LIMITE_ITENS_CARRINHO ||
+        faltando.some((r) => jogoDoItem(r) !== jogoDoItem(atuais[0])))
     ) {
       return false;
     }
@@ -90,6 +121,7 @@ export const CarrinhoProvider = ({ children }: { children: ReactNode }) => {
         restaurarItens,
         getTotalEstimado,
         itensQuantidade: itens.length,
+        capturarSessao,
       }}
     >
       {children}

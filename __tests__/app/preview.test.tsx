@@ -39,6 +39,7 @@ jest.mock('@/services/apostaService', () => ({
     iniciarVenda: jest.fn(),
     enviarVenda: jest.fn(),
     resolverPendente: jest.fn(),
+    conciliarVendaAntiga: jest.fn(),
     modoResultadoInstantaneo: jest.fn(() => 'N'),
   },
 }));
@@ -59,6 +60,7 @@ const mockCarrinho = {
   limparCarrinho: jest.fn(),
   restaurarItens: jest.fn(),
   getTotalEstimado: jest.fn(() => 10),
+  capturarSessao: jest.fn(),
 };
 jest.mock('@/context/CarrinhoContext', () => ({
   ...jest.requireActual('@/context/CarrinhoContext'),
@@ -149,7 +151,9 @@ beforeEach(() => {
   mockCarrinho.itens = [ITEM];
   mockCarrinho.getTotalEstimado.mockReturnValue(10);
   mockAuth.terminal = { terminal_id: 7 };
+  mockCarrinho.capturarSessao.mockReturnValue(() => true);
   (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+  svc.conciliarVendaAntiga.mockResolvedValue({ status: 'sem-registro' });
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
   svc.validarBilhete.mockResolvedValue(null);
@@ -461,9 +465,10 @@ describe('PreviewScreen — confirmar', () => {
         },
       },
       [ITEM],
+      10,
     );
     expect(svc.validarBilhete).toHaveBeenCalledWith(svc.iniciarVenda.mock.calls[0][0]);
-    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).toHaveBeenCalled();
     expect(await findByText('PULE 99')).toBeTruthy();
 
     fireEvent.press(getByTestId('pule'));
@@ -519,7 +524,7 @@ describe('PreviewScreen — confirmar', () => {
   it('repetir no comprovante devolve as apostas do bilhete ao carrinho', async () => {
     svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
     const repetidos = [{ ...ITEM, id_interno: undefined }];
-    (BilheteService.itensParaRepetir as jest.Mock).mockResolvedValue({ itens: repetidos, ignorados: 0 });
+    (BilheteService.itensParaRepetir as jest.Mock).mockResolvedValue({ itens: repetidos, ignorados: 0, avisos: [] });
     const { findByText, getByTestId, queryByText } = renderPreview();
     await findByText('Extração PT 10:40');
     await act(async () => {
@@ -696,6 +701,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     payload: { data: { terminal_id: 7, chave_idempotencia: 'v-abc-123456', jogos: [] } },
     itens: [ITEM],
     em: 1,
+    totalEstimado: 10,
   };
 
   async function confirmar(getByTestId: any) {
@@ -712,7 +718,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     await confirmar(getByTestId);
 
     expect(Alert.alert).toHaveBeenCalledWith('Venda não confirmada', 'Sem resposta do servidor.');
-    expect(mockCarrinho.limparCarrinho).not.toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).not.toHaveBeenCalled();
     expect(getByTestId('venda-pendente')).toHaveTextContent(/R\$ 10,00/);
     expect(getByTestId('confirmar-aposta')).toBeDisabled();
   });
@@ -723,6 +729,173 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     await findByText('Extração PT 10:40');
 
     expect(await findByTestId('venda-pendente')).toBeTruthy();
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('falha ao ler a pendência não libera a venda; tentar de novo libera', async () => {
+    (carregarVendaPendente as jest.Mock).mockRejectedValueOnce(new Error('disco'));
+    const { findByTestId, findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    const repetirCarga = await findByTestId('recarregar-pendencia');
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
+
+    await act(async () => {
+      fireEvent.press(repetirCarga);
+    });
+
+    await waitFor(() => expect(getByTestId('confirmar-aposta')).toBeEnabled());
+    expect(queryByTestId('recarregar-pendencia')).toBeNull();
+  });
+
+  it('venda antiga que não consta para o usuário: avisa sem dados da aposta e não bloqueia', async () => {
+    svc.conciliarVendaAntiga.mockResolvedValue({ status: 'nao-consta' });
+    const { findByTestId, findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    const aviso = await findByTestId('venda-antiga');
+    expect(aviso).not.toHaveTextContent(/R\$|1234|MILHAR/);
+    await waitFor(() => expect(getByTestId('confirmar-aposta')).toBeEnabled());
+  });
+
+  it('venda antiga confirmada para o usuário: mostra o comprovante dela e mantém o carrinho', async () => {
+    svc.conciliarVendaAntiga.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 90 }, itens: [] });
+    const { findByText } = renderPreview();
+
+    expect(await findByText('PULE 90')).toBeTruthy();
+    expect(Alert.alert).toHaveBeenCalledWith('Venda anterior confirmada', expect.any(String));
+    expect(mockCarrinho.removerItem).not.toHaveBeenCalled();
+  });
+
+  it('sem conseguir conciliar a venda antiga, não libera a venda', async () => {
+    svc.conciliarVendaAntiga.mockRejectedValueOnce(new Error('sem rede'));
+    const { findByTestId, findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    expect(await findByTestId('recarregar-pendencia')).toBeTruthy();
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('sessão encerrada durante a validação: a venda não é enviada', async () => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    svc.validarBilhete.mockImplementation(async () => {
+      ativa = false;
+      return null;
+    });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await confirmar(getByTestId);
+
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+
+  it('sessão encerrada durante o envio: nem aviso nem comprovante para o operador seguinte', async () => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    svc.iniciarVenda.mockImplementation(async () => {
+      ativa = false;
+      return { status: 'confirmada', bilhete: { jb_id: 55 } };
+    });
+    const { findByText, getByTestId, queryByText } = renderPreview();
+    await findByText('Extração PT 10:40');
+    (Alert.alert as jest.Mock).mockClear();
+
+    await confirmar(getByTestId);
+
+    expect(svc.iniciarVenda).toHaveBeenCalled();
+    expect(queryByText('PULE 55')).toBeNull();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['reenviar', 'reenviar-venda', 'enviarVenda', { status: 'confirmada', bilhete: { jb_id: 56 } }],
+    ['verificar', 'verificar-venda', 'resolverPendente', { status: 'sem-resposta', mensagem: 'x' }],
+  ])('sessão encerrada ao %s: a resposta é ignorada', async (_nome, botao, metodo, resposta) => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    svc[metodo].mockImplementation(async () => {
+      ativa = false;
+      return resposta;
+    });
+    const { findByTestId, queryByText } = renderPreview();
+    const alvo = await findByTestId(botao);
+    await waitFor(() => expect(alvo).toBeEnabled());
+    (Alert.alert as jest.Mock).mockClear();
+
+    await act(async () => {
+      fireEvent.press(alvo);
+    });
+
+    expect(svc[metodo]).toHaveBeenCalled();
+    expect(queryByText('PULE 56')).toBeNull();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('sessão encerrada com o envio falhando: sem aviso para o operador seguinte', async () => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    svc.iniciarVenda.mockImplementation(async () => {
+      ativa = false;
+      throw new Error('disco');
+    });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    (Alert.alert as jest.Mock).mockClear();
+
+    await confirmar(getByTestId);
+
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('voltar e reabrir o carrinho durante a validação não vende duas vezes', async () => {
+    let liberar: (v: null) => void = () => {};
+    svc.validarBilhete.mockImplementationOnce(() => new Promise((ok) => (liberar = ok)));
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 59 } });
+    const primeira = renderPreview();
+    await primeira.findByText('Extração PT 10:40');
+    await confirmar(primeira.getByTestId);
+    primeira.unmount();
+
+    const segunda = renderPreview();
+    await segunda.findByText('Extração PT 10:40');
+    await waitFor(() => expect(segunda.getByTestId('confirmar-aposta')).toBeEnabled());
+    await confirmar(segunda.getByTestId);
+
+    expect(Alert.alert).toHaveBeenCalledWith('Aguarde', expect.any(String));
+    await act(async () => liberar(null));
+    expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+  });
+
+  it('sessão encerrada ao repetir do comprovante: as apostas não voltam ao carrinho', async () => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 57 } });
+    (BilheteService.itensParaRepetir as jest.Mock).mockImplementation(async () => {
+      ativa = false;
+      return { itens: [ITEM], ignorados: 0, avisos: [] };
+    });
+    const { findByText, findByTestId, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    await confirmar(getByTestId);
+    const repetir = await findByTestId('pule-repetir');
+
+    await act(async () => {
+      fireEvent.press(repetir);
+    });
+
+    expect(BilheteService.itensParaRepetir).toHaveBeenCalledWith(57);
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+  });
+
+  it('sessão encerrada durante a carga da pendência: nada é liberado', async () => {
+    mockCarrinho.capturarSessao.mockReturnValue(() => false);
+    svc.conciliarVendaAntiga.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 58 }, itens: [] });
+    const { findByText, queryByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    expect(queryByText('PULE 58')).toBeNull();
     expect(getByTestId('confirmar-aposta')).toBeDisabled();
   });
 
@@ -739,7 +912,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
 
     expect(svc.enviarVenda).toHaveBeenCalledWith(PENDENTE);
     expect(await findByText('PULE 77')).toBeTruthy();
-    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).toHaveBeenCalled();
     expect(queryByTestId('venda-pendente')).toBeNull();
   });
 
@@ -755,7 +928,8 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     });
 
     expect(await findByText('PULE 77')).toBeTruthy();
-    expect(mockCarrinho.limparCarrinho).not.toHaveBeenCalled();
+    // Só o id vendido é pedido; as apostas novas têm outro id e ficam.
+    expect(mockCarrinho.removerItem.mock.calls).toEqual([['antigo']]);
   });
 
   it('reenviar ainda sem rede mantém a pendência', async () => {
@@ -870,7 +1044,7 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     });
 
     expect(Alert.alert).toHaveBeenCalledWith(
-      'Sem conexão',
+      'Não foi possível verificar',
       'Não foi possível conectar ao servidor. A venda continua pendente.',
     );
     expect(getByTestId('venda-pendente')).toBeTruthy();
@@ -972,7 +1146,7 @@ describe('PreviewScreen — jogo instantâneo', () => {
     expect(svc.validarBilhete).toHaveBeenCalledWith(payload);
     expect(svc.iniciarVenda.mock.calls[0][1]).toEqual([MILHAR_INST, DEZENA_INST]);
     expect(await findByText('PULE 77')).toBeTruthy();
-    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).toHaveBeenCalled();
   });
 
   it('durante o envio mostra "Aguarde o sorteio..."', async () => {
@@ -1055,7 +1229,7 @@ describe('PreviewScreen — jogo instantâneo', () => {
     const { findByText, getByTestId, queryByText } = await vender();
     expect(await findByText('REVELACAO A 1')).toBeTruthy();
     expect(queryByText('PULE 80')).toBeNull();
-    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).toHaveBeenCalled();
     fireEvent.press(getByTestId('revelacao'));
     expect(await findByText('PULE 80')).toBeTruthy();
   });
@@ -1124,7 +1298,329 @@ describe('PreviewScreen — jogo instantâneo', () => {
     const { findByText, queryByTestId } = await vender();
     expect(await findByText('PULE 81')).toBeTruthy();
     expect(queryByTestId('revelacao')).toBeNull();
-    expect(mockCarrinho.limparCarrinho).toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).toHaveBeenCalled();
     expect(Alert.alert).not.toHaveBeenCalledWith('Erro ao Registrar', expect.anything());
+  });
+});
+
+describe('PreviewScreen — estimativa da venda pendente (CR-07)', () => {
+  const EXT_C = { sorteio_id: 13, extracao_id: 3, descricao: 'FED', descricao_mobile: 'FED', hora_limite: '18:00:00' };
+  const pendente = (extra = {}) => ({
+    chave: 'v-est-123456',
+    payload: { data: { terminal_id: 7, chave_idempotencia: 'v-est-123456', jogos: [] } },
+    itens: [ITEM],
+    em: 1,
+    ...extra,
+  });
+
+  it.each([
+    ['sem rateio', false, 30],
+    ['com rateio', true, 10],
+  ])('R$ 10 em três extrações %s envia a estimativa de R$ %p', async (_nome, ratear, esperado) => {
+    svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B, EXT_C]);
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 1 } });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('extracao-12'));
+    fireEvent.press(getByTestId('extracao-13'));
+    if (ratear) fireEvent(getByTestId('ratear-switch'), 'valueChange', true);
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda.mock.calls[0][2]).toBe(esperado);
+  });
+
+  it('seleções em datas distintas entram na estimativa', async () => {
+    svc.listarExtracoes.mockImplementation(async (data: string) => (data === HOJE ? [EXT_A] : [EXT_B]));
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 1 } });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    fireEvent.press(getByTestId('botao-data-sorteio'));
+    fireEvent.press(getByTestId('escolher-2026-11-17'));
+    await findByText('Extração CM');
+    fireEvent.press(getByTestId('extracao-12'));
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda.mock.calls[0][2]).toBe(20);
+  });
+
+  it('instantâneo: a estimativa é o subtotal', async () => {
+    mockCarrinho.itens = [{ ...ITEM, filtro_banca: 5 }];
+    mockCarrinho.getTotalEstimado.mockReturnValue(6);
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 1 } });
+    const { findByText, getByTestId } = renderPreview();
+    await findByText(/sorteio é feito na hora/);
+    await waitFor(() => expect(getByTestId('confirmar-aposta')).toBeEnabled());
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(svc.iniciarVenda.mock.calls[0][2]).toBe(6);
+  });
+
+  it('depois de reiniciar mostra a estimativa gravada no envio, rotulada', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(pendente({ totalEstimado: 30 }));
+    const { findByTestId } = renderPreview();
+    expect(await findByTestId('venda-pendente')).toHaveTextContent(/total estimado de R\$ 30,00/);
+  });
+
+  it('tentativa antiga sem total não mostra valor', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(pendente());
+    const { findByTestId } = renderPreview();
+    expect(await findByTestId('venda-pendente')).not.toHaveTextContent(/R\$/);
+  });
+});
+
+describe('PreviewScreen — repetir do comprovante com avisos (CR-09/10)', () => {
+  const repetidos = [{ ...ITEM, id_interno: undefined }];
+  const AVISO = 'O valor por palpite mudou.';
+
+  async function repetirNoPule() {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    (BilheteService.itensParaRepetir as jest.Mock).mockResolvedValue({ itens: repetidos, ignorados: 1, avisos: [AVISO] });
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    await tela.findByText('PULE 99');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('pule-repetir'));
+    });
+    const [, texto, botoes, opcoes] = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === 'Repetir bilhete');
+    return { tela, texto, botoes, opcoes };
+  }
+
+  it('mostra as perdas antes de incluir e só inclui depois de confirmar', async () => {
+    const { tela, texto, botoes } = await repetirNoPule();
+    expect(texto).toContain(AVISO);
+    expect(texto).toContain('1 aposta não foi repetida');
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+
+    await act(async () => botoes.find((b) => b.text === 'Incluir').onPress());
+
+    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos);
+    expect(tela.queryByText('PULE 99')).toBeNull();
+  });
+
+  it.each([
+    ['Voltar', (b: any) => b.botoes.find((x) => x.text === 'Voltar').onPress()],
+    ['fechar o aviso', (b: any) => b.opcoes.onDismiss()],
+  ])('recusar (%s) mantém o carrinho e o comprovante', async (_nome, recusar) => {
+    const aviso = await repetirNoPule();
+
+    await act(async () => recusar(aviso));
+
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+    expect(aviso.tela.getByTestId('pule')).toBeTruthy();
+  });
+});
+
+describe('PreviewScreen — recuperação sem perder nem duplicar apostas', () => {
+  const A2 = { ...ITEM, id_interno: 'a2' };
+  const PENDENTE = {
+    chave: 'v-abc-123456',
+    payload: { data: { terminal_id: 7, chave_idempotencia: 'v-abc-123456', jogos: [] } },
+    itens: [ITEM, A2],
+    em: 1,
+  };
+
+  async function abrirPendente() {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await waitFor(() => expect(tela.getByTestId('reenviar-venda')).toBeEnabled());
+    return tela;
+  }
+
+  it('confirmada depois de mexer no carrinho: sai só o que foi vendido', async () => {
+    mockCarrinho.itens = [ITEM, { ...ITEM, id_interno: 'c3' }];
+    svc.resolverPendente.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77 } });
+    const tela = await abrirPendente();
+
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('verificar-venda'));
+    });
+
+    expect(mockCarrinho.removerItem.mock.calls.map((c) => c[0])).toEqual(['a1', 'a2']);
+    expect(mockCarrinho.limparCarrinho).not.toHaveBeenCalled();
+  });
+
+  it('reenvio recusado com apostas que não cabem mais: avisa para refazer', async () => {
+    svc.enviarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio encerrado.' });
+    mockCarrinho.restaurarItens.mockReturnValueOnce(false);
+    const tela = await abrirPendente();
+
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('reenviar-venda'));
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Erro ao Registrar',
+      expect.stringMatching(/^Sorteio encerrado\. .*Refaça as apostas\.$/),
+    );
+  });
+
+  it.each(['reenviar-venda', 'verificar-venda'])(
+    'tela reaberta com a operação em voo (%s): não dispara outra',
+    async (botao) => {
+      let concluir: (v: any) => void = () => {};
+      const emVoo = () => new Promise<any>((ok) => (concluir = ok));
+      svc.enviarVenda.mockImplementation(emVoo);
+      svc.resolverPendente.mockImplementation(emVoo);
+      const primeira = await abrirPendente();
+      await act(async () => {
+        fireEvent.press(primeira.getByTestId(botao));
+      });
+      primeira.unmount();
+
+      const segunda = await abrirPendente();
+      await act(async () => {
+        fireEvent.press(segunda.getByTestId(botao));
+      });
+
+      expect(svc.enviarVenda.mock.calls.length + svc.resolverPendente.mock.calls.length).toBe(1);
+      expect(Alert.alert).toHaveBeenCalledWith('Aguarde', expect.any(String));
+      await act(async () => concluir({ status: 'sem-resposta', venda: PENDENTE, mensagem: 'x' }));
+    },
+  );
+});
+
+describe('PreviewScreen — resposta depois de sair da tela', () => {
+  it('venda confirmada avisa que o bilhete foi registrado', async () => {
+    let concluir: (v: any) => void = () => {};
+    svc.iniciarVenda.mockReturnValue(new Promise((ok) => (concluir = ok)));
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    tela.unmount();
+
+    await act(async () => concluir({ status: 'confirmada', bilhete: { jb_id: 99 } }));
+
+    expect(Alert.alert).toHaveBeenCalledWith('Venda registrada', expect.stringContaining('Bilhetes'));
+    expect(mockCarrinho.removerItem).toHaveBeenCalledWith('a1');
+  });
+
+  it('saiu com a revisão do "Repetir" aberta: nada entra no carrinho', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    (BilheteService.itensParaRepetir as jest.Mock).mockResolvedValue({ itens: [ITEM], ignorados: 0, avisos: ['Mudou.'] });
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    await act(async () => {
+      fireEvent.press(await tela.findByTestId('pule-repetir'));
+    });
+    const [, , botoes] = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === 'Repetir bilhete');
+    tela.unmount();
+
+    await act(async () => botoes.find((b) => b.text === 'Incluir').onPress());
+
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+  });
+
+  it('repetição abandonada não mexe no carrinho', async () => {
+    let concluir: (v: any) => void = () => {};
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    (BilheteService.itensParaRepetir as jest.Mock).mockReturnValue(new Promise((ok) => (concluir = ok)));
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    await act(async () => {
+      fireEvent.press(await tela.findByTestId('pule-repetir'));
+    });
+    tela.unmount();
+
+    await act(async () => concluir({ itens: [ITEM], ignorados: 0, avisos: [] }));
+
+    expect(mockCarrinho.adicionarItens).not.toHaveBeenCalled();
+  });
+});
+
+describe('PreviewScreen — pendência resolvida por outra instância', () => {
+  const PENDENTE = {
+    chave: 'v-abc-123456',
+    payload: { data: { terminal_id: 7, chave_idempotencia: 'v-abc-123456', jogos: [] } },
+    itens: [ITEM],
+    em: 1,
+  };
+
+  it.each(['reenviar-venda', 'verificar-venda'])(
+    'registro já saiu do aparelho (%s): só atualiza o cartão',
+    async (botao) => {
+      (carregarVendaPendente as jest.Mock).mockResolvedValueOnce(PENDENTE).mockResolvedValue(null);
+      const tela = renderPreview();
+      await tela.findByText('Extração PT 10:40');
+      await waitFor(() => expect(tela.getByTestId(botao)).toBeEnabled());
+
+      await act(async () => {
+        fireEvent.press(tela.getByTestId(botao));
+      });
+
+      expect(svc.enviarVenda).not.toHaveBeenCalled();
+      expect(svc.resolverPendente).not.toHaveBeenCalled();
+      expect(tela.queryByTestId('venda-pendente')).toBeNull();
+      expect(mockCarrinho.restaurarItens).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('PreviewScreen — recusas do servidor (CR-13/15)', () => {
+  it('recusa final depois de pré-validação positiva mostra a orientação e preserva o carrinho', async () => {
+    const mensagem = 'Valor R$ 50,00 excede o limite de R$ 20,00 para esta modalidade';
+    svc.validarBilhete.mockResolvedValue({ valido: true, total_bilhete: 10, erro_geral: null, erros: [] });
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem });
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', mensagem);
+    expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([ITEM]);
+    expect(mockCarrinho.removerItem).not.toHaveBeenCalled();
+    expect(queryByTestId('pule')).toBeNull();
+  });
+
+  it('cartela recusada na pré-validação (B3) marca o item e não emite recibo', async () => {
+    const mensagem = 'Qtd Números (13) sempre ganha nas faixas pagas.';
+    mockCarrinho.itens = [{ ...ITEM, filtro_banca: 2 }];
+    svc.validarBilhete.mockResolvedValue({
+      valido: false,
+      total_bilhete: 0,
+      erro_geral: null,
+      erros: [{ indice: 0, sorteio_id: 11, modalidade_id: 2, mensagem }],
+    });
+    const { findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    await act(async () => {
+      fireEvent.press(getByTestId('confirmar-aposta'));
+    });
+
+    expect(getByTestId('erro-item-a1')).toHaveTextContent(mensagem);
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(queryByTestId('pule')).toBeNull();
+  });
+
+  it('colocação igual à premiacao_maxima é aceita (fronteira)', async () => {
+    mockCarrinho.itens = [{ ...ITEM, colocacao_final: 5 }];
+    svc.listarExtracoes.mockResolvedValue([{ ...EXT_A, premiacao_maxima: 5 }]);
+    const { findByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    expect(getByTestId('extracao-11-check')).toBeTruthy();
+    expect(getByTestId('extracao-11').props.accessibilityState).toMatchObject({ disabled: false });
   });
 });

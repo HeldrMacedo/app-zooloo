@@ -16,9 +16,9 @@ sempre no envelope
 | Classe | Método | Chamado em |
 |---|---|---|
 | `ApplicationAuthenticationRestService` | `login`, `validateToken`, `refreshToken`, `logout`, `trocarSenha` | `services/auth.ts` |
-| `VendedorRestService` | `me` | `services/contaService.ts` |
+| `VendedorRestService` | `me` | `services/contaService.ts`, `services/vendedorAtual.ts` (só `vendedor_id`, em sessão anterior ao login que o grava) |
 | `ModalidadeRestService` | `listar`, `jogos` | `services/apostaService.ts` |
-| `BilheteRestService` | `registrar`, `validar`, `porChave` | `services/apostaService.ts` |
+| `BilheteRestService` | `registrar`, `validar`, `porChave`, `resolverPendencia` | `services/apostaService.ts` |
 | `BilheteRestService` | `lista`, `detalhe`, `porAutorizacao`, `cancelar`, `repetir` | `services/bilheteService.ts` |
 | `SorteioRestService` | `abertos`, `datas` | `services/apostaService.ts` |
 | `ColetaRestService` | `saldos`, `lancamentos`, `lancar`, `excluir` | `services/coletaService.ts` |
@@ -167,7 +167,8 @@ Se o vendedor já tem bilhete com a chave, o backend devolve esse bilhete sem gr
 revalidar hora limite, limites e dia fechado. A resposta traz `reenvio` (`true` = já existia).
 Quem orquestra é `ApostaService.iniciarVenda` / `enviarVenda`. A pendência fica em
 `services/vendaPendente.ts` até haver resposta definitiva. Sem conexão, timeout ou 5xx deixam a
-venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
+venda pendente (`podeTerSidoGravado`). Erro 4xx no primeiro envio descarta a pendência; no
+**reenvio**, o app chama `resolverPendencia` antes de apagar a chave (exceto 401, que a mantém).
 
 ### `AppVersaoRestService::info` e o header `X-App-Version` (atualização do app)
 
@@ -210,10 +211,13 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
 
 - Body `{ bilhete_id }`, bilhete do vendedor (pode estar cancelado). Devolve
   `{ jb_id, itens: [{ modalidade_id, filtro_banca, palpites, colocacao_inicial, colocacao_final,
-  valor_palpite, rateado }], ignorados }`. Os itens não trazem `sorteio_id`: o vendedor escolhe
+  valor_palpite, rateado }], ignorados, avisos }`. Os itens não trazem `sorteio_id`: o vendedor escolhe
   data e extrações de novo no Preview.
 - O backend não guarda se o item era rateado. O item volta `rateado: true` com o valor que cobra
-  o mesmo total da venda original. O mesmo item em várias extrações volta uma vez.
+  o mesmo total da venda original (`valor_palpite` pode ter fração de centavo; não arredondar).
+  A cópia do item em outra extração não multiplica o carrinho; itens legítimos repetidos voltam
+  repetidos. `avisos: string[]` é mostrado antes de incluir no carrinho (`confirmarRepeticao`);
+  backend antigo sem o campo = sem avisos.
 - Item de modalidade inativa fica de fora (`ignorados`). `BilheteService.itensParaRepetir` busca
   as modalidades de cada `filtro_banca` e também descarta o item cuja modalidade não está mais na
   lista ou que tem número com cotação 0. O vendedor vê o aviso de `avisoIgnorados` (`utils/repeticao.ts`).
@@ -223,9 +227,23 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx descarta a pendência.
 ### `BilheteRestService::porChave`
 
 Body `{ chave_idempotencia }`. Devolve o bilhete do vendedor gravado com a chave (formato de
-`detalhe`) ou `null`. Usado por `ApostaService.resolverPendente` antes de descartar uma venda
-pendente: se o bilhete existe, a tela mostra a pule. Se não existe, os itens voltam ao carrinho.
-Erros 422: `chave_idempotencia é obrigatória` e `chave_idempotencia inválida`.
+`detalhe`) ou `null`. Usado só por `ApostaService.conciliarVendaAntiga` (registro sem dono,
+ADR-003). Erros 422: `chave_idempotencia é obrigatória` e `chave_idempotencia inválida`. `null` não
+prova que a venda não será gravada: para descartar uma pendência o app usa `resolverPendencia`.
+
+### `BilheteRestService::resolverPendencia`
+
+Body `{ chave_idempotencia }`. Resposta `{ estado: 'confirmada', bilhete }` ou
+`{ estado: 'descartada' }`. Só `descartada` devolve os itens ao carrinho; depois dela o `registrar`
+com a mesma chave responde 422. Erro, timeout, 404 (backend antigo) ou resposta desconhecida: o app
+mantém a pendência. 422 no **reenvio** também não a remove sozinho: a primeira tentativa ainda pode
+chegar, então `ApostaService.enviarVenda` chama `resolverPendencia`.
+Recusas do `BilheteRestService` agora são 422 com mensagem legível (limite, sorteio encerrado etc.);
+erro técnico continua 500 e mantém a pendência.
+
+Limites (CR-13, decidido em 2026-12-21): valem os do servidor (limite por palpite, limite de venda,
+`qtd_max_palpites`, colocação até `premiacao_maxima`/`qtd_premios`). Não há mínimo/máximo de
+colocações por jogo: o app não cria parâmetro nem limite próprio e mantém a grade 1–10.
 
 ### `ModalidadeRestService::listar`
 

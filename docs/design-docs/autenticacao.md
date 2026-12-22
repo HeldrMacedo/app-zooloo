@@ -19,10 +19,11 @@ proativo no app, suíte de testes).
 │            │                       persiste jti em mob_auth_token
 │            │
 │  Tokens:   │
-│  • access  │ → SecureStore (zooloo.auth.token)        TTL 15 min
+│  • access  │ → SecureStore (zooloo.auth.token)        TTL 24 h
 │  • refresh │ → SecureStore (zooloo.auth.refresh)      TTL 30 dias
 │  • user    │ → AsyncStorage (zooloo.auth.user)
 │  • terminal│ → SecureStore (zooloo.auth.terminal)
+│  • vendedor│ → AsyncStorage (zooloo.auth.vendedor)
 │  • permiss.│ → SecureStore (zooloo.auth.permissoes)
 └────────────┘
 
@@ -43,12 +44,25 @@ Em cada chamada protegida:
 
 | Token   | TTL       | Onde fica no app                 | Onde fica no backend             |
 | ------- | --------- | -------------------------------- | -------------------------------- |
-| access  | 15 min    | SecureStore (Keychain/Keystore)  | JWT stateless + `mob_auth_token` |
+| access  | 24 h      | SecureStore (Keychain/Keystore)  | JWT stateless + `mob_auth_token` |
 | refresh | 30 dias   | SecureStore                      | JWT stateless + `mob_auth_token` |
 
 **Por que dois tokens?** Access curto limita a janela de exposição se for roubado;
 refresh longo permite UX sem reloggar a cada 15 min, e revogação server-side de
 sessões individuais (botão "sair de todos os dispositivos" → `logoutAll`).
+
+### Troca de operador no mesmo aparelho
+
+- Carrinho: só memória, por usuário. Logout, sessão encerrada ou outro usuário zeram; a renovação
+  do token preserva. Resposta que chega depois da troca é ignorada.
+- Venda pendente: fica no aparelho, por banca e vendedor, e sobrevive ao logout. Só o dono a vê,
+  reenvia ou descarta ([ADR-003](adr/ADR-003-pendencia-por-operador.md)).
+- Refresh recusado pelo servidor desautentica o app: as telas do operador saem do histórico de
+  navegação (`Stack.Protected` em `app/_layout.tsx`) e o login volta. Falha de rede, `5xx` ou
+  `429` no refresh não apagam os tokens.
+- O login apaga a sessão anterior antes de gravar a nova e grava o access token por último.
+- Chamada recusada com `401` só é repetida se o token renovado for do mesmo usuário, e um refresh
+  atrasado não grava nem apaga os tokens de uma sessão nova.
 
 ### Por que o app abre offline
 

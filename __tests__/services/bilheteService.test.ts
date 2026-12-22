@@ -19,6 +19,7 @@ describe('BilheteService', () => {
           { modalidade_id: 2, filtro_banca: 1, palpites: ['1234', '5678'], colocacao_inicial: 1, colocacao_final: 5, valor_palpite: 10, rateado: true },
         ],
         ignorados: 1,
+        avisos: ['O valor por palpite mudou.'],
       });
       const milhar = { id: 2, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true };
       const listar = jest.spyOn(ApostaService, 'listarModalidades').mockResolvedValueOnce([milhar]);
@@ -28,11 +29,17 @@ describe('BilheteService', () => {
       expect(apiCall).toHaveBeenCalledWith({ class: 'BilheteRestService', method: 'repetir', bilhete_id: 10 });
       expect(listar).toHaveBeenCalledWith(1);
       expect(r.ignorados).toBe(1);
+      expect(r.avisos).toEqual(['O valor por palpite mudou.']);
       expect(r.itens).toEqual([
         expect.objectContaining({ modalidade: milhar, palpites: ['1234', '5678'], valor_palpite: 10, total_item: 20 }),
       ]);
       listar.mockRestore();
     });
+  });
+
+  it('itensParaRepetir: backend anterior sem avisos devolve lista vazia', async () => {
+    (apiCall as jest.Mock).mockResolvedValueOnce({ jb_id: 10, itens: [], ignorados: 0 });
+    await expect(BilheteService.itensParaRepetir(10)).resolves.toEqual({ itens: [], ignorados: 0, avisos: [] });
   });
 
   describe('porAutorizacao', () => {

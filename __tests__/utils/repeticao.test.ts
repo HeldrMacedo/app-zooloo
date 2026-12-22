@@ -1,5 +1,5 @@
 import type { ItemRepeticao, Modalidade } from '../../types/aposta';
-import { avisoIgnorados, montarItensRepeticao } from '../../utils/repeticao';
+import { avisoIgnorados, avisosDaRepeticao, montarItensRepeticao } from '../../utils/repeticao';
 
 const milhar: Modalidade = { id: 2, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true };
 const quina: Modalidade = { id: 30, nome: 'Quininha 13', sigla: 'Q13', digitos: 2, ativa: true, qtd_dezenas: 13 };
@@ -20,6 +20,7 @@ describe('montarItensRepeticao', () => {
     const r = montarItensRepeticao([item()], [milhar]);
     expect(r).toEqual({
       ignorados: 0,
+      avisos: [],
       itens: [
         {
           filtro_banca: 1,
@@ -55,6 +56,7 @@ describe('montarItensRepeticao — cotação 0', () => {
     expect(montarItensRepeticao([item()], [{ ...milhar, palpites_cotados: cotado(0) }])).toEqual({
       itens: [],
       ignorados: 1,
+      avisos: [],
     });
     expect(montarItensRepeticao([item()], [{ ...milhar, palpites_cotados: cotado(50) }]).itens).toHaveLength(1);
   });
@@ -71,5 +73,28 @@ describe('avisoIgnorados', () => {
     expect(avisoIgnorados(0)).toBeNull();
     expect(avisoIgnorados(1)).toBe('1 aposta não foi repetida: a modalidade ou o número não está mais disponível.');
     expect(avisoIgnorados(2)).toBe('2 apostas não foram repetidas: a modalidade ou o número não está mais disponível.');
+  });
+});
+
+describe('montarItensRepeticao — fidelidade (CR-09/10)', () => {
+  it('ocorrências legítimas iguais voltam repetidas', () => {
+    expect(montarItensRepeticao([item(), item()], [milhar]).itens).toHaveLength(2);
+  });
+
+  it('não arredonda o valor com fração de centavo (R$ 10 em 3 palpites)', () => {
+    const [m] = montarItensRepeticao([item({ palpites: ['1111', '2222', '3333'], valor_palpite: 3.3333333333 })], [milhar]).itens;
+    expect(m.valor_palpite).toBe(3.3333333333);
+    expect(m.total_item.toFixed(2)).toBe('10.00');
+  });
+
+  it('repassa os avisos do backend', () => {
+    expect(montarItensRepeticao([item()], [milhar], 0, ['aviso A']).avisos).toEqual(['aviso A']);
+  });
+});
+
+describe('avisosDaRepeticao', () => {
+  it('junta o que ficou de fora com os avisos de histórico', () => {
+    expect(avisosDaRepeticao({ itens: [], ignorados: 0, avisos: [] })).toEqual([]);
+    expect(avisosDaRepeticao({ itens: [], ignorados: 1, avisos: ['aviso A'] })).toEqual([avisoIgnorados(1), 'aviso A']);
   });
 });

@@ -11,6 +11,8 @@ export interface ItensRepeticao {
   itens: Omit<ApostaItem, 'id_interno'>[];
   /** Itens que não voltam: modalidade inativa ou fora da lista do app, ou número com cotação 0. */
   ignorados: number;
+  /** `avisos` do backend: o que a repetição não reproduz como na venda original. */
+  avisos: string[];
 }
 
 /** Se algum número do item está hoje com cotação 0 (a cartela de dezenas não usa cotação por palpite). */
@@ -22,6 +24,7 @@ export const montarItensRepeticao = (
   itens: ItemRepeticao[],
   modalidades: Modalidade[],
   ignoradosNoBackend = 0,
+  avisos: string[] = [],
 ): ItensRepeticao => {
   const porId = new Map(modalidades.map((m) => [m.id, m]));
   const montados: Omit<ApostaItem, 'id_interno'>[] = [];
@@ -45,7 +48,13 @@ export const montarItensRepeticao = (
       bitT_rateado: item.rateado,
     });
   }
-  return { itens: montados, ignorados };
+  return { itens: montados, ignorados, avisos };
+};
+
+/** Tudo o que o vendedor precisa saber antes de incluir os itens no carrinho. */
+export const avisosDaRepeticao = ({ ignorados, avisos }: ItensRepeticao): string[] => {
+  const fora = avisoIgnorados(ignorados);
+  return fora ? [fora, ...avisos] : avisos;
 };
 
 /** Aviso para o vendedor quando parte do bilhete não voltou ao carrinho. */

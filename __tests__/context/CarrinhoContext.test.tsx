@@ -220,6 +220,38 @@ describe('CarrinhoContext', () => {
       expect(result.current.itens).toHaveLength(149);
     });
 
+    // Resposta atrasada usa a função capturada antes: a checagem tem que valer para o carrinho de agora.
+    it('adicionarItens capturado antes confere o limite do carrinho atual', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens(Array.from({ length: 149 }, () => cartela));
+      });
+      const antigo = result.current.adicionarItens;
+      act(() => {
+        result.current.adicionarItem(cartela);
+      });
+      expect(() => {
+        act(() => antigo([cartela]));
+      }).toThrow('Limite máximo de 150 apostas atingido.');
+      expect(result.current.itens).toHaveLength(150);
+    });
+
+    it('restaurarItens capturado antes devolve o item removido depois', () => {
+      const { result } = renderHook(() => useCarrinho(), { wrapper });
+      act(() => {
+        result.current.adicionarItens([cartela, cartela]);
+      });
+      const daVenda = result.current.itens;
+      const antigo = result.current.restaurarItens;
+      act(() => {
+        result.current.removerItem(daVenda[1].id_interno);
+      });
+      act(() => {
+        antigo(daVenda);
+      });
+      expect(result.current.itens).toHaveLength(2);
+    });
+
     it('adicionarItens recusa lote de outro jogo', () => {
       const { result } = renderHook(() => useCarrinho(), { wrapper });
       act(() => {
@@ -239,5 +271,69 @@ describe('CarrinhoContext', () => {
       });
       expect(result.current.itens).toHaveLength(0);
     });
+  });
+});
+
+describe('CarrinhoContext — ciclo por sessão', () => {
+  const item = {
+    modalidade: { id: 2, nome: 'MILHAR', sigla: 'M', digitos: 4 },
+    palpites: ['1234'],
+    colocacao_inicial: 1,
+    colocacao_final: 1,
+    valor_palpite: 5,
+    total_item: 5,
+    bitT_rateado: false,
+  };
+  let sessao: string | null = 'a';
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <CarrinhoProvider sessao={sessao}>{children}</CarrinhoProvider>
+  );
+  const montar = () => {
+    sessao = 'a';
+    const tela = renderHook(() => useCarrinho(), { wrapper });
+    act(() => tela.result.current.adicionarItem(item));
+    const trocarPara = (nova: string | null) => {
+      sessao = nova;
+      tela.rerender({});
+    };
+    return { ...tela, trocarPara };
+  };
+
+  it('sair ou mudar de identidade zera o carrinho; o operador seguinte começa vazio', () => {
+    const { result, trocarPara } = montar();
+
+    trocarPara(null);
+    expect(result.current.itens).toEqual([]);
+    trocarPara('b');
+    expect(result.current.itens).toEqual([]);
+    trocarPara('a');
+    expect(result.current.itens).toEqual([]);
+  });
+
+  it('renovar a mesma sessão preserva os itens', () => {
+    const { result, trocarPara } = montar();
+
+    trocarPara('a');
+
+    expect(result.current.itens).toHaveLength(1);
+  });
+
+  it('callbacks da sessão encerrada não alteram o carrinho da atual', () => {
+    const { result, trocarPara } = montar();
+    const deA = result.current;
+    const ativa = deA.capturarSessao();
+    expect(ativa()).toBe(true);
+    trocarPara('b');
+    act(() => result.current.adicionarItem({ ...item, palpites: ['9999'] }));
+
+    act(() => {
+      deA.limparCarrinho();
+      deA.removerItem(result.current.itens[0].id_interno);
+      deA.adicionarItens([item]);
+      deA.restaurarItens(deA.itens);
+    });
+
+    expect(result.current.itens.map((i) => i.palpites[0])).toEqual(['9999']);
+    expect(ativa()).toBe(false);
   });
 });

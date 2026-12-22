@@ -237,11 +237,19 @@ export interface ItemRepeticao {
 
 export interface BilheteRepeticaoResponse {
   jb_id: number;
-  /** Itens distintos do bilhete (o mesmo jogo em várias extrações volta uma vez). */
+  /** Ocorrências do bilhete: a cópia em outra extração não conta, itens iguais legítimos sim. */
   itens: ItemRepeticao[];
   /** Itens de modalidade inativa que ficaram de fora. */
   ignorados: number;
+  /** Perdas de fidelidade para mostrar antes de vender de novo. Ausente em backend antigo. */
+  avisos?: string[];
 }
+
+/** Resposta de `BilheteRestService::resolverPendencia`. */
+export type RespostaPendencia =
+  | { estado: 'confirmada'; bilhete: BilheteRegistroResponse }
+  /** Sem bilhete, e a chave não pode mais ser gravada. */
+  | { estado: 'descartada' };
 
 /** Erro de um jogo do payload na pré-validação (`indice` = posição em `data.jogos`). */
 export interface ErroValidacaoJogo {

@@ -30,6 +30,17 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 - [ ] **"Possível retorno" da cartela** calculado no app (`utils/cartelaDezenas.ts:70-71`): pedir
       ao backend se a banca quiser manter o número na tela.
 
+## Sessão e venda pendente
+
+- [ ] O backend não recebe o vendedor esperado no `registrar`: o app confere em `me` antes de
+      reenviar, mas uma troca de vínculo entre as duas chamadas ainda duplicaria. Fechar exige
+      mudança de contrato.
+- [ ] Login, logout, refresh e troca de senha gravam credenciais sem uma trava comum; há
+      conferências pontuais, não serialização.
+- [ ] Registro de venda pendente ilegível é só guardado à parte (`…:ilegivel:<hora>`), sem aviso
+      na tela.
+- [ ] Venda antiga (sem dono) que nenhum vendedor reconhece fica no aparelho com o aviso (ADR-003).
+
 ## Verificação mecânica (transformar regra escrita em checagem)
 
 - [ ] Regra ESLint `no-restricted-syntax` contra literais hex em `app/` e `components/`.
@@ -42,9 +53,8 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Docs e regras com conflito
 
-- [ ] **TTL do access token:** docs dizem 15 min; o backend usa
-      `ACCESS_TTL_SECONDS = 86400` (24 h) em `ApplicationAuthenticationRestService.php`.
-      Decidir o valor certo e alinhar código + `docs/design-docs/autenticacao.md`.
+- [ ] **TTL do access token:** o backend usa `ACCESS_TTL_SECONDS = 86400` (24 h), já refletido em
+      `docs/design-docs/autenticacao.md`; o desenho original falava em 15 min. Decidir o valor.
 - [ ] ADR sobre o limite "total estimado para UX" × "valor oficial" (rascunho em
       `docs/design-docs/golden-principles.md` §1).
 - [ ] A skill `.agents/skills/zooloo_regras_negocio` manda validar valor mín/máx no app;
@@ -89,10 +99,12 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 - [ ] A pendência só aparece no Preview (Fazer aposta → carrinho). Se o vendedor não voltar a
       vender, ela fica sem resolver. Avaliar um aviso na Home.
-- [ ] "Verificar e descartar" confia no `porChave`. Se a requisição original ainda estiver
-      presa no servidor quando o vendedor verifica, o servidor responde `null` e depois grava.
-      Na prática o timeout de 15 s cobre isso; um backend mais rígido poderia "queimar" a chave
-      descartada, como `mov_coleta_chave_excluida` faz na coleta.
+- [ ] No Preview, o mesmo `loading` cobre a venda e a carga de datas/extrações: ao tirar o último
+      item instantâneo o botão mostra "Registrando..." por alguns segundos, sem venda em curso.
+- [ ] Validar em aparelho (A3): diálogo de avisos do "Repetir", estimativa com várias extrações do
+      JB e venda confirmada depois do reenvio (recibo).
+- [ ] `CarrinhoContext` atualiza a referência de conferência num efeito: duas inclusões no mesmo
+      ciclo de desenho passariam juntas do limite de 150 (nenhum fluxo da tela faz isso hoje).
 - [ ] Validar no aparelho (maquineta) com a rede caindo no meio da venda.
 
 ## Impressora interna (CloudPOS)

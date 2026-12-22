@@ -27,6 +27,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [permissoes, setPermissoes] = useState<PermissoesPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  // Refresh recusado: sem isto a tela seguiria "logada", com o carrinho da sessão que caiu.
+  useEffect(
+    () =>
+      AuthService.aoEncerrarSessao(() => {
+        setIsAuthenticated(false);
+        setUser(null);
+        setTerminal(null);
+        setColetor(null);
+        setPermissoes(null);
+      }),
+    [],
+  );
+
   const checkAuthStatus = useCallback(async () => {
     try {
       setIsLoading(true);

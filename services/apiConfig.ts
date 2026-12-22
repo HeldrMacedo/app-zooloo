@@ -19,6 +19,14 @@ function resolveDevHost(): string {
   return Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 }
 
+/**
+ * Banca deste app: host e caminho do `apiBaseUrl` (sem o protocolo, para a ida a HTTPS não a mudar).
+ * Em dev sem ele fica vazio (o IP do Metro muda).
+ */
+export function getBancaId(): string {
+  return (getExtra().apiBaseUrl ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+}
+
 export function getApiBaseUrl(): string {
   const extra = getExtra();
   const explicit = extra.apiBaseUrl?.trim();
