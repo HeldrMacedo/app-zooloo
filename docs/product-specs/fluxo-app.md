@@ -1,6 +1,6 @@
 ---
 created: 2026-05-24
-updated: 2026-05-27
+updated: 2026-12-22
 tags: [fluxo, navegacao, arquitetura]
 status: revisado
 ---
@@ -156,6 +156,11 @@ Regras de validação:
 - ✔️ **Intervalo Contíguo:** A API espera `colocacao_inicial` e `colocacao_final` (intervalo de 1 a 10). Se o vendedor selecionar colocações não contíguas no app, a UI preenche as lacunas automaticamente para garantir a contiguidade no payload final.
 - ✔️ **Valor da Aposta:** Controlado pelo switch `bitT_rateado` ("Por Cada" vs "Rateado"). Se "Por Cada", o total do item é multiplicado pela quantidade de prêmios no intervalo. Se "Rateado", o total do item é exatamente o valor digitado.
 - ✔️ **Múltiplos Intervalos:** Um item no carrinho só suporta um único intervalo (início ao fim), mas o vendedor pode adicionar múltiplas apostas ao carrinho (ex: uma para o 1º prêmio e outra para o 5º prêmio).
+
+**Resetar** (`app/aposta/premios.tsx`): fica ao lado de "Intervalos Adicionados" e só aparece com pelo
+menos um intervalo. Remove todos os intervalos e o valor digitado, volta o modo para "Por Cada" e a
+seleção para o inicial (1º prêmio, ou as colocações fixas da modalidade em duque/terno). Atua só no
+palpite em edição: os palpites e o carrinho não mudam. Decisão de 2026-12-22.
 
 Ao clicar em **OK**, a aposta vai para o **carrinho** e a tela **volta para a tela de
 modalidades**, para o vendedor montar outra aposta do JB se quiser. Se não quiser, ele
@@ -426,7 +431,8 @@ quantidade e sigla, no período escolhido) e **Comissão**. Os três leem `Caixa
 (o mesmo calendário de Bilhetes). Nos três primeiros o período é resolvido pela data do **servidor**
 (o app manda `dias`, não datas do aparelho); na faixa livre o app manda as datas escolhidas. Imprimem na
 térmica (`utils/relatorioHelpers.ts`, mesma largura `COLUNAS_CUPOM` do pule). Nenhum valor é
-calculado no app. Comissão só aparece se o backend devolver `exibe_comissao = 'S'`. Estrutura
+calculado no app. Comissão só aparece (tela e impressão, inclusive a 2ª via do fechamento) se o
+backend devolver `exibe_comissao = 'S'`; zero autorizado aparece e valor nulo com `S` vira "—". Estrutura
 comum em `components/relatorio/RelatorioBase.tsx`.
 **Resultados** (`app/relatorios/resultados.tsx`): um dia por vez, com seletor dos jogos ligados
 (`ModalidadeRestService::jogos`; sem a lista, só o Jogo do Bicho). Os sorteios instantâneos saem junto
@@ -441,4 +447,4 @@ fechado não reabre pelo app; abre sozinho no dia seguinte. "Imprimir comprovant
 (`situacao`), nunca chama `fechar`, e imprime `*** 2ª VIA ***` com a hora da reimpressão; se a tela
 estava aberta desde ontem, avisa que o dia mudou e não imprime.
 
-**Coleta (2026-11-29, só coletor/gerente):** seção "Coleta" do menu, visível quando o login devolve `coletor` (`useAuth().coletor`; `secoesVisiveis` em `constants/menu-itens.ts`). Telas em `app/coleta/` (Stack próprio): **Saldos dos pontos** (`index`: totais e saldo por ponto do backend, filtro Todos/Deve/A receber, puxar para atualizar; tocar num ponto abre o lançamento), **Lançamento** (`lancamento`: Coleta ou Pagamento, valor, observação; se o tipo contraria o `tipo_sugerido` pede confirmação; grava, imprime o recibo e volta), **Lançamento em lote** (`lote`: um valor por ponto, tipo por linha, confirma e imprime um recibo por lançamento) e **Lançamentos do dia** (`lancamentos`: reimprimir e excluir os do próprio coletor feitos hoje; a reimpressão sai como via original se o recibo não saiu no lançamento, senão 2ª via). As rotas `/coleta/*` redirecionam quem não é coletor (`app/coleta/_layout.tsx`). Idempotência: chave por ponto + tipo + valor (`chaveDaTentativa` em `services/coletaChaves.ts`, persistida até a resposta de sucesso); erro de conexão avisa que o lançamento pode ter sido gravado; reenvio reconhecido (`repetido`) avisa que já estava registrado. A tela de saldos mostra "Saldo desde DD/MM/AAAA" quando o backend tem data de início da coleta. Fora de escopo: lançamento por boletim, cancelamento de pule e localização do ponto. Dados em `services/coletaService.ts`; contrato em `docs/references/backend-zooloo.md`.
+**Coleta (2026-11-29, só coletor/gerente):** seção "Coleta" do menu, visível quando o login devolve `coletor` (`useAuth().coletor`; `secoesVisiveis` em `constants/menu-itens.ts`). Telas em `app/coleta/` (Stack próprio): **Saldos dos pontos** (`index`: totais e saldo por ponto do backend, filtro Todos/Deve/A receber, puxar para atualizar; tocar num ponto abre o lançamento), **Lançamento** (`lancamento`: Coleta ou Pagamento, valor, observação; se o tipo contraria o `tipo_sugerido` pede confirmação; grava, imprime o recibo e volta), **Lançamento em lote** (`lote`: um valor por ponto, tipo por linha, confirma e imprime um recibo por lançamento) e **Lançamentos do dia** (`lancamentos`: reimprimir e excluir os do próprio coletor feitos hoje; a reimpressão sai como via original se o recibo não saiu no lançamento, senão 2ª via). As rotas `/coleta/*` redirecionam quem não é coletor (`app/coleta/_layout.tsx`). Idempotência: chave por ponto + tipo + valor (`chaveDaTentativa` em `services/coletaChaves.ts`, persistida até a resposta de sucesso, por no máximo **24 h** no aparelho: dentro do prazo, repetir o mesmo lançamento sem resposta reusa a chave e não duplica; depois dele, gera chave nova e o servidor trata como outro lançamento); erro de conexão avisa que o lançamento pode ter sido gravado; reenvio reconhecido (`repetido`) avisa que já estava registrado. A tela de saldos mostra "Saldo desde DD/MM/AAAA" quando o backend tem data de início da coleta. Fora de escopo: lançamento por boletim, cancelamento de pule e localização do ponto. Dados em `services/coletaService.ts`; contrato em `docs/references/backend-zooloo.md`.

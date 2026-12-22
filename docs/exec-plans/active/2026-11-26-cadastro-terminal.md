@@ -1,51 +1,50 @@
 ---
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-22
 fase: Fase 2
-status: a-fazer
+status: bloqueado
 branch: feat/cadastro-terminal
-tags: [tarefa, status/a-fazer, sistema]
+tags: [tarefa, status/bloqueado, sistema]
 ---
 
-# Cadastro do terminal pelo app
+# Solicitação de cadastro do terminal pelo app
 
-O roadmap tem "Criar a tela de cadastro de terminal" em "A Fazer". Hoje `app/terminal.tsx`
-só mostra e copia o serial do aparelho; o cadastro é feito à mão no admin. O backend já tem
-`TerminalRestService::registrar`. No legado, a configuração do terminal (localidade, serial)
-fica no login (`salvarconfiguracaoterminal/`).
+**Bloqueado por decisão de produto e contrato do backend.** Hoje o vendedor abre a
+engrenagem no login, copia o serial em `app/terminal.tsx` e o administrador cadastra o
+aparelho em Cadastros → Terminal. Esse fluxo continua válido e deve permanecer acessível.
 
-## Escopo
+## Contrato conferido
 
-- Entra: solicitar o cadastro do terminal pelo app enviando serial e dados do aparelho.
-- Entra: mostrar o estado (pendente, ativo, bloqueado) conforme o backend.
-- Fora: aprovar terminal no app — aprovação é do admin.
+- [x] Conferir `../zooloo/rest.php`, `app/service/rest/RestEndpoints.php` e
+  `app/service/rest/TerminalRestService.php` do backend.
+- `TerminalRestService::registrar` exige autenticação e vendedor ativo. Recebe
+  `data.serial` e `data.tipo` (padrão `APP`), valida o vínculo via
+  `TerminalAuthHelper::validateForLogin` e pode atualizar o tipo. Retorna
+  `terminal_id`, `vendedor_id`, `serial` e `tipo`. Não cria pedido nem informa pendência.
+- O [login](../../design-docs/autenticacao.md) já exige terminal autorizado. Chamar
+  esse método na rota pública não resolve o primeiro acesso. Não liberar o método
+  existente para acesso anônimo.
 
-## Dependências
+## Próximos passos e critérios de aceite
 
-- Conferir parâmetros e regras de `TerminalRestService::registrar` (quem pode registrar,
-  se exige login, se cria pendente de aprovação).
-- [[autenticacao]] — como o terminal entra no login.
-
-## Critérios de Aceite
-
-- [ ] Vendedor consegue solicitar cadastro do aparelho sem digitar o serial.
-- [ ] Estado do terminal visível; erro do backend exibido.
-- [ ] [[autenticacao]] e [[backend-zooloo]] atualizados.
-- [ ] `npm run check` verde
-
-## Subtarefas
-
-1. [ ] Conferir contrato de `TerminalRestService::registrar`.
-2. [ ] `services/terminalService.ts` + testes.
-3. [ ] Ação de cadastro em `app/terminal.tsx`.
-4. [ ] Docs.
-
-## Referências
-
-- [[AGENTS]]
-- [[autenticacao]]
+1. [ ] Confirmar se a operação precisa de uma fila de solicitações. Se a cópia do
+   serial bastar, registrar a decisão e arquivar o plano mantendo o fluxo manual.
+2. [ ] Se aprovada, definir primeiro em `../zooloo` como identificar e autorizar o
+   solicitante antes do login, quais dados mínimos enviar, como evitar duplicatas
+   e abuso e como consultar o próprio pedido sem expor cadastros de terceiros.
+   Definir estados, erros, aprovação pelo administrador e testes de contrato.
+3. [ ] Com o contrato disponível, documentá-lo em [backend-zooloo](../../references/backend-zooloo.md)
+   e atualizar a documentação de autenticação. Implementar `services/terminalService.ts`
+   via `apiCall` conforme a autorização definida. Reutilizar `getDeviceSerial()`.
+4. [ ] Em `app/terminal.tsx`, permitir solicitar sem digitar o serial, preservar cópia
+   e retorno ao login e mostrar somente estados confirmados pelo servidor. Um pedido
+   não cria sessão nem autoriza venda. Após aprovação, usar o login normal.
+5. [ ] Testar serviço e tela com falha na leitura do serial, envio repetido, resposta
+   perdida, recusa e aprovação. Verificar que o login continua recusando aparelhos
+   sem autorização e que o terminal da sessão vem do backend. Rodar `npm run check`.
 
 ## Log de progresso
 
-<!-- AAAA-MM-DD: o que foi feito, o que falta, decisões tomadas -->
-- 2026-11-26: plano criado a partir do item do roadmap.
+- 2026-11-26 — Plano aberto a partir do roadmap.
+- 2026-12-22 — Contrato verificado. A solicitação pré-login depende de um fluxo novo
+  no backend. A decisão de substituir ou complementar o processo manual segue aberta.

@@ -20,20 +20,18 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ## Ativos
 
-Review de 15/12 — A1, A2 e A3 concluídos; A4 pendente.
-
-- [A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17)](active/2026-12-15-p2-p3-comissao-premios-cobertura.md)
+Review de 15/12 — A1, A2, A3 e A4 concluídos.
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
-  falta a Task 9 (smoke test no device).
+  falta validar permissões, reconexão, falhas e larguras no Bluetooth (Task 9).
 - [2026-12-08-revelacao-cartas-instantaneo](active/2026-12-08-revelacao-cartas-instantaneo.md) —
   resultado instantâneo em cartas (modos N/C/A da banca); backend primeiro
 
-Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Os restantes estão `a-fazer`,
+Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Planos restantes,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
 - [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
-- [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — cadastro do aparelho via `TerminalRestService`
+- [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — bloqueado até definir solicitação pré-login no backend
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
   - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico, ADR do GPS)
 
@@ -47,6 +45,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-15-p2-p3-comissao-premios-cobertura](completed/2026-12-15-p2-p3-comissao-premios-cobertura.md) — CR-06/16/17:
+  comissão nula, Resetar limpa os intervalos e gate de cobertura de volta (testado em aparelho, sem impressão)
 - [2026-12-15-p2-recuperacao-repeticao](completed/2026-12-15-p2-recuperacao-repeticao.md) — CR-07/08/09/10/13/15:
   estimativa da venda pendente, `resolverPendencia`, avisos antes de repetir (testado em parte no
   aparelho)

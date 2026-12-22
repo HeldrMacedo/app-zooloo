@@ -1,5 +1,10 @@
 # Plano Técnico de Desenvolvimento — App Zooloo
 
+> **Histórico.** Planejamento original, mantido como registro. Fases, telas e nomes de serviço
+> (ex.: `VendaRestService`, `CargaInicialRestService`) não refletem o app atual. Para o estado de hoje:
+> [fluxo do app](../product-specs/fluxo-app.md), [contrato REST](../references/backend-zooloo.md) e
+> [planos](../exec-plans/README.md).
+
 **Aplicativo mobile (Expo / React Native + TypeScript) para registro de apostas dos jogos Bicho, Lotinha, Quininha e Seninha, integrado ao backend PHP/Adianti via REST + JWT.**
 
 > Versão revisada e alinhada ao `banco_migrado.sql` (PostgreSQL). Substitui a versão anterior do `plano.md`, que era um _prompt_ de geração e não um plano executável. Esta versão parte da análise concreta do schema migrado, dos dados legados (`jogo_do_bicho.sql`, `lotinha_quininha_seninha.sql`) e da estrutura de código já existente do app.

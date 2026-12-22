@@ -80,7 +80,7 @@ export default function PerfilScreen() {
             <Linha rotulo="Vendedor" valor={perfil.nome} />
             <Linha rotulo="Área" valor={perfil.area_descricao || '—'} />
             {perfil.exibe_comissao === 'S' ? (
-              <Linha rotulo="Comissão" valor={`${perfil.comissao}%`} />
+              <Linha rotulo="Comissão" valor={perfil.comissao === null ? '—' : `${perfil.comissao}%`} />
             ) : null}
             {perfil.limite_venda > 0 ? (
               <Linha rotulo="Limite de venda" valor={formatarMoeda(perfil.limite_venda)} />

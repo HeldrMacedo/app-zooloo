@@ -6,6 +6,8 @@ kanban-plugin: board
 
 ## 🔴 Bloqueado
 
+- [ ] Solicitação de cadastro pré-login — decisão de produto e contrato do backend [[2026-11-26-cadastro-terminal]] #fase/2
+
 
 
 ## 🟡 A Fazer
@@ -17,19 +19,19 @@ kanban-plugin: board
 - [x] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
 - [x] Coleta: saldo e lançamentos [[2026-11-26-coleta-lancamentos]] #fase/5
-- [ ] Cadastro do terminal pelo app [[2026-11-26-cadastro-terminal]] #fase/2
 - [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares adiadas)
-- [ ] Crash report, conectividade e atualização do app (atualização feita) [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 
 ## 🟢 Em Andamento
 
+- [ ] Conectividade, diagnóstico e ADR de GPS, depois crash report (APK concluído) [[2026-11-26-observabilidade-atualizacao]] #fase/6
+
 - [x] A1 — P1 • Carrinho e pendências por operador (CR-02, 03) [[2026-12-15-p1-isolamento-operador]] #fase/revisao
 - [x] A2 — P1 • Reconfirmação de prêmio alterado (CR-04) [[2026-12-15-p1-confirmacao-pagamento-app]] #fase/revisao
 - [x] A3 — P2 • Pendência, repetição e validação (CR-07, 08, 09, 10, 13, 15) [[2026-12-15-p2-recuperacao-repeticao]] #fase/revisao (aparelho em parte)
-- [ ] A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17) [[2026-12-15-p2-p3-comissao-premios-cobertura]] #fase/revisao
+- [x] A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17) [[2026-12-15-p2-p3-comissao-premios-cobertura]] #fase/revisao
 
-- [ ] Fase 3 — Bluetooth ESC/POS hardening: falta smoke test no device [[2026-08-04-printer-hardening]] #fase/3
+- [ ] Fase 3 — Bluetooth ESC/POS hardening: validar permissões, reconexão, falhas e larguras [[2026-08-04-printer-hardening]] #fase/3
 - [ ] Revelação em cartas do instantâneo [[2026-12-08-revelacao-cartas-instantaneo]] #fase/4
 
 

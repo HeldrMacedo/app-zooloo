@@ -111,11 +111,30 @@ describe('relatórios do vendedor', () => {
     await findByText('R$ 130,00');
   });
 
-  it('comissão escondida quando exibe_comissao = N', async () => {
-    RelatorioService.resumo.mockResolvedValue(resumo({ exibe_comissao: 'N' }));
-    const { findByText, queryByText } = render(<CaixaScreen />);
-    await findByText('R$ 130,00');
-    expect(queryByText('R$ 30,50')).toBeNull();
+  // Payload novo (valor nulo) e antigo (valor junto com N).
+  it.each([null, 30.5])('comissão escondida na tela e na impressão com exibe_comissao = N (total %p)', async (total_comissao) => {
+    RelatorioService.resumo.mockResolvedValue(resumo({ exibe_comissao: 'N', total_comissao }));
+    for (const Tela of [CaixaScreen, ComissaoScreen]) {
+      PrinterService.imprimir.mockClear();
+      const { findByText, queryByText, unmount } = render(<Tela />);
+      fireEvent.press(await findByText('Imprimir'));
+      await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+      expect(queryByText('Comissão')).toBeNull();
+      expect(queryByText('R$ 30,50')).toBeNull();
+      const texto = PrinterService.imprimir.mock.calls[0][0].join('\n');
+      expect(texto).not.toContain('30,50');
+      expect(texto).not.toMatch(/^comissão +(R\$|-)/im);
+      unmount();
+    }
+  });
+
+  it('comissão zero autorizada aparece na tela e na impressão', async () => {
+    RelatorioService.resumo.mockResolvedValue(resumo({ total_comissao: 0 }));
+    const { findByText, getByText } = render(<ComissaoScreen />);
+    expect(await findByText('R$ 0,00')).toBeTruthy();
+    fireEvent.press(getByText('Imprimir'));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    expect(PrinterService.imprimir.mock.calls[0][0].some((l) => /^COMISSÃO +R\$ 0,00$/.test(l))).toBe(true);
   });
 
   it('imprime as linhas do relatório na térmica', async () => {

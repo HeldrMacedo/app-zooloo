@@ -165,11 +165,11 @@ Supervisor entre área e vendedor. Pode ter acesso web.
 | Coluna | Tipo | Descrição |
 |--------|------|-----------|
 | `coletor_id` | integer PK | |
-| `area_id` | integer FK→cad_area | |
+| `area_id` | integer FK→cad_area | Área principal (a menor), mantida por compatibilidade; as áreas do gerente vêm de `cfg_coletor_area` |
 | `nome` | varchar(100) | |
 | `usuario_id` | bigint FK→system_users | Login no sistema |
 | `acesso_web` | char(1) | Permissão painel web |
-| `outras_areas` | char(1) | Pode ver outras áreas |
+| `outras_areas` | char(1) | Sem efeito desde 2026-12-05 (ainda vai no login) |
 | `ativo` | char(1) | default 'S' |
 
 ### `cad_vendedor` — Vendedores (Ponto de Venda)
@@ -435,7 +435,11 @@ Overrides individuais para vendedores com comissão diferenciada.
 | `modalidade_id` FK→cad_modalidade | | |
 | `comissao` | numeric(5,2) | |
 
-### `cfg_coletor_area` — Áreas que um Coletor pode acessar
+### `cfg_coletor_area` — Áreas de cada Coletor/Gerente
+
+Fonte do escopo do gerente no painel e da carteira da coleta no app: valem só os vínculos com
+`ativo = true`. Um gerente pode ter várias áreas; cada área tem no máximo um gerente ativo (índice
+único parcial `uq_coletor_area_area_ativa`). Desativar o gerente desativa os vínculos dele.
 
 | Coluna | Tipo | Descrição |
 |--------|------|-----------|

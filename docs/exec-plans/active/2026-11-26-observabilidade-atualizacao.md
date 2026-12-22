@@ -1,6 +1,6 @@
 ---
 created: 2026-11-26
-updated: 2026-12-03
+updated: 2026-12-22
 fase: Fase 6
 status: em-andamento
 branch: feat/observabilidade
@@ -9,43 +9,60 @@ tags: [tarefa, status/em-andamento, sistema]
 
 # Observabilidade, conectividade e atualização do app
 
-O legado tem crash report (Sentry), tela de log de erros (`LogErroActivity`), teste de ping
-periódico (`TestePing/`), atualização do APK pelo próprio app (`AppDownloadActivity`) e envio
-de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem nada disso.
+## A — Atualização por APK concluída
 
-## Escopo
+- [x] [Atualização por APK](../completed/2026-12-02-atualizacao-app.md) validada em
+  aparelho em 03/12. Abaixo da mínima, o backend bloqueia venda nova. Consulta e caixa
+  continuam disponíveis. O [ADR-002](../../design-docs/adr/ADR-002-atualizacao-por-apk.md)
+  registra a escolha do APK e o descarte de OTA por `expo-updates`.
+- [x] [Contrato de versão](../../references/backend-zooloo.md) documentado.
+  `AppVersaoProvider` consulta `AppVersaoRestService::info` ao abrir e voltar ao primeiro
+  plano, com intervalo de 30 minutos após sucesso e opção de forçar nova consulta.
+  Em falha mantém o último resultado. Esse valor pode estar desatualizado.
 
-- Entra: crash report e erros de API em produção (Sentry ou equivalente), sem dados do apostador
-  nem tokens no payload.
-- Entra: indicador de conectividade com o backend (ping leve) na home.
-- Entra: atualização do app — verificar versão mínima no backend e orientar/baixar o APK
-  (maquinetas POS não têm Play Store). Avaliar `expo-updates` para JS.
-- Entra: tela de diagnóstico (versão, serial, último erro, impressora) para o suporte.
-- Decisão separada: **GPS do vendedor**. Tem custo de privacidade e bateria; só implementar
-  com requisito de negócio explícito e ADR.
+## C + D — Conectividade e diagnóstico (próxima entrega)
 
-## Dependências
+- [ ] Definir a origem do sinal. Aproveitar respostas reais de `apiCall` e avaliar
+  `AppVersaoRestService::info` como verificação pública sob demanda. Se for necessário
+  um endpoint mais leve, defini-lo no backend antes de integrar. Preservar o intervalo
+  de atualização e evitar consultas duplicadas entre home e diagnóstico.
+- [ ] Proposta inicial para medir tráfego em POS: consultar apenas com a home visível
+  e app ativo, após 60 s sem resposta recente, com timeout de 5 s e uma chamada por
+  vez. Suspender em segundo plano. Exibir horário da última resposta e estado inicial
+  desconhecido. Diferenciar falha de transporte (`ApiError.httpStatus === 0`),
+  indisponibilidade do serviço (5xx) e recusa de sessão ou negócio (4xx).
+- [ ] Manter o indicador informativo. Preservar o [ADR-001](../../design-docs/adr/ADR-001-venda-sem-offline.md),
+  a recuperação de vendas pendentes e o fluxo de sessão. O teste de conexão nunca
+  envia ou repete uma operação de venda, pagamento ou coleta.
+- [ ] Em `app/(tabs)/configuracoes.tsx`, abrir diagnóstico com versão instalada,
+  serial local, última verificação, último erro sanitizado e impressora selecionada.
+  Reutilizar `useAppVersao`, `useAuth` e `PrinterService`. Distinguir preferência de
+  conexão ativa, sem conectar ou imprimir ao abrir. Limpar erros na troca de operador.
+- [ ] Testar com relógio simulado, retorno ao primeiro plano, falta de rede e recuperação,
+  401, 5xx e troca de operador. Verificar que não há chamadas sobrepostas nem timers
+  após sair da tela. Medir chamadas em aparelho e registrar o intervalo adotado.
 
-- Backend: endpoint de versão mínima/URL do APK e, se aprovado, de localização.
-- Conta/DSN do serviço de crash report.
+## GPS — decisão junto com C + D
 
-## Critérios de Aceite
+- [ ] Registrar em ADR a necessidade de localização do vendedor, finalidade, acesso,
+  retenção, privacidade e impacto na bateria. Sem requisito explícito, manter GPS
+  desativado, sem solicitar permissão ou enviar coordenadas.
 
-- [ ] Erro não tratado em produção chega ao crash report com versão e serial do terminal.
-- [x] Versão abaixo da mínima bloqueia a venda e mostra como atualizar.
-- [ ] Indicador de conectividade não gera tráfego excessivo (intervalo definido).
-- [ ] Decisão sobre GPS registrada em ADR.
-- [ ] `npm run check` verde
+## B — Relatórios de falha (após C + D)
 
-## Subtarefas
+- [ ] Escolher provedor, obter conta/DSN e configurar o build de produção. Definir
+  como correlacionar o terminal com o suporte. Preferir identificador pseudônimo
+  e decidir explicitamente antes de transmitir o serial bruto.
+- [ ] Em build de teste com a configuração de produção, provocar uma exceção e uma
+  falha de API. Conferir versão e identificação acordada no destino. Inspecionar
+  também logs e eventos automáticos. Excluir tokens, cabeçalhos, corpos de requisição
+  e resposta, dados de apostadores, palpites, QR e chaves de idempotência.
+- [ ] Testar a sanitização e confirmar que falha no envio não afeta a operação.
 
-1. [ ] Escolher e configurar crash report (Expo config plugin), com scrub de dados sensíveis.
-2. [x] Endpoint de versão mínima + checagem no início do app.
-3. [x] Fluxo de download/instalação do APK em POS (permissão `REQUEST_INSTALL_PACKAGES`).
-4. [ ] Indicador de conectividade.
-5. [ ] Tela de diagnóstico em Ajustes.
-6. [ ] ADR sobre GPS.
-7. [ ] Docs (ARCHITECTURE, [[backend-zooloo]]).
+## Encerramento
+
+- [ ] Atualizar [arquitetura](../../../ARCHITECTURE.md) e documentar eventuais novos
+  contratos em [backend-zooloo](../../references/backend-zooloo.md). Rodar `npm run check`.
 
 ## Referências
 
@@ -68,3 +85,4 @@ de localização GPS (`LocationService`, `EnviarLocalizacao/`). O app não tem n
   app), falta só a Tarefa 11 (smoke no aparelho do usuário). ADR-002 registra a decisão.
 - 2026-12-03: sub-projeto A concluído — smoke no aparelho feito pelo usuário, tudo ok
   (`[[2026-12-02-atualizacao-app]]` em `completed/`). Subtarefas 2 e 3 fechadas. Próximo: C+D.
+- 2026-12-22 — Revisão do código e dos ADRs. A permanece concluído. C + D, decisão de GPS e B seguem pendentes.

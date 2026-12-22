@@ -60,8 +60,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 - [ ] A skill `.agents/skills/zooloo_regras_negocio` manda validar valor mín/máx no app;
       `docs/design-docs/plano.md` §7 diz que o servidor valida. Definir: app valida só para
       UX, servidor é autoritativo — e registrar no ADR acima.
-- [ ] `docs/design-docs/plano.md` §7 cita `VendaRestService` e `CargaInicialRestService`;
-      o backend usa `BilheteRestService` e não tem carga inicial. Atualizar ou marcar como histórico.
 - [ ] `README.md` antigo citava um ADR `001-por-que-expo-router` que estava vazio — escrever
       o ADR de verdade se a decisão ainda importa.
 
@@ -71,8 +69,6 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
       "Não foi desta vez!". O app-base mostrava "Falha ao receber jogo.".
 - [ ] Carrinho vazio aberto pelo fluxo instantâneo mostra a seção de data/extração do JB (o
       jogo do Preview sai dos itens do carrinho).
-- [ ] `npm run test:coverage` falha com "Coverage data for ./app/aposta/dezenas.tsx was not
-      found" (também `utils/cartelaDezenas.ts`), de antes desta branch.
 - **Arte da revelação em cartas** (2026-12-08): sons já entraram (cortes do Pixabay, ver
   `assets/revelacao/LICENCAS.md`); vagalumes, raios e moedas são desenhados em código. Ainda
   faltam as 25 cabeças dos bichos (hoje emoji do sistema, `EMOJI_BICHO`), moldura, verso e fundo
@@ -90,10 +86,10 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 ## Cobertura e verificação de app rodando
 
 - [ ] Gate de cobertura ainda não inclui `app/aposta/modalidades.tsx`, `utils/apostaHelpers.ts`,
-      `components/PuleTermica.tsx` e `components/ui/`. Preview, palpites, prêmios, seletor de
-      data, `utils/comprovante.ts` e `utils/palpiteRegras.ts` já estão com 90% por arquivo.
+      `components/PuleTermica.tsx` e `components/ui/`. Preview, palpites, prêmios,
+      cartela de dezenas, seletor de data, `utils/comprovante.ts` e `utils/palpiteRegras.ts` já
+      estão com 90% por arquivo.
 - [ ] Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
-- [ ] Task 9 do printer-hardening (smoke no device) sem checklist reproduzível.
 
 ## Venda (pendência sem resposta, ADR-001)
 
@@ -119,7 +115,7 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
 
 ## Impressora Bluetooth
 
-- [ ] Validar em aparelho: pule, recibo, prêmio, resultados e relatórios em 32 (58 mm), 48 (80 mm) e
+- [ ] Validar pela [matriz da Task 9](active/2026-08-04-printer-hardening.md) pule, recibo, prêmio, resultados e relatórios em 32 (58 mm), 48 (80 mm) e
       numa largura ajustada com − / +.
 
 ## Pós-venda (bilhetes)
@@ -130,6 +126,11 @@ já está nos planos `2026-12-07-*` (aqui e no `../zooloo`).
       rateado com o valor que cobra o mesmo total. O rateio entre extrações da venda original
       também se perde (o item volta com o valor de uma extração). Resolver exige gravar
       `rateado`/`valor_digitado` no `registrar` (migration no backend).
+
+## Relatórios
+
+- [ ] Comissão na impressão (caixa, comissão e 2ª via do fechamento, com e sem permissão) só foi
+      conferida em teste automatizado: o aparelho de 2026-12-22 não tinha impressora.
 
 ## Resultados
 

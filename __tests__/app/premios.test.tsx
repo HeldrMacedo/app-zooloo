@@ -154,9 +154,9 @@ describe('PremiosScreen', () => {
       palpites: JSON.stringify(['1234']),
     };
 
-    it('seleção de prêmios fica contígua e o reset volta ao 1º', () => {
+    it('seleção de prêmios fica contígua e nunca fica vazia', () => {
       setParams(milhar);
-      const { getByText, getByLabelText } = render(<PremiosScreen />);
+      const { getByText } = render(<PremiosScreen />);
 
       fireEvent.press(getByText('4'));
       expect(getByText('Do 1º ao 4º prêmio.')).toBeTruthy();
@@ -165,11 +165,92 @@ describe('PremiosScreen', () => {
       fireEvent.press(getByText('1'));
       expect(getByText('Do 2º ao 4º prêmio.')).toBeTruthy();
 
-      fireEvent.press(getByLabelText('Resetar prêmios selecionados'));
+      fireEvent.press(getByText('4'));
+      fireEvent.press(getByText('3'));
+      fireEvent.press(getByText('2'));
       expect(getByText('Do 1º ao 1º prêmio.')).toBeTruthy();
+    });
 
-      fireEvent.press(getByText('1'));
+    const RESETAR = 'Resetar intervalos e valores';
+
+    it('Resetar só aparece com intervalo adicionado e some ao remover o último', () => {
+      setParams(milhar);
+      const { getByText, getByPlaceholderText, getByTestId, queryByLabelText } = render(<PremiosScreen />);
+      expect(queryByLabelText(/resetar/i)).toBeNull();
+
+      // Seleção e valor digitado, sem intervalo adicionado, ainda não mostram a ação.
+      fireEvent.press(getByText('3'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '1');
+      expect(queryByLabelText(/resetar/i)).toBeNull();
+
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      expect(queryByLabelText(RESETAR)).toBeTruthy();
+
+      fireEvent.press(getByTestId('icon-trash-outline'));
+      expect(queryByLabelText(/resetar/i)).toBeNull();
+    });
+
+    it('Resetar limpa os dois intervalos, o valor, o modo e a seleção, sem tocar no carrinho', () => {
+      setParams(milhar);
+      const { getByText, getByPlaceholderText, getByLabelText, getAllByTestId, queryByText, queryByTestId, UNSAFE_getByType } =
+        render(<PremiosScreen />);
+      const { Switch } = require('react-native');
+
+      fireEvent.press(getByText('3'));
+      fireEvent.changeText(getByPlaceholderText('0,00'), '1,50');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      fireEvent(UNSAFE_getByType(Switch), 'valueChange', true);
+      fireEvent.changeText(getByPlaceholderText('0,00'), '2');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      expect(getAllByTestId('icon-trash-outline')).toHaveLength(2);
+      expect(getByText('R$ 6,50')).toBeTruthy();
+      // Terceiro valor digitado e ainda não adicionado.
+      fireEvent.changeText(getByPlaceholderText('0,00'), '9');
+
+      fireEvent.press(getByLabelText(RESETAR));
+
+      expect(queryByText('Intervalos Adicionados:')).toBeNull();
+      expect(queryByTestId('icon-trash-outline')).toBeNull();
+      expect(getByPlaceholderText('0,00').props.value).toBe('');
+      expect(UNSAFE_getByType(Switch).props.value).toBe(false);
       expect(getByText('Do 1º ao 1º prêmio.')).toBeTruthy();
+      expect(getByText('R$ 0,00')).toBeTruthy();
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+      expect(adicionarItens).not.toHaveBeenCalled();
+      expect(router.dismissAll).not.toHaveBeenCalled();
+
+      // Recomeçar envia só o que veio depois do Resetar.
+      fireEvent.changeText(getByPlaceholderText('0,00'), '4');
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+      expect(adicionarItens).toHaveBeenCalledTimes(1);
+      expect(adicionarItens.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 4, bitT_rateado: false }),
+      ]);
+    });
+
+    it('Resetar na janela fixa limpa os intervalos e mantém as colocações da modalidade', () => {
+      setParams({
+        modalidadeId: '8',
+        modalidadeNome: 'Duque de Grupo',
+        modalidadeSigla: 'DG1/5',
+        digitos: '5',
+        qtdColocacao: '2',
+        palpites: JSON.stringify(['05x12']),
+      });
+      const { getByText, getByPlaceholderText, getByLabelText, queryByLabelText, queryByText } = render(<PremiosScreen />);
+      expect(queryByLabelText(/resetar/i)).toBeNull();
+
+      fireEvent.changeText(getByPlaceholderText('0,00'), '2');
+      fireEvent.press(getByText('Adicionar Intervalo'));
+      fireEvent.press(getByLabelText(RESETAR));
+      expect(queryByText('Intervalos Adicionados:')).toBeNull();
+      expect(getByText('R$ 0,00')).toBeTruthy();
+
+      fireEvent.changeText(getByPlaceholderText('0,00'), '3');
+      fireEvent.press(getByText('Adicionar ao Carrinho'));
+      expect(adicionarItens.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ colocacao_inicial: 1, colocacao_final: 5, valor_palpite: 3, total_item: 3 }),
+      ]);
     });
 
     it('Por Cada multiplica pelas colocações e Rateado não', () => {

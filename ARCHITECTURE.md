@@ -172,12 +172,17 @@ nova abaixo da versão mínima; quem bloqueia é sempre o backend
 Jest (`jest-expo`) + React Native Testing Library, tudo mockado (sem backend real).
 O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camadas:
 
-- global (80% linhas/funções/statements, 70% branches) sobre `services/`, `context/`,
+- global (80% linhas/funções/statements, 70% branches; o Jest tira dessa conta os arquivos com
+  meta própria) sobre `services/`, `context/`,
   `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `app/aposta/palpites.tsx`,
-  `app/aposta/premios.tsx`, `components/aposta/`, `components/revelacao/`, `utils/datasSorteio.ts`,
+  `app/aposta/premios.tsx`, `app/aposta/dezenas.tsx`, `utils/cartelaDezenas.ts`,
+  `components/aposta/`, `components/revelacao/`, `utils/datasSorteio.ts`,
   `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
-  `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`, `components/aposta/SeletorDataSorteio.tsx`,
+  `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`, `app/aposta/dezenas.tsx`,
+  `utils/cartelaDezenas.ts`, `components/aposta/SeletorDataSorteio.tsx`,
+  `components/aposta/GradeDezenas.tsx`, `components/aposta/LoteDezenasModal.tsx`,
+  `components/aposta/SeletorModalidadeDezenas.tsx`,
   `utils/datasSorteio.ts`, `utils/comprovante.ts`, `utils/palpiteRegras.ts`,
   `utils/revelacaoInstantanea.ts`, `services/apostaService.ts` e `services/vendaPendente.ts`.
   Arquivo novo de regra de venda entra nessa lista.

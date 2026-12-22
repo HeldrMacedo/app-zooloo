@@ -59,11 +59,9 @@ export default function PremiosScreen() {
   }).janela;
 
   const [listaIntervalos, setListaIntervalos] = useState<IntervaloAdicionado[]>([]);
-  const [premiosSelecionados, setPremiosSelecionados] = useState<number[]>(() =>
-    janela
-      ? NUMEROS_PREMIO.filter((n) => n >= janela.inicial && n <= janela.final)
-      : [1],
-  );
+  const selecaoInicial = () =>
+    janela ? NUMEROS_PREMIO.filter((n) => n >= janela.inicial && n <= janela.final) : [1];
+  const [premiosSelecionados, setPremiosSelecionados] = useState<number[]>(selecaoInicial);
   const [rateado, setRateado] = useState(false);
   const [valorStr, setValorStr] = useState('');
 
@@ -128,6 +126,14 @@ export default function PremiosScreen() {
 
   const removerIntervalo = (id: string) => {
     setListaIntervalos(listaIntervalos.filter((i) => i.id !== id));
+  };
+
+  // Recomeça o palpite em edição; o carrinho não muda.
+  const resetar = () => {
+    setListaIntervalos([]);
+    setPremiosSelecionados(selecaoInicial());
+    setRateado(false);
+    setValorStr('');
   };
 
   const handleAdicionar = () => {
@@ -253,19 +259,6 @@ export default function PremiosScreen() {
                   })}
                 </View>
 
-                {/* Fora do grid: como 11o item flex ele quebrava o space-between
-                    da ultima linha de premios. */}
-                <View style={styles.resetRow}>
-                  <Text style={styles.resetLabel}>Resetar: </Text>
-                  <Pressable
-                    onPress={() => setPremiosSelecionados([1])}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel="Resetar prêmios selecionados"
-                  >
-                    <Ionicons name="sync" size={24} color={colors.black} />
-                  </Pressable>
-                </View>
                 <Text style={styles.rangeHint}>
                   Do {minPremio}º ao {maxPremio}º prêmio.
                 </Text>
@@ -319,7 +312,19 @@ export default function PremiosScreen() {
 
           {listaIntervalos.length > 0 && (
             <View style={styles.listaBlock}>
-              <Text style={styles.sectionTitle}>Intervalos Adicionados:</Text>
+              <View style={styles.listaHeader}>
+                <Text style={styles.sectionTitleNoMargin}>Intervalos Adicionados:</Text>
+                <Pressable
+                  onPress={resetar}
+                  style={styles.resetButton}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Resetar intervalos e valores"
+                >
+                  <Text style={styles.resetLabel}>Resetar</Text>
+                  <Ionicons name="sync" size={24} color={colors.black} />
+                </Pressable>
+              </View>
               {listaIntervalos.map((item) => (
                 <View key={item.id} style={styles.intervaloCard}>
                   <View style={styles.intervaloInfo}>
@@ -479,11 +484,18 @@ const styles = StyleSheet.create({
   premioNumberUnselected: {
     color: colors.gray[600],
   },
-  resetRow: {
+  listaHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 12,
+  },
+  resetButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    marginTop: 4,
+    gap: 4,
   },
   resetLabel: {
     color: colors.gray[600],

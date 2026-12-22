@@ -1,8 +1,69 @@
-# Plano: Hardening e conclusão da impressão térmica (Bluetooth + POS)
+---
+created: 2026-08-04
+updated: 2026-12-22
+fase: Fase 3
+status: em-andamento
+tags: [tarefa, status/em-andamento, impressao]
+---
 
-> **Status (2026-08-09):** Tasks 1–8 **código concluído**. Task 9 pendente só de **dev build Android + smoke em device físico** (e merge quando validar). CloudPOS real continua bloqueado por SDK oficial.
+# Impressão térmica — validação final do Bluetooth ESC/POS
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+As Tasks 1–8 foram implementadas. A Task 9 continua aberta para validar permissões,
+reconexão, falhas e larguras de papel. Registrar os resultados abaixo antes de arquivar.
+
+## O que já foi validado
+
+- [x] Testes unitários e lint das Tasks 1–8.
+- [x] Build Android com módulo nativo e impressão de QR. O [plano do leitor](../completed/2026-11-26-leitor-qrcode-pule.md)
+  registra o teste de impressão e leitura de 02/12. Recompilar com `npx expo run:android`
+  se o cliente instalado estiver desatualizado.
+- [x] SDK WizarPOS incorporado e [CloudPOS validada em aparelho](../completed/2026-11-26-impressora-cloudpos.md)
+  em 03/12. A escolha automática prioriza a interna quando disponível. Uma falha nela
+  deve ser exibida sem reenviar o mesmo comprovante por Bluetooth.
+
+## Task 9 — roteiro de encerramento
+
+Usar Android 12+ com térmica pareada. Em Ajustes, escolher Bluetooth explicitamente
+se houver impressora interna. Usar dados de teste e anotar modelo do aparelho, Android,
+versão do APK, impressora, largura e resultado de cada cenário. Não anexar códigos reais.
+
+- [ ] Negar a permissão Bluetooth e abrir Ajustes. Conferir o aviso e a ausência de
+  conexão. Conceder a permissão, recarregar e conferir a lista de pareadas.
+- [ ] Conectar e imprimir o cupom de teste. Conferir a régua em uma linha e os acentos
+  de “ÁÉÍÓÚ ÂÊÔ ÃÕ Ç”, especialmente na térmica que apresentou erro antes do ajuste PC850.
+- [ ] Encerrar o processo e reabrir. Imprimir sem selecionar novamente a preferida.
+  Desconectar e conferir que a preferência continua salva. Esquecer a impressora,
+  reabrir e conferir que não reconecta.
+- [ ] Sem preferida, imprimir um pule. Conferir o aviso e a opção de compartilhar
+  a imagem. Repetir com a preferida desligada e verificar que não há falso sucesso.
+- [ ] Reconectar e preencher a matriz. Conferir que não há texto cortado, que os
+  valores coincidem com a resposta do backend e que o QR do pule continua legível.
+  Conferir também a identificação de segunda via quando aplicável.
+- [ ] Na web, verificar a impressão pelo navegador e o compartilhamento de texto
+  quando `window.print` estiver ausente.
+- [ ] Rodar `npm run check` e `npm run test:native` (JVM, texto ESC/POS e QR).
+  Registrar os resultados e atualizar [dívida técnica](../tech-debt.md) e roadmap.
+
+| Documento | 32 colunas (58 mm) | 48 colunas (80 mm) | Ajuste manual (anotar colunas) |
+|---|---|---|---|
+| Pule com QR | — | — | — |
+| Recibo de coleta | — | — | — |
+| Prêmio e segunda via | — | — | — |
+| Resultados | — | — | — |
+| Relatórios | — | — | — |
+
+“—” indica teste pendente. Registrar data, resultado e eventual defeito em cada célula.
+
+## Log de progresso
+
+- 2026-08-09 — Tasks 1–8 entregues, incluindo a interface provisória da interna.
+- 2026-12-22 — Revisão de `PrinterService`, Ajustes, `PuleTermica` e módulo Kotlin.
+  Hoje o pule usa `imprimir` com resultado detalhado, largura de `colunasDoBackend` e QR.
+  `printReceipt` continua como API booleana. Os testes anteriores de QR e CloudPOS
+  não documentam toda a matriz Bluetooth.
+
+<details>
+<summary>Histórico das Tasks 1–8 de agosto (código e instruções da época)</summary>
 
 **Goal:** Tornar a impressão Bluetooth usável de ponta a ponta no app (permissões, persistência, falhas corretas, bilhete real) e preparar o caminho da impressora interna da maquininha (CloudPOS), cobrindo os bugs e pendências já identificados.
 
@@ -587,101 +648,4 @@ git commit -m "feat(printer): CloudPOS spike and internal printer adapter contra
 
 > **Gate:** não mergear CloudPOS com .so/classes decompiladas sem validação legal/SDK oficial.
 
----
-
-## Fase 3 — Verificação final
-
-### Task 9: Verification gate
-
-**Files:** none (comandos)
-
-- [x] **Step 1: Unit tests**
-
-```bash
-npm test -- __tests__/services/PrinterService.test.ts
-```
-
-Expected: all green.
-
-- [x] **Step 2: Lint**
-
-```bash
-npm run lint
-```
-
-- [ ] **Step 3: Dev build Android**
-
-```bash
-npx expo run:android
-```
-
-- [ ] **Step 4: Checklist manual em device físico**
-
-| Cenário | Esperado |
-|---------|----------|
-| Negar permissão BT | Alert; lista vazia |
-| Conceder permissão + pareado | Lista dispositivos |
-| Conectar + cupom teste | Imprime com acentos ok |
-| Matar app e reabrir | Reconecta preferida / allow ensureConnected |
-| Imprimir bilhete pós-aposta | Imprime na térmica |
-| Sem impressora | Alert + Share |
-| Web | Não crasha; fallback print/share |
-
-- [x] **Step 5: Atualizar roadmap se existir checkbox da Fase 3 impressão**
-
-Arquivos: `docs/exec-plans/roadmap.md`, `docs/exec-plans/completed/fase-2-aposta-bicho.md` (marcar o que saiu de “Share only”).
-
----
-
-## Ordem de execução e dependências
-
-```text
-Task 1 (printReceipt truth)
-  → Task 2 (permissions)
-  → Task 3 (persist + ensureConnected)  [precisa isConnected nativo mínimo]
-  → Task 4 (native harden + printLines) [pode fundir isConnected da Task 3 se preferir]
-  → Task 5 (web stub)
-  → Task 6 (PuleTermica)  [depende 1–3]
-  → Task 7 (settings UX)
-  → Task 8 (CloudPOS spike)  [paralelo após 4 se outro dev]
-  → Task 9 (verify)
-```
-
-**Nota de fusão:** Tasks 3 e 4 tocam o módulo nativo; se um único dev, implementar `isConnected` + disconnect-before-connect + encoding + `printLines` num único rebuild Android.
-
----
-
-## Cobertura dos achados da análise
-
-| Achado | Task |
-|--------|------|
-| printReceipt retorna true com falha | 1 |
-| Sem permissão runtime Android 12+ | 2 |
-| Sem persistência MAC / reconnect | 3 |
-| Socket órfão no reconnect | 4 |
-| UTF-8 / acentos | 4 |
-| Falta cut / muitos round-trips | 4 |
-| Stub web incompleto | 5 |
-| Scaffold View morto / apple sem iOS | 5 |
-| PuleTermica usa Share | 6 |
-| UX settings incompleta | 7 |
-| Maquininha interna CloudPOS | 8 |
-| Como validar no device | 9 |
-
----
-
-## Fora de escopo (proposital)
-
-- Portar 21 drivers de marca do app-base
-- QR/barcode nativos no cupom (pode ser task futura)
-- iOS Bluetooth printing
-- Expo Go com módulo nativo (impossível; sempre dev client)
-
----
-
-## Self-review
-
-1. **Spec coverage:** Todos os bugs/pendências da análise têm task.
-2. **Placeholders:** Nenhum TBD operacional; CloudPOS tem gate explícito de SDK.
-3. **Tipos:** `BluetoothDevice`, `printLines`, `isConnected`, `ensureConnected`, `savePreferredPrinter` consistentes entre tasks.
-4. **TDD:** Tasks de serviço começam com teste; nativo validado por rebuild + checklist (sem JVM unit test do Kotlin neste plano).
+</details>

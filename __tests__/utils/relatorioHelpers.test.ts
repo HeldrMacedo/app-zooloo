@@ -64,6 +64,18 @@ describe('gerarLinhasRelatorio', () => {
     expect(texto).not.toContain('Comissão');
   });
 
+  it.each(['caixa', 'comissao', 'fechamento'] as const)('%s: comissão nula, zero e sem permissão', (tipo) => {
+    const texto = (over: object) => gerarLinhasRelatorio(tipo, { ...resumo, ...over }).join('\n');
+    // Sem permissão: nem valor nem linha, venha o total nulo (novo) ou preenchido (antigo).
+    for (const total_comissao of [null, 30.5]) {
+      const sem = texto({ exibe_comissao: 'N', total_comissao });
+      expect(sem).not.toContain('30,50');
+      expect(sem).not.toMatch(/^comissão +(R\$|-)/im);
+    }
+    expect(texto({ total_comissao: 0 })).toMatch(/^comissão +R\$ 0,00$/im);
+    expect(texto({ total_comissao: null })).toMatch(/^comissão +-$/im);
+  });
+
   it('movimento lista extrações e modalidades', () => {
     const texto = gerarLinhasRelatorio('movimento', resumo).join('\n');
     expect(texto).toContain('MOVIMENTO');

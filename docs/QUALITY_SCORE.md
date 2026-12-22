@@ -1,16 +1,18 @@
 # Nota de qualidade por área
 
 Nota de A (sólido, testado, documentado) a D (frágil ou sem teste). Revise ao fechar um
-exec-plan que mexe na área. Última revisão: 2026-10-05.
+exec-plan que mexe na área. Última revisão: 2026-12-22.
 
 | Área | Nota | Por quê | Próximo passo |
 |---|---|---|---|
 | Autenticação / sessão | A- | Fluxo completo, testes, doc dedicada | Alinhar TTL do token (tech-debt) |
 | Cliente REST (`apiClient`) | A | Refresh, retry e erros testados | Lint contra `fetch` cru |
-| Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, seletor de data, comprovante e `apostaService` com gate de 90% | Cobrir as demais telas de `app/aposta/*` |
-| Lotinha / Quininha / Seninha | B | Cartela, surpresa, lote, carrinho por jogo e pule com testes | Sem amostra real de venda no legado (`../zooloo` tech-debt) |
+| Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, palpites, prêmios (com Resetar), seletor de data, comprovante e `apostaService` com gate de 90% | Incluir `modalidades.tsx` e `apostaHelpers.ts` no gate |
+| Lotinha / Quininha / Seninha | B | Cartela, surpresa, lote, carrinho por jogo e pule com testes; `dezenas.tsx` e `cartelaDezenas.ts` no gate de 90% | Sem amostra real de venda no legado (`../zooloo` tech-debt) |
 | Impressão Bluetooth | B | Hardening feito; falta smoke no device | Task 9 do printer-hardening |
-| Impressão interna (CloudPOS) | C | SDK oficial integrado, erros tratados e testados no JS; nunca rodou numa maquineta | Smoke na maquineta ([[2026-11-26-impressora-cloudpos]]) |
-| Histórico / caixa / cancelamento | D | Endpoints existem no backend, sem tela | Exec-plan próprio |
+| Impressão interna (CloudPOS) | C | SDK oficial integrado, erros tratados e testados no JS; nunca rodou numa maquineta (smoke CloudPOS pendente) | Smoke na maquineta ([[2026-11-26-impressora-cloudpos]]) |
+| Bilhetes / cancelamento / prêmio | B | Lista, detalhe, 2ª via, cancelamento, leitor de QR e pagamento entregues com testes | Conferir a 2ª via do prêmio na térmica |
+| Caixa / relatórios / fechamento | B+ | Caixa, movimento, comissão, resultados e fechamento entregues com testes; comissão segue a permissão devolvida pelo servidor na última consulta (tela conferida em aparelho em 2026-12-22) | Conferir a impressão na térmica |
+| Coleta | B | Saldos, lançamento, lote e lançamentos do dia entregues com testes | Validar em aparelho com impressora |
 | Design system | C | Tokens existem; hex ainda em componentes | Regra de lint + corrigir |
 | Base de conhecimento | B | Reorganizada em 2026-10-05; `docs:check` | Agente de doc-gardening |

@@ -127,6 +127,27 @@ describe('FechamentoScreen', () => {
     expect(texto).toContain('Fechado em: 29/11/2026 18:05');
   });
 
+  it('2ª via segue a permissão de agora: comissão some quando retirada e volta quando devolvida', async () => {
+    const semPermissao = { ...resumo, exibe_comissao: 'N', total_comissao: null };
+    const situacao = (r) => ({ ...fechado, ja_fechado: true, resumo: r });
+    // Abre com permissão; o servidor já responde sem ela na hora de reimprimir.
+    RelatorioService.situacaoFechamento
+      .mockResolvedValueOnce(situacao(resumo))
+      .mockResolvedValueOnce(situacao(semPermissao))
+      .mockResolvedValueOnce(situacao(resumo));
+    const { findByText } = render(<FechamentoScreen />);
+
+    fireEvent.press(await findByText('Imprimir comprovante'));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    const sem = PrinterService.imprimir.mock.calls[0][0].join('\n');
+    expect(sem).not.toMatch(/comissão|30,50/i);
+    expect(sem).toContain('R$ 130,00');
+
+    fireEvent.press(await findByText('Imprimir comprovante'));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(2));
+    expect(PrinterService.imprimir.mock.calls[1][0].join('\n')).toMatch(/Comissão +R\$ 30,50/);
+  });
+
   it('tela aberta desde ontem: reimprimir não fecha o dia novo e avisa que o dia mudou', async () => {
     RelatorioService.situacaoFechamento.mockResolvedValueOnce({ ...fechado, data: '2026-11-28', resumo });
     const { findByText } = render(<FechamentoScreen />);

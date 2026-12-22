@@ -61,6 +61,28 @@ describe('PerfilScreen', () => {
     expect(queryByText('Limite de venda')).toBeNull();
   });
 
+  it('payload antigo (valor junto com exibe_comissao = N) também esconde a comissão', async () => {
+    ContaService.perfil.mockResolvedValueOnce({ ...perfil, exibe_comissao: 'N' });
+    const { findByText, queryByText } = render(<PerfilScreen />);
+    await findByText('Maria');
+    expect(queryByText('Comissão')).toBeNull();
+    expect(queryByText('12.5%')).toBeNull();
+  });
+
+  it('comissão zero autorizada continua visível', async () => {
+    ContaService.perfil.mockResolvedValueOnce({ ...perfil, comissao: 0 });
+    const { findByText } = render(<PerfilScreen />);
+    expect(await findByText('0%')).toBeTruthy();
+  });
+
+  it('comissão nula com exibe_comissao = S mostra "—", nunca "null%"', async () => {
+    ContaService.perfil.mockResolvedValueOnce({ ...perfil, comissao: null });
+    const { findByText, queryByText } = render(<PerfilScreen />);
+    await findByText('Comissão');
+    expect(queryByText('null%')).toBeNull();
+    expect(queryByText('—')).toBeTruthy();
+  });
+
   it('erro mostra a mensagem e tenta de novo', async () => {
     ContaService.perfil
       .mockRejectedValueOnce(new Error('Este usuário não tem cadastro de vendedor ativo.'))
