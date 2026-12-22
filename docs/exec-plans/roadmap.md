@@ -12,6 +12,20 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
+- [ ] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica
+- [ ] P0 — Serialização de credenciais e perfil de coletor [[2026-12-22-dt-sessao]] #divida-tecnica
+- [ ] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica
+- [ ] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica
+- [ ] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica
+- [ ] P1 — Falha de resultado e acabamento da revelação [[2026-12-22-dt-instantaneos]] #divida-tecnica
+- [ ] P2 — Homologação de impressão, relatórios e pós-venda [[2026-12-22-dt-pos]] #divida-tecnica
+- [ ] P2 — Regras de código, contratos e automação de PR [[2026-12-22-dt-qualidade]] #divida-tecnica
+- [ ] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica
+- [ ] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica
+- [ ] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica
+- [ ] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
+- [ ] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica
+
 - [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
 - [x] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
 - [ ] Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro [[2026-11-26-meio-pagamento-pix-infinitepay]] #fase/4

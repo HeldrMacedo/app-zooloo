@@ -20,6 +20,28 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ## Ativos
 
+### Planos de dívida técnica de 22/12/2026
+
+Os 55 itens da [fila](tech-debt.md) têm identificadores estáveis A01–A55. As prioridades são propostas. P0 trata riscos imediatos e pré-requisitos, P1 protege a operação, P2 amplia cobertura e eficiência e P3 reúne melhorias opcionais. Os planos de decisão exigem resposta antes de mudar regras.
+
+Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
+
+- **P0** [Reenvio seguro e recuperação de vendas pendentes](active/2026-12-22-dt-pendencia.md) — A15, A17, A18, A37, A40
+- **P0** [Serialização de credenciais e perfil de coletor](active/2026-12-22-dt-sessao.md) — A16, A54, A25
+- **P1** [Limite do carrinho e estados do Preview](active/2026-12-22-dt-carrinho.md) — A39, A30, A38
+- **P1** [Repetição de Por Cada e rateio entre extrações](active/2026-12-22-dt-repeticao.md) — A46
+- **P1** [Confirmação, atualização e recibos da coleta](active/2026-12-22-dt-coleta.md) — A50, A52, A51, A53, A43, A55
+- **P1** [Falha de resultado e acabamento da revelação](active/2026-12-22-dt-instantaneos.md) — A29, A31, A32, A33, A34
+- **P2** [Homologação de impressão, relatórios e pós-venda](active/2026-12-22-dt-pos.md) — A42, A44, A45, A47, A48, A41
+- **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
+- **P2** [Cobertura por arquivo e jornada Maestro](active/2026-12-22-dt-cobertura.md) — A35, A36
+- **P2** [Responsabilidade pelos valores e decisões de navegação](active/2026-12-22-dt-arquitetura.md) — A26, A27, A28
+- **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
+- **Decisão** [Decisões da banca sobre venda e instantâneos](active/2026-12-22-dt-produto-venda.md) — A02, A03, A04, A05, A06, A07, A08, A13
+- **Decisão** [Políticas de prêmio, autorização, coleta e acesso](active/2026-12-22-dt-produto-operacao.md) — A01, A14, A09, A10, A11, A12
+
+### Outras frentes
+
 Review de 15/12 — A1, A2, A3 e A4 concluídos.
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
