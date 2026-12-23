@@ -317,8 +317,10 @@ Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`
 Usado em `app/relatorios/fechamento.tsx` (`RelatorioService.situacaoFechamento` / `fecharDia`, tipo
 `FechamentoDiaResponse`) e no aviso de `app/aposta/modalidades.tsx`. Com o dia fechado,
 `BilheteRestService::registrar` falha com 422 `Dia fechado. Novas vendas só a partir do próximo
-dia.` — erros `BusinessException` chegam com a mensagem mesmo em produção (`debug='0'`); as demais
-validações do backend ainda chegam como `Erro interno`. Contrato: `docs/references/api-contract.md`.
+dia.` — erros `BusinessException` chegam com a mensagem mesmo em produção (`debug='0'`). Desde 2026-12-23 (B24)
+isso vale para as recusas de todos os serviços da allowlist (ex.: `Vendedor não encontrado`, data ou `filtro_banca`
+inválidos), que antes chegavam como 500 `Erro interno`. Exceções, de propósito em 500: `Vendedor não encontrado` em
+`PremioRestService::pagar` e no `BilheteRestService`, para o app manter a chave e a pendência. Contrato: `docs/references/api-contract.md`.
 
 ## Coleta (`ColetaRestService`)
 
