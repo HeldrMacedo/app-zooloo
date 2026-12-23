@@ -53,7 +53,8 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 ## Docs e regras com conflito
 
 - [ ] [A25](active/2026-12-22-dt-sessao.md) **TTL do access token:** o backend usa `ACCESS_TTL_SECONDS = 86400` (24 h), já refletido em
-      `docs/design-docs/autenticacao.md`; o desenho original falava em 15 min. Decidir o valor.
+      `docs/design-docs/autenticacao.md`; decidido manter 24 h em 2026-12-23 (ADR-002 do backend).
+      Docs e skill alinhados; faltam os testes do limite do `exp` no plano.
 - [ ] [A26](active/2026-12-22-dt-arquitetura.md) ADR sobre o limite "total estimado para UX" × "valor oficial" (rascunho em
       `docs/design-docs/golden-principles.md` §1).
 - [ ] [A27](active/2026-12-22-dt-arquitetura.md) A skill `.agents/skills/zooloo_regras_negocio` manda validar valor mín/máx no app;

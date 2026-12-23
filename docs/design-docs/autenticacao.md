@@ -48,7 +48,7 @@ Em cada chamada protegida:
 | refresh | 30 dias   | SecureStore                      | JWT stateless + `mob_auth_token` |
 
 **Por que dois tokens?** Access curto limita a janela de exposição se for roubado;
-refresh longo permite UX sem reloggar a cada 15 min, e revogação server-side de
+refresh longo permite UX sem reloggar todo dia, e revogação server-side de
 sessões individuais (botão "sair de todos os dispositivos" → `logoutAll`).
 
 ### Troca de operador no mesmo aparelho
@@ -106,7 +106,9 @@ Resposta `terminal` em sucesso:
 }
 ```
 
-O access JWT inclui `terminal_id` e `serial`. O refresh preserva o binding na rotação.
+O access JWT inclui `terminal_id` e `serial`. O refresh preserva o binding na rotação e,
+desde 2026-12-23, reconfere `cad_terminal` com a regra acima: terminal bloqueado, excluído, com serial
+trocado ou de outro vendedor responde `success: false` e o app volta ao login.
 
 
 ¹ `validateToken` é chamado internamente por `rest.php` em cada Bearer; também é exposto.
@@ -166,19 +168,17 @@ psql -h <host> -U postgres -d applications -f app/migrations/etapa2_auth.sql
 ```
 Idempotente — pode rodar de novo sem efeito.
 
-### 4.2 Backend — `application.php`
+### 4.2 Backend — ambiente e `application.php`
+Segredos, debug e CORS vêm de variáveis de ambiente (`APP_ENV`, `APP_SEED`, `REST_KEY`,
+`CORS_ALLOWED_ORIGINS`): `../zooloo/docs/design-docs/configuracao-ambiente.md`.
 ```php
-'security' => [
-    // produção: liste origens explícitas; ['*'] só em dev
-    'cors_allowed_origins' => ['https://admin.zooloo.com.br'],
-],
 'rate_limit' => [
     'login_max' => 5, 'login_window' => 300, 'login_lockout' => 900,
     'ip_max'    => 20, 'ip_window'   => 300,
 ],
 ```
 
-**Trocar o `general.seed`** antes de subir em produção — é a chave HMAC dos JWTs.
+**Trocar o `APP_SEED`** antes de subir em produção — é a chave HMAC dos JWTs.
 Rotacionar o seed invalida **todos** os tokens emitidos. Faça com janela de manutenção.
 
 ### 4.3 Frontend — `app.json`
@@ -290,10 +290,10 @@ estruturado, lança `ApiError` com `httpStatus` + `message`.
 
 ## 8. Checklist de produção (antes de buildar APK final)
 
-- [ ] `general.seed` trocado para valor aleatório forte (rotacionar invalida sessões)
-- [ ] `general.debug = '0'` (esconde mensagens de erro internas)
-- [ ] `security.cors_allowed_origins` com hosts explícitos (sem `['*']`)
-- [ ] `general.rest_key` rotacionado (também é credencial de Basic auth legada)
+- [ ] `APP_SEED` trocado para valor aleatório forte (rotacionar invalida sessões)
+- [ ] `APP_ENV` ausente ou `production` (esconde mensagens de erro internas)
+- [ ] `CORS_ALLOWED_ORIGINS` só com hosts explícitos, se houver cliente web
+- [ ] `REST_KEY` rotacionada (também é credencial de Basic auth legada)
 - [ ] `app.json` com `extra.apiBaseUrl` em `https://`
 - [ ] `app/login.tsx` sem defaults de credenciais (já está)
 - [ ] Terminais dos dispositivos de produção cadastrados em **Cadastros → Terminal**
@@ -345,11 +345,9 @@ só `deviceSerial.ts` precisa mudar.
    (`seed_v1`, `seed_v2`) com aceite de tokens da geração anterior por X horas.
 3. **Rate-limit distribuído**: file-based funciona em 1 servidor; em deploy
    multi-instância migrar para Redis/APCu.
-4. **Auditoria estruturada**: hoje só `SystemAccessLogService::registerLogin/Logout`.
-   Falta registrar refresh, logoutAll, e tentativas bloqueadas (em `data_*`).
+4. **Auditoria de login bloqueado**: refresh, reuso, recusa por terminal e `logoutAll` já saem no log
+   do backend (`[auth]`, sem token). Falta registrar as tentativas de login bloqueadas.
 5. **2FA opcional** (TOTP via `spomky-labs/otphp` já em `composer.json`).
-6. **Revalidar terminal no refresh**: hoje o binding nasce no login e é
-   copiado no JWT no refresh; não reconsulta `cad_terminal.ativo` a cada rotação.
 
 ---
 
@@ -365,5 +363,5 @@ só `deviceSerial.ts` precisa mudar.
 | 401 em loop no app                               | Refresh-token também expirado/revogado                      | Forçar `await AuthService.logout()` + relogin                                           |
 | 429 inesperado em dev                            | Buckets de rate-limit acumulados                            | `rm tmp/ratelimit/*.json`                                                               |
 | App não abre offline                             | Token foi limpo no boot por algum motivo                    | Verificar logs do `checkAuthStatus`; SecureStore com `AFTER_FIRST_UNLOCK` exige unlock  |
-| CORS bloqueando admin web                        | `cors_allowed_origins` não inclui o host                    | Adicionar origem em `application.php → security.cors_allowed_origins`                   |
+| CORS bloqueando admin web                        | `cors_allowed_origins` não inclui o host                    | Adicionar a origem em `CORS_ALLOWED_ORIGINS`                   |
 | Serial mudou após reset de fábrica               | Android ID / vendor ID regenerado                           | Cadastrar o novo serial e inativar o antigo                                             |

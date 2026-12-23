@@ -13,7 +13,7 @@ Esta skill orienta o agente sobre como gerenciar a sessão do usuário, validar 
    - O `AuthContext` (`context/AuthContext.tsx` via hook `useAuth()`) é a **única fonte de verdade** sobre a sessão do usuário no app.
    - Nunca chame o `AuthService` diretamente de componentes visuais para gerenciar estado, apenas leia as variáveis e chame os métodos expostos pelo contexto (`user`, `terminal`, `login()`, `logout()`).
 2. **Tokens de Acesso e Refresh:**
-   - Access token: TTL curto (15 min), guardado em SecureStore (`zooloo.auth.token`).
+   - Access token: TTL de 24 h (ADR-002 do backend; leia o `exp`, não fixe a duração), guardado em SecureStore (`zooloo.auth.token`).
    - Refresh token: TTL longo (30 dias rotativo), guardado em SecureStore (`zooloo.auth.refresh`).
    - Qualquer refresh de token invalida o refresh anterior (lógica de detecção de reuso no backend). Certifique-se de que o app atualiza ambos simultaneamente.
 3. **Terminal (device binding):**

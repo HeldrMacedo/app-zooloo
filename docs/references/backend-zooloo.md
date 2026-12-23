@@ -38,6 +38,10 @@ login digitado e o `user`/`login` devolvido como iguais byte a byte (o devolvido
 vendedor) fica em `secureStorage` (`getPermissoes`) e `useAuth().permissoes` só esconde as ações; quem
 recusa é o backend. O `refreshToken` não devolve `permissoes`: valem as do último login.
 
+Access token vale 24 h (ADR-002 do backend); ler o `exp`. Desde 2026-12-23 o `refreshToken` responde
+`success: false` se o terminal foi bloqueado, excluído, teve o serial trocado ou passou a outro
+vendedor; `services/auth.ts` já trata como sessão encerrada e volta ao login.
+
 ### `SorteioRestService::datas` e `::abertos` (venda antecipada)
 
 - Os dois aceitam `filtro_banca` (1 = JB, 2 = Quininha, 3 = Seninha, 4 = Lotinha; padrão 1) e
