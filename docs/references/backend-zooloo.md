@@ -51,7 +51,8 @@ vendedor; `services/auth.ts` já trata como sessão encerrada e volta ao login.
   são os dias habilitados no calendário do Preview.
 - `abertos` com `{ data_sorteio }` devolve as extrações vendáveis daquele dia. Data anterior a
   hoje (fuso São Paulo) → erro `Data do sorteio não pode ser anterior a hoje`; formato errado →
-  `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece. Cada sorteio traz
+  `data_sorteio inválida`. Sorteio de hoje com hora limite vencida não aparece, nem sorteio com resultado
+  já lançado (desde 2026-12-23, mesmo antes de encerrar). Cada sorteio traz
   `premiacao_maxima` (int, desde 2026-12-14): a colocação final máxima que o `registrar` aceita no
   JB comum naquela extração. O Preview desabilita a extração incompatível com o carrinho
   (`extracaoAceitaItens`, `utils/apostaHelpers.ts`); campo ausente (backend antigo) = sem restrição.
