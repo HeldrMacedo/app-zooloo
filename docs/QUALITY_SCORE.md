@@ -7,7 +7,7 @@ exec-plan que mexe na área. Última revisão: 2026-12-23.
 |---|---|---|---|
 | Autenticação / sessão | A- | Fluxo completo, credenciais em fila com geração de sessão, testes de concorrência e do `exp`, doc dedicada; logout revoga no servidor | Revogar par cuja resposta se perdeu (A57, backend) |
 | Cliente REST (`apiClient`) | A | Refresh, retry e erros testados | Lint contra `fetch` cru |
-| Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, palpites, prêmios (com Resetar), seletor de data, comprovante e `apostaService` com gate de 90% | Incluir `modalidades.tsx` e `apostaHelpers.ts` no gate |
+| Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, palpites, prêmios (com Resetar), seletor de data, comprovante e `apostaService` com gate de 90%; venda sem resposta conciliada por vendedor (testado em aparelho em 2026-12-23) | Repetir a queda de rede na maquineta (A40); incluir `modalidades.tsx` e `apostaHelpers.ts` no gate |
 | Lotinha / Quininha / Seninha | B | Cartela, surpresa, lote, carrinho por jogo e pule com testes; `dezenas.tsx` e `cartelaDezenas.ts` no gate de 90% | Sem amostra real de venda no legado (`../zooloo` tech-debt) |
 | Impressão Bluetooth | B | Hardening feito; falta smoke no device | Task 9 do printer-hardening |
 | Impressão interna (CloudPOS) | C | SDK oficial integrado, erros tratados e testados no JS; nunca rodou numa maquineta (smoke CloudPOS pendente) | Smoke na maquineta ([[2026-11-26-impressora-cloudpos]]) |

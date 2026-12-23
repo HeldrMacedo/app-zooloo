@@ -7,6 +7,8 @@ import {
   limparVendaPendente,
   salvarVendaPendente,
 } from '@/services/vendaPendente';
+import { geracaoDaSessao } from '@/services/secureStorage';
+import { vendedorAtual } from '@/services/vendedorAtual';
 import {
   ApostaItem,
   BilheteRegistroPayload,
@@ -41,8 +43,8 @@ export type ResultadoPendencia =
 export type ResultadoVendaAntiga =
   | { status: 'sem-registro' }
   | { status: 'confirmada'; bilhete: BilheteRegistroResponse; itens: ApostaItem[] }
-  /** Não é do vendedor logado ou não foi gravada: inconclusivo, o registro fica. */
-  | { status: 'nao-consta' };
+  /** Não é do vendedor logado ou não foi gravada: inconclusivo, o registro fica. `codigo` é a chave, para o suporte. */
+  | { status: 'nao-consta'; codigo: string };
 
 export const AVISO_VENDA_PENDENTE =
   'Sem resposta do servidor. A venda pode ter sido registrada. Reenviar não duplica o bilhete.';
@@ -57,6 +59,9 @@ const AVISO_OUTRO_VENDEDOR = 'Esta venda é de outro vendedor. Entre com o usuá
 
 const AVISO_SERVIDOR_SEM_DESCARTE = 'O servidor ainda não permite descartar vendas.';
 
+/** O usuário está ligado a outro vendedor no servidor. Nada diz sobre a venda: a pendência fica. */
+const ehConflitoDeVendedor = (e: unknown) => e instanceof ApiError && e.httpStatus === 409;
+
 /** A sessão atual é a dona da venda? Em caso de dúvida, não. */
 async function ehDaSessao(venda: VendaPendente): Promise<boolean> {
   try {
@@ -68,8 +73,9 @@ async function ehDaSessao(venda: VendaPendente): Promise<boolean> {
 }
 
 /**
- * O usuário pode ter sido religado a outro vendedor com a sessão aberta: o servidor não acharia a
- * chave e gravaria a venda de novo. Devolve o motivo para não reenviar nem descartar, ou `null`.
+ * Aviso antecipado: o usuário pode ter sido religado a outro vendedor com a sessão aberta. Quem
+ * garante é o `vendedor_esperado` de cada chamada, porque o vínculo pode mudar depois desta consulta.
+ * Devolve o motivo para não reenviar nem descartar, ou `null`.
  */
 async function vinculoMudou(venda: VendaPendente): Promise<string | null> {
   try {
@@ -226,13 +232,16 @@ export class ApostaService {
    * Bilhete do vendedor gravado com a chave de idempotência, ou `null`.
    * Chama a API `BilheteRestService::porChave`.
    */
-  static async buscarBilhetePorChave(chave: string): Promise<BilheteRegistroResponse | null> {
-    const bilhete = await apiCall<BilheteRegistroResponse | null>({
+  static async buscarBilhetePorChave(
+    chave: string,
+    vendedorEsperado: number,
+  ): Promise<BilheteRegistroResponse | null> {
+    return apiCall<BilheteRegistroResponse | null>({
       class: 'BilheteRestService',
       method: 'porChave',
       chave_idempotencia: chave,
+      vendedor_esperado: vendedorEsperado,
     });
-    return bilhete ?? null;
   }
 
   /**
@@ -271,7 +280,10 @@ export class ApostaService {
     // O token é o da sessão atual: enviar a venda de outro a gravaria no vendedor errado.
     if (!(await ehDaSessao(venda))) return { status: 'pendente', venda, mensagem: AVISO_OUTRO_VENDEDOR };
     try {
-      const bilhete = await ApostaService.registrarBilhete(venda.payload);
+      // Fora do payload guardado: a pendência gravada por versão anterior também vai com o dono.
+      const bilhete = await ApostaService.registrarBilhete({
+        data: { ...venda.payload.data, vendedor_esperado: venda.dono.vendedor_id },
+      });
       // Sucesso sem comprovante não prova nada: a chave fica para reenviar.
       if (!bilhete?.jb_id) return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
       await limparVendaPendente(venda);
@@ -280,6 +292,9 @@ export class ApostaService {
       // 401 não é recusa da venda: a sessão caiu, e uma tentativa anterior pode ter gravado.
       if (e instanceof ApiError && e.httpStatus === 401) {
         return { status: 'pendente', venda, mensagem: AVISO_SESSAO_EXPIRADA };
+      }
+      if (ehConflitoDeVendedor(e)) {
+        return { status: 'pendente', venda, mensagem: AVISO_OUTRO_VINCULO };
       }
       if (podeTerSidoGravado(e)) {
         return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
@@ -310,8 +325,10 @@ export class ApostaService {
         class: 'BilheteRestService',
         method: 'resolverPendencia',
         chave_idempotencia: venda.chave,
+        vendedor_esperado: venda.dono.vendedor_id,
       });
     } catch (e) {
+      if (ehConflitoDeVendedor(e)) return { status: 'sem-resposta', mensagem: AVISO_OUTRO_VINCULO };
       // 404 = backend anterior, sem o método.
       const mensagem =
         e instanceof ApiError && e.httpStatus === 404
@@ -338,10 +355,20 @@ export class ApostaService {
    * dele. Sem resposta do servidor, lança e nada é apagado.
    */
   static async conciliarVendaAntiga(): Promise<ResultadoVendaAntiga> {
+    const geracao = geracaoDaSessao();
     const antiga = await carregarVendaAntiga();
     if (!antiga) return { status: 'sem-registro' };
-    const bilhete = await ApostaService.buscarBilhetePorChave(antiga.chave);
-    if (!bilhete) return { status: 'nao-consta' };
+    let bilhete: BilheteRegistroResponse | null;
+    try {
+      bilhete = await ApostaService.buscarBilhetePorChave(antiga.chave, await vendedorAtual());
+    } catch (e) {
+      // No conflito o servidor nem procura a chave: não é o mesmo que não constar.
+      throw ehConflitoDeVendedor(e) ? new Error(AVISO_OUTRO_VINCULO) : e;
+    }
+    if (bilhete === null) return { status: 'nao-consta', codigo: antiga.chave };
+    if (!bilhete?.jb_id) throw new Error('Resposta inesperada do servidor.');
+    // Sessão trocada com a consulta em voo: a tela descarta a resposta e o comprovante se perderia.
+    if (geracao !== geracaoDaSessao()) throw new Error(AVISO_OUTRO_VENDEDOR);
     await limparVendaAntiga();
     return { status: 'confirmada', bilhete, itens: antiga.itens };
   }

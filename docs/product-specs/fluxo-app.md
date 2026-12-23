@@ -248,7 +248,7 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 ### 7. Finalização e pule
 
 Ao finalizar, o app envia o carrinho via `apiCall` (Bearer + refresh + retry já cuidados
-pelo `apiClient`). Quando o servidor recusa (4xx), `ApiError` é exibido e o Preview relê datas e
+pelo `apiClient`). Quando o servidor recusa (4xx, menos `401` e `409`), `ApiError` é exibido e o Preview relê datas e
 extrações (o sorteio pode ter passado da hora limite enquanto o vendedor revisava): mantém a data
 escolhida se ainda houver sorteio aberto nela, senão vai para a primeira disponível. Extrações
 marcadas que não estão mais abertas saem da seleção. O vendedor confere e tenta de novo. A recusa
@@ -266,20 +266,26 @@ devolve o mesmo bilhete. **Verificar e descartar** pede a decisão ao servidor
 a recusar aquela chave) e devolve as apostas ao carrinho (antes das que o vendedor já tiver posto;
 se não couberem, por outro jogo ou pelo limite de 150, avisa para refazê-las). Erro, tempo esgotado,
 servidor sem esse método ou resposta desconhecida mantêm a pendência. Se o **reenvio** for recusado
-(4xx), o app também consulta `resolverPendencia` antes de apagar a chave: a primeira tentativa ainda
+(4xx, menos `401` e `409`), o app também consulta `resolverPendencia` antes de apagar a chave: a primeira tentativa ainda
 pode chegar ao servidor.
 Resposta de sucesso sem o número do bilhete também mantém a pendência. Confirmada a venda com o
 carrinho já alterado, saem só os itens vendidos. Reenvio e descarte rodam um por vez e releem a
 pendência gravada antes de agir. Se a confirmação chegar com o Preview fechado, um alerta manda
 conferir o comprovante em Bilhetes; "Repetir" abandonado (tela fechada) não mexe no carrinho. A
-pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Preview pelo carrinho.
+pendência sobrevive a reiniciar o app (AsyncStorage) e aparece ao abrir o Preview. A **Home** mostra "Há uma
+venda não confirmada. Toque para resolver." e abre o Preview mesmo com o carrinho vazio; o aviso some quando a
+pendência é resolvida.
 
 A pendência é do vendedor que vendeu ([ADR-003](../design-docs/adr/ADR-003-pendencia-por-operador.md)):
 outro operador no mesmo aparelho não a vê. Enquanto o app não consegue lê-la (ou identificar o
 vendedor), não vende: a Home oferece "Tentar novamente" ao abrir um jogo e o Preview mostra o mesmo
 botão. `401` mantém a pendência até o vendedor entrar de novo. O carrinho é zerado ao sair ou
 trocar de operador. Uma venda pendente gravada antes dessa mudança não tem dono: se o servidor a
-reconhece para quem está logado, o Preview mostra o comprovante; senão fica guardada, com um aviso.
+reconhece para quem está logado, o Preview mostra o comprovante; senão fica guardada, com um aviso. Registro
+que não pode ser lido tem outro aviso. Os dois mostram só o código para o
+[suporte](../references/suporte-venda-sem-confirmacao.md), sem dados da aposta, e não bloqueiam a venda. Se o
+servidor responde que o usuário está ligado a outro vendedor (`409`), a venda continua pendente e o app pede
+para sair, entrar de novo e conferir com a banca.
 Com sucesso, o backend retorna os dados registrados (IDs, **NSU**, valores, extração) e o
 app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]].
 

@@ -43,7 +43,8 @@ chave, que o servidor passa a recusar.
 - "Pode ter sido gravado" = sem conexão, tempo esgotado ou erro 5xx (`podeTerSidoGravado`).
   Erro 4xx no primeiro envio é recusa: o servidor desfez tudo, então a pendência é descartada.
   No reenvio o 4xx não basta (a primeira requisição ainda pode chegar): vale a decisão de
-  `resolverPendencia`.
+  `resolverPendencia`. Exceções: `401` e `409` (usuário ligado a outro vendedor) não são recusa da venda e
+  mantêm a pendência nos dois casos ([ADR-003](ADR-003-pendencia-por-operador.md)).
 - Verificação: testes de `services/apostaService` (timeout, reenvio, duplicidade, descarte) e
   da tela `preview`; no backend, `tests/integration/bilhete-idempotencia.test.php`.
 

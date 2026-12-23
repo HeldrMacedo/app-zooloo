@@ -5,12 +5,12 @@ import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService } from '@/services/apostaService';
-import { carregarVendaPendente } from '@/services/vendaPendente';
+import { aoMudarPendencia, carregarVendaPendente } from '@/services/vendaPendente';
 import type { JogoDisponivel } from '@/types/aposta';
 import { FILTRO_BANCA_INSTANTANEO, ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const JOGO_DO_BICHO: JogoDisponivel = { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' };
@@ -57,6 +57,35 @@ export default function HomeScreen() {
       ativo = false;
     };
   }, []);
+
+  // Operador com venda sem confirmação. Guarda de quem é: o aviso de um não aparece para o seguinte.
+  const operador = user?.id ?? null;
+  const [comPendencia, setComPendencia] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!operador) {
+        setComPendencia(null);
+        return;
+      }
+      let ultima = 0;
+      const reler = () => {
+        const vez = ++ultima;
+        carregarVendaPendente()
+          .then((venda) => {
+            if (vez === ultima) setComPendencia(venda ? operador : null);
+          })
+          // Não conseguir ler não prova que foi resolvida: fica o que já estava na tela.
+          .catch(() => {});
+      };
+      reler();
+      // O envio pode terminar com o vendedor já de volta à Home.
+      const parar = aoMudarPendencia(reler);
+      return () => {
+        ultima = -1;
+        parar();
+      };
+    }, [operador]),
+  );
 
   /** Um jogo por carrinho: trocar de jogo esvazia o carrinho, depois de confirmar. */
   const escolherJogo = async (jogo: JogoDisponivel) => {
@@ -158,6 +187,18 @@ export default function HomeScreen() {
 
         <AtualizacaoBanner />
 
+        {operador !== null && comPendencia === operador && (
+          <TouchableOpacity
+            testID="aviso-pendencia"
+            accessibilityRole="button"
+            style={styles.avisoPendencia}
+            onPress={() => router.push('/aposta/preview')}
+          >
+            <Ionicons name="cloud-offline-outline" size={20} color={colors.danger.DEFAULT} />
+            <Text style={styles.avisoPendenciaTexto}>Há uma venda não confirmada. Toque para resolver.</Text>
+          </TouchableOpacity>
+        )}
+
         <ScrollView style={styles.actions} contentContainerStyle={styles.actionsContent}>
           {jogos.map((jogo) => (
             <TouchableOpacity
@@ -226,6 +267,23 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: colors.red[50],
     borderRadius: 999,
+  },
+  avisoPendencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    marginBottom: 16,
+    borderRadius: 12,
+    backgroundColor: colors.yellow[50],
+    borderWidth: 1,
+    borderColor: colors.danger.DEFAULT,
+  },
+  avisoPendenciaTexto: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.gray[800],
   },
   actions: {
     flex: 1,

@@ -122,7 +122,7 @@ describe('valor oficial × estimativa (ADR-004)', () => {
     await confirmarRateadoEmTres();
 
     const envio = (apiCall as jest.Mock).mock.calls.map(([c]) => c).find((c) => c.method === 'registrar');
-    expect(Object.keys(envio.data).sort()).toEqual(['chave_idempotencia', 'jogos', 'terminal_id']);
+    expect(Object.keys(envio.data).sort()).toEqual(['chave_idempotencia', 'jogos', 'terminal_id', 'vendedor_esperado']);
     // toEqual recusa campo a mais: total, prêmio ou comissão no jogo quebra o teste.
     expect(envio.data.jogos).toEqual(
       [11, 12, 13].map((sorteio_id) => ({

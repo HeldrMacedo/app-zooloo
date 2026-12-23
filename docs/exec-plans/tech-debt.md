@@ -31,13 +31,8 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 
 ## Sessão e venda pendente
 
-- [ ] [A15](active/2026-12-22-dt-pendencia.md) O app não envia `vendedor_esperado`: confere em `me` antes de reenviar, mas uma troca de
-      vínculo entre as duas chamadas ainda duplicaria. O servidor já aceita o campo e responde 409
-      (2026-12-23, `docs/references/backend-zooloo.md`); falta enviá-lo e manter a pendência no 409.
-- [ ] [A17](active/2026-12-22-dt-pendencia.md) Registro de venda pendente ilegível é só guardado à parte (`…:ilegivel:<hora>`), sem aviso
-      na tela.
-- [ ] [A18](active/2026-12-22-dt-pendencia.md) Venda antiga (sem dono) que nenhum vendedor reconhece fica no aparelho com o aviso (ADR-003).
-
+- [ ] A58 O aviso de venda antiga sem dono ou ilegível não sai do aparelho, mesmo depois de o suporte resolver
+      ([roteiro](../references/suporte-venda-sem-confirmacao.md)). Encerrar com auditoria exige um método no backend.
 - [ ] A57 Se o servidor troca o par e a resposta se perde (rede ou os 15 s de timeout), o app não conhece o par
       novo e não tem como revogá-lo no logout: vale até expirar. O que chega e é descartado já é revogado.
       Fechar exige o backend revogar os descendentes do refresh (`parent_jti`) no `logout`.
@@ -82,13 +77,12 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 
 ## Venda (pendência sem resposta, ADR-001)
 
-- [ ] [A37](active/2026-12-22-dt-pendencia.md) A pendência só aparece no Preview (Fazer aposta → carrinho). Se o vendedor não voltar a
-      vender, ela fica sem resolver. Avaliar um aviso na Home.
 - [ ] [A38](active/2026-12-22-dt-carrinho.md) No Preview, o mesmo `loading` cobre a venda e a carga de datas/extrações: ao tirar o último
       item instantâneo o botão mostra "Registrando..." por alguns segundos, sem venda em curso.
 - [ ] [A39](active/2026-12-22-dt-carrinho.md) `CarrinhoContext` atualiza a referência de conferência num efeito: duas inclusões no mesmo
       ciclo de desenho passariam juntas do limite de 150 (nenhum fluxo da tela faz isso hoje).
-- [ ] [A40](active/2026-12-22-dt-pendencia.md) Validar no aparelho (maquineta) com a rede caindo no meio da venda.
+- [ ] [A40](completed/2026-12-22-dt-pendencia.md) Repetir na maquineta (CloudPOS) o ensaio de queda da rede antes do envio e
+      depois do commit. Feito no Galaxy A71 em 2026-12-23.
 
 ## Impressora interna (CloudPOS)
 

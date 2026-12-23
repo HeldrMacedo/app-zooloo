@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AVISO_VENDA_PENDENTE, ApostaService } from '../../services/apostaService';
 import { ApiError, apiCall } from '../../services/apiClient';
+import { novaGeracao } from '../../services/secureStorage';
 import { carregarVendaPendente } from '../../services/vendaPendente';
 
 jest.mock('../../services/apiClient', () => ({
@@ -522,7 +523,11 @@ describe('ApostaService', () => {
 
         expect(await ApostaService.conciliarVendaAntiga()).toEqual({ status: 'confirmada', bilhete, itens });
         expect(apiCall).toHaveBeenCalledWith(
-          expect.objectContaining({ method: 'porChave', chave_idempotencia: 'v-antiga-123456' }),
+          expect.objectContaining({
+            method: 'porChave',
+            chave_idempotencia: 'v-antiga-123456',
+            vendedor_esperado: 3,
+          }),
         );
         expect(await salva()).toBeNull();
       });
@@ -530,7 +535,31 @@ describe('ApostaService', () => {
       it('não consta para o vendedor logado: inconclusivo, fica guardado', async () => {
         (apiCall as jest.Mock).mockResolvedValueOnce(null);
 
-        expect(await ApostaService.conciliarVendaAntiga()).toEqual({ status: 'nao-consta' });
+        expect(await ApostaService.conciliarVendaAntiga()).toEqual({ status: 'nao-consta', codigo: 'v-antiga-123456' });
+        expect(await salva()).toBe(JSON.stringify(antiga));
+      });
+
+      it('usuário religado a outro vendedor (409): o servidor não consultou, então não é "não consta"', async () => {
+        (apiCall as jest.Mock).mockRejectedValueOnce(new ApiError(409, 'conflito'));
+
+        await expect(ApostaService.conciliarVendaAntiga()).rejects.toThrow('Saia, entre de novo');
+        expect(await salva()).toBe(JSON.stringify(antiga));
+      });
+
+      it.each([{}, undefined, ''])('resposta de sucesso sem bilhete nem null (%p) não prova nada: não apaga', async (r) => {
+        (apiCall as jest.Mock).mockResolvedValueOnce(r);
+
+        await expect(ApostaService.conciliarVendaAntiga()).rejects.toThrow('Resposta inesperada');
+        expect(await salva()).toBe(JSON.stringify(antiga));
+      });
+
+      it('sessão trocada durante a consulta, mesmo pelo dono: a resposta não apaga o registro', async () => {
+        (apiCall as jest.Mock).mockImplementationOnce(async () => {
+          novaGeracao();
+          return bilhete;
+        });
+
+        await expect(ApostaService.conciliarVendaAntiga()).rejects.toThrow();
         expect(await salva()).toBe(JSON.stringify(antiga));
       });
 
@@ -584,6 +613,79 @@ describe('ApostaService', () => {
       expect(await carregarVendaPendente()).not.toBeNull();
     });
 
+    describe('vendedor_esperado: vínculo trocado no servidor depois do `me`', () => {
+      const conflito = () => new ApiError(409, 'Seu usuário está ligado a outro vendedor.');
+      const enviados = (metodo: string) =>
+        (apiCall as jest.Mock).mock.calls.map((c) => c[0]).filter((c) => c.method === metodo);
+
+      it('409 no primeiro envio não é recusa: mantém a pendência', async () => {
+        (apiCall as jest.Mock).mockRejectedValueOnce(conflito());
+
+        const r = await ApostaService.iniciarVenda(payload, itens);
+
+        expect(r).toEqual(
+          expect.objectContaining({ status: 'pendente', mensagem: expect.stringContaining('outro vendedor') }),
+        );
+        expect(await carregarVendaPendente()).not.toBeNull();
+      });
+
+      it('A vira B entre o `me` e a resposta: nada em B; de volta a A, o bilhete único', async () => {
+        const gravados: Record<string, number> = {};
+        let vinculo = 3;
+        let perderResposta = true;
+        let trocarDepoisDoMe = false;
+        (apiCall as jest.Mock).mockImplementation(async (c) => {
+          if (c.method === 'me') {
+            const vendedor_id = vinculo;
+            if (trocarDepoisDoMe) vinculo = 9;
+            return { vendedor_id };
+          }
+          const { chave_idempotencia: chave, vendedor_esperado: esperado } = c.data ?? c;
+          if (esperado !== vinculo) throw conflito();
+          if (c.method === 'resolverPendencia') return { estado: 'descartada' };
+          gravados[`${vinculo}:${chave}`] ??= 50;
+          if (perderResposta) throw timeout();
+          return { ...bilhete, reenvio: true };
+        });
+        const r = await ApostaService.iniciarVenda(payload, itens);
+        if (r.status !== 'pendente') throw new Error('esperava pendente');
+        perderResposta = false;
+        trocarDepoisDoMe = true;
+
+        expect((await ApostaService.enviarVenda(r.venda)).status).toBe('pendente');
+        expect(enviados('resolverPendencia')).toHaveLength(0);
+        vinculo = 3;
+        expect((await ApostaService.resolverPendente(r.venda)).status).toBe('sem-resposta');
+
+        // B entra no aparelho: não vê a venda de A.
+        await AsyncStorage.setItem('zooloo.auth.vendedor', '9');
+        expect(await carregarVendaPendente()).toBeNull();
+
+        await AsyncStorage.setItem('zooloo.auth.vendedor', '3');
+        vinculo = 3;
+        trocarDepoisDoMe = false;
+        const deA = await carregarVendaPendente();
+        expect((await ApostaService.enviarVenda(deA!)).status).toBe('confirmada');
+        expect(gravados).toEqual({ [`3:${r.venda.chave}`]: 50 });
+        expect(await carregarVendaPendente()).toBeNull();
+      });
+
+      it('pendência gravada por versão anterior (payload sem o campo) é reenviada com ele', async () => {
+        (apiCall as jest.Mock).mockRejectedValueOnce(timeout());
+        await ApostaService.iniciarVenda(payload, itens);
+        const salva = await carregarVendaPendente();
+        // O campo sai do dono, não do payload guardado: o registro antigo já serve.
+        expect(salva?.payload.data).not.toHaveProperty('vendedor_esperado');
+        souEu();
+        (apiCall as jest.Mock).mockResolvedValueOnce(bilhete);
+
+        await ApostaService.enviarVenda(salva!);
+
+        const [, reenvio] = enviados('registrar');
+        expect(reenvio.data).toEqual({ ...salva?.payload.data, vendedor_esperado: 3 });
+      });
+    });
+
     it('não reenvia nem consulta a venda de outro vendedor', async () => {
       (apiCall as jest.Mock).mockRejectedValueOnce(timeout());
       const r = await ApostaService.iniciarVenda(payload, itens);
@@ -624,6 +726,7 @@ describe('ApostaService', () => {
       expect(enviado).toEqual(expect.objectContaining({ class: 'BilheteRestService', method: 'registrar' }));
       expect(enviado.data.chave_idempotencia).toMatch(/^v-[A-Za-z0-9-]{6,62}$/);
       expect(enviado.data.jogos).toEqual(payload.data.jogos);
+      expect(enviado.data.vendedor_esperado).toBe(3);
       expect(await carregarVendaPendente()).toBeNull();
     });
 
@@ -770,6 +873,7 @@ describe('ApostaService', () => {
           class: 'BilheteRestService',
           method: 'resolverPendencia',
           chave_idempotencia: venda.chave,
+          vendedor_esperado: 3,
         });
         expect(r).toEqual({ status: 'confirmada', bilhete });
         expect(await carregarVendaPendente()).toBeNull();

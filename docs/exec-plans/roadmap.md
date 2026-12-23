@@ -12,7 +12,6 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
-- [ ] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica
 - [ ] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica
 - [ ] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica
 - [ ] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica
@@ -49,6 +48,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica ✅ 2026-12-23
 - [x] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica ✅ 2026-12-23
 - [x] P0 — Serialização de credenciais e perfil de coletor [[2026-12-22-dt-sessao]] #divida-tecnica ✅ 2026-12-23
 - [x] Auditoria app-base: venda (extração × colocação, cotação 0, qtd máx.) [[2026-12-07-venda-paridade-app-base]] #fase/4 ✅ 2026-12-15

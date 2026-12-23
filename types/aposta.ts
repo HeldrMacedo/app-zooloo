@@ -93,6 +93,8 @@ export interface BilheteRegistroPayload {
     terminal_id: number;
     /** Uma por tentativa de venda: o reenvio com a mesma chave devolve o bilhete já gravado. */
     chave_idempotencia?: string;
+    /** Dono da venda, posto no envio: outro vendedor autenticado recebe 409 e nada é gravado nele. */
+    vendedor_esperado?: number;
     nome_cliente?: string;
     fone_cliente?: string;
     jogos: JogoPayload[];

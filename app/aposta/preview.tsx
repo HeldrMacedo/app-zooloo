@@ -11,7 +11,7 @@ import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
 import { BilheteService } from '@/services/bilheteService';
-import { VendaPendente, carregarVendaPendente } from '@/services/vendaPendente';
+import { VendaPendente, carregarVendaPendente, codigosIlegiveis } from '@/services/vendaPendente';
 import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
 import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
@@ -98,9 +98,12 @@ export default function PreviewScreen() {
 
   // Nova venda só depois de saber que não há pendência: falha na leitura não libera.
   const [cargaPendencia, setCargaPendencia] = useState<'carregando' | 'ok' | 'erro'>('carregando');
+  const [motivoErroPendencia, setMotivoErroPendencia] = useState('');
 
-  // Venda de antes da atualização que não consta para este usuário (só o aviso, sem a aposta).
-  const [vendaAntiga, setVendaAntiga] = useState(false);
+  // Código da venda de antes da atualização que não consta para este usuário (só o aviso, sem a aposta).
+  const [vendaAntiga, setVendaAntiga] = useState<string | null>(null);
+  // Códigos dos registros ilegíveis (`''` = sem código). Não dá para reenviar nem descartar.
+  const [ilegiveis, setIlegiveis] = useState<string[]>([]);
 
   // Ref: a carga não pode refazer a cada render do carrinho.
   const capturarRef = useRef(capturarSessao);
@@ -112,16 +115,21 @@ export default function PreviewScreen() {
     const sessaoAtiva = capturarRef.current();
     setCargaPendencia('carregando');
     try {
-      setPendente(await carregarVendaPendente());
+      const salva = await carregarVendaPendente();
+      const codigos = await codigosIlegiveis();
+      if (!sessaoAtiva()) return;
+      setPendente(salva);
+      setIlegiveis(codigos);
       const antiga = await ApostaService.conciliarVendaAntiga();
       if (!sessaoAtiva()) return;
-      setVendaAntiga(antiga.status === 'nao-consta');
+      setVendaAntiga(antiga.status === 'nao-consta' ? antiga.codigo : null);
       if (antiga.status === 'confirmada') {
         setReciboData(antiga.bilhete);
         Alert.alert('Venda anterior confirmada', 'A venda que ficou sem confirmação foi registrada. Este é o comprovante dela.');
       }
       setCargaPendencia('ok');
-    } catch {
+    } catch (e) {
+      setMotivoErroPendencia((e as Error)?.message ?? '');
       setCargaPendencia('erro');
     }
   }, []);
@@ -519,6 +527,7 @@ export default function PreviewScreen() {
             <Text style={styles.pendenteTexto}>
               Não foi possível verificar se há venda sem confirmação. Sem isso não dá para vender.
             </Text>
+            {!!motivoErroPendencia && <Text style={styles.pendenteTexto}>{motivoErroPendencia}</Text>}
             <View style={styles.pendenteBotoes}>
               <TouchableOpacity
                 testID="recarregar-pendencia"
@@ -536,8 +545,24 @@ export default function PreviewScreen() {
             <Text style={styles.pendenteTexto}>
               Há neste aparelho uma venda sem confirmação, anterior à atualização, que não consta para o seu
               usuário. Se foi outro vendedor, ele precisa entrar com o próprio usuário e abrir esta tela. Se foi
-              você, confira em Bilhetes antes de vender de novo.
+              você, confira em Bilhetes antes de vender de novo. Se ninguém reconhecer a venda, informe o código ao
+              suporte da banca.
             </Text>
+            <Text style={styles.pendenteTexto} selectable>{`Código: ${vendaAntiga}`}</Text>
+          </View>
+        )}
+
+        {ilegiveis.length > 0 && (
+          <View style={styles.pendenteCard} testID="venda-ilegivel">
+            <Text style={styles.pendenteTexto}>
+              Há neste aparelho o registro de uma venda sem confirmação que não pode ser lido. Ela pode ter sido
+              registrada: confira em Bilhetes e fale com o suporte da banca antes de refazê-la.
+            </Text>
+            {ilegiveis.map((codigo) => (
+              <Text key={codigo} style={styles.pendenteTexto} selectable>
+                {codigo ? `Código: ${codigo}` : 'Sem código: informe seu usuário e o horário da venda.'}
+              </Text>
+            ))}
           </View>
         )}
 

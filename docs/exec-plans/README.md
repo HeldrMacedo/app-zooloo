@@ -26,7 +26,6 @@ Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01�
 
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
-- **P0** [Reenvio seguro e recuperação de vendas pendentes](active/2026-12-22-dt-pendencia.md) — A15, A17, A18, A37, A40
 - **P1** [Limite do carrinho e estados do Preview](active/2026-12-22-dt-carrinho.md) — A39, A30, A38
 - **P1** [Repetição de Por Cada e rateio entre extrações](active/2026-12-22-dt-repeticao.md) — A46
 - **P1** [Confirmação, atualização e recibos da coleta](active/2026-12-22-dt-coleta.md) — A50, A52, A51, A53, A43, A55
@@ -65,6 +64,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-pendencia](completed/2026-12-22-dt-pendencia.md) — A15/A17/A18/A37/A40: `vendedor_esperado` no envio,
+  409 mantém a pendência, aviso na Home e código para o suporte (testado em aparelho em 2026-12-23; falta a maquineta)
 - [2026-12-22-dt-arquitetura](completed/2026-12-22-dt-arquitetura.md) — A26/A27/A28: ADR-004 (estimativa × valor
   oficial) e ADR-005 (Expo Router, rotas públicas e deep links)
 - [2026-12-22-dt-sessao](completed/2026-12-22-dt-sessao.md) — A16/A54/A25: fila de credenciais com geração de

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import HomeScreen from '../../app/(tabs)/index';
 import { ApostaService } from '@/services/apostaService';
@@ -12,7 +12,18 @@ jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ logout: jest.fn(), isLoading: false, user: mockUser }),
 }));
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockFoco = { cb: null };
+const mockMudanca = { fn: null };
+jest.mock('expo-router', () => {
+  const React = require('react');
+  return {
+    router: { push: jest.fn() },
+    useFocusEffect: (cb) => {
+      mockFoco.cb = cb;
+      React.useEffect(cb, [cb]);
+    },
+  };
+});
 
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -26,6 +37,12 @@ jest.mock('@/services/apostaService', () => ({
 
 jest.mock('@/services/vendaPendente', () => ({
   carregarVendaPendente: jest.fn(() => Promise.resolve(null)),
+  aoMudarPendencia: (fn) => {
+    mockMudanca.fn = fn;
+    return () => {
+      mockMudanca.fn = null;
+    };
+  },
 }));
 
 const mockVersao = { situacao: 'ok' };
@@ -223,9 +240,10 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
   });
 
   it('falha ao ler a pendência não abre o jogo; oferece tentar de novo', async () => {
-    (carregarVendaPendente as jest.Mock).mockRejectedValueOnce(new Error('disco')).mockResolvedValueOnce(null);
     const { findByText } = render(<HomeScreen />);
-    fireEvent.press(await findByText('Quininha'));
+    const quininha = await findByText('Quininha');
+    (carregarVendaPendente as jest.Mock).mockRejectedValueOnce(new Error('disco')).mockResolvedValueOnce(null);
+    fireEvent.press(quininha);
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     expect(router.push).not.toHaveBeenCalled();
 
@@ -251,6 +269,116 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     fireEvent.press(await findByText('Lotinha'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('A última venda, de Jogo do Bicho');
+  });
+
+  describe('aviso da venda não confirmada', () => {
+    const PENDENTE = { chave: 'v-1', itens: [{ filtro_banca: 1 }] };
+    const lerDepois = () => {
+      let responder;
+      (carregarVendaPendente as jest.Mock).mockImplementationOnce(() => new Promise((ok) => (responder = ok)));
+      return (v) => act(async () => responder(v));
+    };
+    const focar = () => act(async () => void mockFoco.cb());
+
+    beforeEach(() => {
+      mockUser = { id: '1', name: 'Ana' };
+      (carregarVendaPendente as jest.Mock).mockReset().mockResolvedValue(null);
+    });
+    afterEach(() => {
+      mockUser = null;
+    });
+
+    it('com o carrinho vazio, abre o Preview para resolver', async () => {
+      (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+      const { findByTestId } = render(<HomeScreen />);
+      fireEvent.press(await findByTestId('aviso-pendencia'));
+      expect(router.push).toHaveBeenCalledWith('/aposta/preview');
+    });
+
+    it('ao voltar o foco relê: aparece com a pendência e some depois de resolvida', async () => {
+      const { queryByTestId } = render(<HomeScreen />);
+      await focar();
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+
+      (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+      await focar();
+      expect(queryByTestId('aviso-pendencia')).toBeTruthy();
+
+      (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+      await focar();
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+    });
+
+    it('venda enviada que fica pendente com a Home já em foco: o aviso aparece e some sem novo foco', async () => {
+      const { queryByTestId, unmount } = render(<HomeScreen />);
+      await act(async () => {});
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+
+      (carregarVendaPendente as jest.Mock).mockResolvedValue(PENDENTE);
+      await act(async () => mockMudanca.fn());
+      expect(queryByTestId('aviso-pendencia')).toBeTruthy();
+
+      (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+      await act(async () => mockMudanca.fn());
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+      unmount();
+      expect(mockMudanca.fn).toBeNull();
+    });
+
+    it('leitura mais antiga que termina depois não vale sobre a mais nova', async () => {
+      const responderAntiga = lerDepois();
+      const { queryByTestId } = render(<HomeScreen />);
+      await act(async () => mockMudanca.fn());
+      await responderAntiga(PENDENTE);
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+    });
+
+    it('falha na releitura não esconde o aviso', async () => {
+      (carregarVendaPendente as jest.Mock).mockResolvedValueOnce(PENDENTE).mockRejectedValue(new Error('disco'));
+      const { findByTestId, queryByTestId } = render(<HomeScreen />);
+      await findByTestId('aviso-pendencia');
+      await focar();
+      expect(queryByTestId('aviso-pendencia')).toBeTruthy();
+    });
+
+    it('logout durante a leitura: a resposta da sessão anterior é ignorada, mesmo se o usuário volta', async () => {
+      const responderAnterior = lerDepois();
+      const { rerender, queryByTestId } = render(<HomeScreen />);
+      mockUser = null;
+      rerender(<HomeScreen />);
+      mockUser = { id: '1', name: 'Ana' };
+      rerender(<HomeScreen />);
+      await act(async () => {});
+
+      await responderAnterior(PENDENTE);
+
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+    });
+
+    it('sair apaga o aviso: o mesmo usuário só o revê depois de uma leitura nova', async () => {
+      (carregarVendaPendente as jest.Mock).mockResolvedValueOnce(PENDENTE);
+      const { findByTestId, rerender, queryByTestId } = render(<HomeScreen />);
+      await findByTestId('aviso-pendencia');
+      mockUser = null;
+      rerender(<HomeScreen />);
+      (carregarVendaPendente as jest.Mock).mockRejectedValueOnce(new Error('disco'));
+      mockUser = { id: '1', name: 'Ana' };
+      rerender(<HomeScreen />);
+      await act(async () => {});
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+    });
+
+    it('aviso de um operador não aparece para o seguinte enquanto a leitura dele não termina', async () => {
+      (carregarVendaPendente as jest.Mock).mockResolvedValueOnce(PENDENTE);
+      const { findByTestId, rerender, queryByTestId } = render(<HomeScreen />);
+      await findByTestId('aviso-pendencia');
+      const responderB = lerDepois();
+      mockUser = { id: '2', name: 'Bia' };
+      rerender(<HomeScreen />);
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+      await responderB(null);
+      expect(queryByTestId('aviso-pendencia')).toBeNull();
+    });
   });
 
   it('saúda o operador que está logado pelo primeiro nome', () => {

@@ -7,7 +7,7 @@ import PreviewScreen from '../../app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
 import { BilheteService } from '@/services/bilheteService';
 import AuthService from '@/services/auth';
-import { carregarVendaPendente } from '@/services/vendaPendente';
+import { carregarVendaPendente, codigosIlegiveis } from '@/services/vendaPendente';
 
 const HOJE = '2026-11-15';
 
@@ -46,7 +46,7 @@ jest.mock('@/services/apostaService', () => ({
 
 jest.mock('@/services/bilheteService', () => ({ BilheteService: { itensParaRepetir: jest.fn() } }));
 
-jest.mock('@/services/vendaPendente', () => ({ carregarVendaPendente: jest.fn() }));
+jest.mock('@/services/vendaPendente', () => ({ carregarVendaPendente: jest.fn(), codigosIlegiveis: jest.fn() }));
 
 jest.mock('@/services/auth', () => ({
   __esModule: true,
@@ -153,6 +153,7 @@ beforeEach(() => {
   mockAuth.terminal = { terminal_id: 7 };
   mockCarrinho.capturarSessao.mockReturnValue(() => true);
   (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+  (codigosIlegiveis as jest.Mock).mockResolvedValue([]);
   svc.conciliarVendaAntiga.mockResolvedValue({ status: 'sem-registro' });
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
@@ -748,12 +749,29 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
   });
 
   it('venda antiga que não consta para o usuário: avisa sem dados da aposta e não bloqueia', async () => {
-    svc.conciliarVendaAntiga.mockResolvedValue({ status: 'nao-consta' });
+    svc.conciliarVendaAntiga.mockResolvedValue({ status: 'nao-consta', codigo: 'v-antiga-abcdef' });
     const { findByTestId, findByText, getByTestId } = renderPreview();
     await findByText('Extração PT 10:40');
 
     const aviso = await findByTestId('venda-antiga');
+    expect(aviso).toHaveTextContent(/v-antiga-abcdef/);
     expect(aviso).not.toHaveTextContent(/R\$|1234|MILHAR/);
+    await waitFor(() => expect(getByTestId('confirmar-aposta')).toBeEnabled());
+  });
+
+  it.each([
+    ['com código', 'v-ilegivel-abcdef', /Código: v-ilegivel-abcdef/],
+    ['sem código', '', /informe seu usuário e o horário da venda/],
+  ])('registro ilegível %s: avisa, orienta o suporte e não bloqueia', async (_nome, codigo, texto) => {
+    (codigosIlegiveis as jest.Mock).mockResolvedValue([codigo]);
+    const { findByTestId, findByText, getByTestId, queryByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+
+    const aviso = await findByTestId('venda-ilegivel');
+    expect(aviso).toHaveTextContent(texto);
+    expect(aviso).toHaveTextContent(/suporte da banca/);
+    expect(aviso).not.toHaveTextContent(/R\$|1234|MILHAR/);
+    expect(queryByTestId('venda-antiga')).toBeNull();
     await waitFor(() => expect(getByTestId('confirmar-aposta')).toBeEnabled());
   });
 
@@ -772,6 +790,8 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
     await findByText('Extração PT 10:40');
 
     expect(await findByTestId('recarregar-pendencia')).toBeTruthy();
+    // O motivo aparece: num conflito de vendedor, tentar de novo sem sair não resolve.
+    expect(getByTestId('erro-pendencia')).toHaveTextContent(/sem rede/);
     expect(getByTestId('confirmar-aposta')).toBeDisabled();
   });
 
