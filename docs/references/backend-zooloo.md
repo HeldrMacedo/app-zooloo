@@ -177,6 +177,14 @@ Quem orquestra é `ApostaService.iniciarVenda` / `enviarVenda`. A pendência fic
 venda pendente (`podeTerSidoGravado`). Erro 4xx no primeiro envio descarta a pendência; no
 **reenvio**, o app chama `resolverPendencia` antes de apagar a chave (exceto 401, que a mantém).
 
+**Vendedor esperado (backend desde 2026-12-23; o app ainda não envia, plano A15).** `vendedor_esperado`
+(inteiro, opcional) é o `dono.vendedor_id` da pendência: em `data` no `registrar`, plano em `porChave` e
+`resolverPendencia`. Com outro vendedor autenticado, os três respondem **409**, sem gravar, mostrar nem
+descartar nada nele. 409 **não é recusa da venda**: mantém a pendência, também no primeiro envio (hoje todo
+4xx no primeiro envio, exceto 401, a apaga; o A15 precisa tratar o 409 como o 401). Decidir pelo status, não pelo texto. Sem o
+campo, vale o comportamento anterior. Valor malformado: 422 `vendedor_esperado inválido`. Ao publicar o APK do
+A15, subir `app_versao_minima` no painel.
+
 ### `AppVersaoRestService::info` e o header `X-App-Version` (atualização do app)
 
 - **Público** (whitelist no `rest.php`, como `login`): o app consulta antes de autenticar.
@@ -233,14 +241,14 @@ venda pendente (`podeTerSidoGravado`). Erro 4xx no primeiro envio descarta a pen
 
 ### `BilheteRestService::porChave`
 
-Body `{ chave_idempotencia }`. Devolve o bilhete do vendedor gravado com a chave (formato de
+Body `{ chave_idempotencia, vendedor_esperado? }`. Devolve o bilhete do vendedor gravado com a chave (formato de
 `detalhe`) ou `null`. Usado só por `ApostaService.conciliarVendaAntiga` (registro sem dono,
 ADR-003). Erros 422: `chave_idempotencia é obrigatória` e `chave_idempotencia inválida`. `null` não
 prova que a venda não será gravada: para descartar uma pendência o app usa `resolverPendencia`.
 
 ### `BilheteRestService::resolverPendencia`
 
-Body `{ chave_idempotencia }`. Resposta `{ estado: 'confirmada', bilhete }` ou
+Body `{ chave_idempotencia, vendedor_esperado? }`. Resposta `{ estado: 'confirmada', bilhete }` ou
 `{ estado: 'descartada' }`. Só `descartada` devolve os itens ao carrinho; depois dela o `registrar`
 com a mesma chave responde 422. Erro, timeout, 404 (backend antigo) ou resposta desconhecida: o app
 mantém a pendência. 422 no **reenvio** também não a remove sozinho: a primeira tentativa ainda pode

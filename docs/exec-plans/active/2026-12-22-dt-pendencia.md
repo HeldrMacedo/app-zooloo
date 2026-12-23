@@ -10,7 +10,7 @@ tags: [divida-tecnica, p0]
 
 ## Objetivo
 
-Evitar venda duplicada na troca de vínculo. Depende de ../zooloo/docs/exec-plans/active/2026-12-22-dt-pendencia.md para o envio do vendedor. Manter ADR-001 e ADR-003.
+Evitar venda duplicada na troca de vínculo. Depende de ../zooloo/docs/exec-plans/completed/2026-12-22-dt-pendencia.md (servidor pronto em 2026-12-23) para o envio do vendedor. Manter ADR-001 e ADR-003.
 
 **Arquivos e pontos de intervenção** — services/vendaPendente.ts, services/apostaService.ts, services/vendedorAtual.ts, app/(tabs)/index.tsx, app/aposta/preview.tsx, __tests__/services/apostaService.test.ts.
 

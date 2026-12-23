@@ -31,9 +31,9 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 
 ## Sessão e venda pendente
 
-- [ ] [A15](active/2026-12-22-dt-pendencia.md) O backend não recebe o vendedor esperado no `registrar`: o app confere em `me` antes de
-      reenviar, mas uma troca de vínculo entre as duas chamadas ainda duplicaria. Fechar exige
-      mudança de contrato.
+- [ ] [A15](active/2026-12-22-dt-pendencia.md) O app não envia `vendedor_esperado`: confere em `me` antes de reenviar, mas uma troca de
+      vínculo entre as duas chamadas ainda duplicaria. O servidor já aceita o campo e responde 409
+      (2026-12-23, `docs/references/backend-zooloo.md`); falta enviá-lo e manter a pendência no 409.
 - [ ] [A17](active/2026-12-22-dt-pendencia.md) Registro de venda pendente ilegível é só guardado à parte (`…:ilegivel:<hora>`), sem aviso
       na tela.
 - [ ] [A18](active/2026-12-22-dt-pendencia.md) Venda antiga (sem dono) que nenhum vendedor reconhece fica no aparelho com o aviso (ADR-003).
