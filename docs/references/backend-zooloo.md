@@ -146,8 +146,10 @@ bilhete.
 
 ### `BilheteRestService::registrar`
 
-Cada jogo leva `valor_palpite` (valor digitado por palpite) e `rateado` (`bitT_rateado` do
-carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"). Montado por
+Cada jogo leva `valor_palpite` (valor digitado por palpite; com "ratear entre extrações", o app o
+divide pelo número de extrações, sem arredondar) e `rateado` (`bitT_rateado` do
+carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"; em duque, terno e
+passe o intervalo é uma janela e conta como uma colocação só, com ou sem rateio). Montado por
 `montarJogosPayload` em `utils/apostaHelpers.ts`. O backend calcula `total_sorteio` e
 `valor_palpites` (valor de uma aposta numa colocação, base da previsão e do pagamento) — regra
 em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". A resposta traz
@@ -316,7 +318,8 @@ O login devolve `coletor` (`{ coletor_id, nome, area_id, outras_areas }` ou `nul
 (`constants/menu-itens.ts`, `secoesVisiveis`) e se as rotas `/coleta/*` abrem (`app/coleta/_layout.tsx`
 redireciona para `/(tabs)` quem não é coletor, inclusive por deep link). Coletor sem `cad_vendedor`
 entra só em terminal `multi_usuario = 'S'` (em `'N'` o login é recusado: "Terminal vinculado a outro
-vendedor."). O perfil é lido no login: mudança no cadastro só aparece no próximo login.
+vendedor."). O perfil é lido no login. Ao abrir ou voltar ao app, `AuthService.coletorRevogado` chama
+`lancamentos` sem parâmetros e trata o 422 como perfil revogado; perfil novo só aparece no próximo login.
 Carteira (2026-12-05): os pontos são os vendedores das áreas do gerente (um gerente pode ter várias
 áreas; cada área tem no máximo um gerente). O campo `outras_areas` do login continua vindo, mas não
 tem mais efeito no backend; `area_id` é a área principal (a menor). O app não precisa mudar.
@@ -336,7 +339,7 @@ tem mais efeito no backend; `area_id` é a área principal (a menor). O app não
   devolve o original com `saldo_atual: null`.
 - `excluir` → só o próprio coletor, só no dia. A chave fica consumida no backend.
 
-Telas: `app/coleta/index.tsx` (saldos), `lancamento.tsx` (individual + recibo impresso), `lote.tsx`,
+Telas: `app/coleta/index.tsx` (saldos), `lancamento.tsx` (individual + recibo impresso; recebe só o `vendedor_id` e lê nome e tipo sugerido de `saldos`), `lote.tsx`,
 `lancamentos.tsx` (do dia: reimprimir, excluir). Recibo: `utils/coletaHelpers.ts`
 (`gerarLinhasRecibo`) e `services/coletaRecibos.ts` (impressão; se a via original não saiu, a
 primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo/docs/references/api-contract.md`.

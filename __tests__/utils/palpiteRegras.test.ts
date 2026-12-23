@@ -81,6 +81,14 @@ describe('regraDaModalidade', () => {
     expect(mod('GINST', 2)).toMatchObject({ tipo: 'grupo', minDigitos: 2, maxDigitos: 2, faixa: 'grupo' });
   });
 
+  it('tamanho fora da faixa (link adulterado) não é suportado (A58)', () => {
+    for (const sigla of ['M', 'MI', 'DG1/5']) {
+      expect(mod(sigla, 21, 5).tipo).toBe('nao_suportada');
+      expect(mod(sigla, 999_999_998, 5).tipo).toBe('nao_suportada');
+    }
+    expect(mod('MI', 10).maxDigitos).toBe(10);
+  });
+
   it('bilhetinho e sigla desconhecida não são suportadas', () => {
     expect(mod('BIL', 4).tipo).toBe('nao_suportada');
     // Sem ramo em func_trg_mv_sorteio_regular: nunca premiariam.

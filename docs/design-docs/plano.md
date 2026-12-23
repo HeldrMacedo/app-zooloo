@@ -198,6 +198,11 @@ O comportamento do PDV é parametrizado por flags **no próprio vendedor** — o
 
 - **Validação no app:** comprimento = `tamanho_max`; apenas dígitos (grupo: 01–25); colocações dentro de `qtd_colocacao_premio`; valor entre `limite_palpite_min/max` (`cad_modalidade_jb`).
 - **Validação obrigatória no backend:** limites de área/extração/descarga, cotação especial (`cfg_palpite_cotado`), janela de `hora_limite`, e **toda** a precificação.
+
+> **Decidido em [ADR-004](adr/ADR-004-estimativa-e-valor-oficial.md):** o app orienta o formato e
+> antecipa só as restrições que o servidor informa. Não confere valor mínimo nem máximo; quem recusa é
+> o servidor. A lista acima é o plano original.
+
 - **Cálculo de valor total:** soma de `valor_palpite` por palpite × nº de colocações jogadas. `[a confirmar com amostras — string posicional]`
 - **Cálculo de prêmio:** `valor_palpite × multiplicador_colocacao_NN` (ou cotação de `cfg_area_cotacao`). **Feito por trigger.**
 
@@ -322,6 +327,8 @@ src/
 ### 5.2 Navegação
 
 Expo Router (já adotado). Stack para fluxos de aposta, Tabs para áreas principais, rota protegida que redireciona a `login` quando não há token válido (estender o guard já existente em `AuthContext`).
+
+> **Decidido em [ADR-005](adr/ADR-005-navegacao-expo-router.md):** rotas públicas, abas e deep links.
 
 ### 5.3 Estado
 

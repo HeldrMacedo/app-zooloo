@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { AppState } from 'react-native';
 
 import { AuthProvider, useAuth } from '../../context/AuthContext';
 import AuthService from '../../services/auth';
@@ -16,6 +17,7 @@ jest.mock('../../services/auth', () => ({
     login: jest.fn(),
     logout: jest.fn(),
     aoEncerrarSessao: jest.fn(() => () => {}),
+    coletorRevogado: jest.fn(async () => false),
   },
 }));
 
@@ -74,6 +76,7 @@ describe('AuthContext — permissões', () => {
 
   it('carrega as permissões guardadas quando autenticado', async () => {
     (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(true);
+    (AuthService.getStoredUser as jest.Mock).mockResolvedValue({ id: '1' });
     (AuthService.getStoredPermissoes as jest.Mock).mockResolvedValue(permissoes);
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -107,6 +110,14 @@ describe('AuthContext', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.user).toBeNull();
+  });
+
+  it('token que sobrou sem usuário (exclusão que falhou) não autentica', async () => {
+    (AuthService.isAuthenticated as jest.Mock).mockResolvedValue(true);
+    (AuthService.getStoredUser as jest.Mock).mockResolvedValue(null);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isAuthenticated).toBe(false);
   });
 
   it('carrega user e terminal quando isAuthenticated=true', async () => {
@@ -194,5 +205,85 @@ describe('AuthContext — sessão que caiu', () => {
 
     expect(result.current.user).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
+  });
+});
+
+describe('AuthContext — perfil de coletor revogado', () => {
+  const coletor = { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' };
+  let voltarAoApp;
+
+  beforeEach(() => {
+    voltarAoApp = undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_e, fn) => {
+      voltarAoApp = () => fn('active');
+      return { remove: () => (voltarAoApp = undefined) };
+    });
+    AuthService.aoEncerrarSessao.mockImplementation(() => () => {});
+    AuthService.isAuthenticated.mockResolvedValue(false);
+    AuthService.logout.mockResolvedValue(undefined);
+    AuthService.coletorRevogado.mockResolvedValue(false);
+  });
+  afterEach(() => AppState.addEventListener.mockRestore());
+
+  async function abrirLogado(perfil) {
+    AuthService.login.mockResolvedValue({ success: true, message: 'ok', user: { id: '1' }, coletor: perfil });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => { await result.current.login({ login: 'c', password: 'x' }); });
+    return result;
+  }
+
+  it('volta ao app: revogado perde o perfil e continua logado', async () => {
+    const result = await abrirLogado(coletor);
+    AuthService.coletorRevogado.mockResolvedValue(true);
+    await act(async () => voltarAoApp());
+    expect(result.current.coletor).toBeNull();
+    expect(result.current.isAuthenticated).toBe(true);
+  });
+
+  it('volta ao app: sem revogação confirmada mantém o perfil', async () => {
+    const result = await abrirLogado(coletor);
+    await act(async () => voltarAoApp());
+    expect(AuthService.coletorRevogado).toHaveBeenCalledTimes(1);
+    expect(result.current.coletor).toEqual(coletor);
+  });
+
+  it('quem não é coletor não consulta', async () => {
+    await abrirLogado(null);
+    expect(voltarAoApp).toBeUndefined();
+    expect(AuthService.coletorRevogado).not.toHaveBeenCalled();
+  });
+
+  it('abertura do app com perfil guardado também confere', async () => {
+    AuthService.isAuthenticated.mockResolvedValue(true);
+    AuthService.getStoredUser.mockResolvedValue({ id: '1' });
+    AuthService.getStoredColetor.mockResolvedValue(coletor);
+    AuthService.coletorRevogado.mockResolvedValue(true);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    await waitFor(() => expect(result.current.coletor).toBeNull());
+  });
+
+  it('resposta do operador anterior não tira o perfil do atual', async () => {
+    const result = await abrirLogado(coletor);
+    let responder;
+    AuthService.coletorRevogado.mockReturnValue(new Promise((r) => (responder = r)));
+    act(() => voltarAoApp());
+    await act(async () => { await result.current.logout(); });
+    await act(async () => { await result.current.login({ login: 'd', password: 'x' }); });
+    await act(async () => responder(true));
+    expect(result.current.coletor).toEqual(coletor);
+  });
+
+  it('logout lento não derruba o operador que entrou depois', async () => {
+    const result = await abrirLogado(null);
+    let concluir;
+    AuthService.logout.mockReturnValue(new Promise((r) => (concluir = r)));
+    let saida;
+    act(() => { saida = result.current.logout(); });
+    expect(result.current.isAuthenticated).toBe(false);
+    await act(async () => { await result.current.login({ login: 'd', password: 'x' }); });
+    await act(async () => { concluir(); await saida; });
+    expect(result.current.isAuthenticated).toBe(true);
   });
 });

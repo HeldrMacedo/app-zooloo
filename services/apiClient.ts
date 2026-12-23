@@ -1,6 +1,6 @@
 import * as Application from 'expo-application';
 import { REQUEST_TIMEOUT_MS, getApiBaseUrl } from './apiConfig';
-import { getToken } from './secureStorage';
+import { geracaoDaSessao, getToken } from './secureStorage';
 
 export interface ApiEnvelope<T> {
   status: 'success' | 'error';
@@ -69,9 +69,11 @@ async function timedFetch(url: string, init: RequestInit, timeoutMs = REQUEST_TI
 
 /**
  * Single-flight refresh: múltiplas chamadas concorrentes que percebem 401/expiração
- * compartilham a mesma promessa de refresh em vez de disparar várias rotações.
+ * compartilham a mesma promessa de refresh em vez de disparar várias rotações (o backend trata o
+ * reuso do refresh como roubo e derruba todas as sessões). Vale por sessão: o operador novo não
+ * espera o refresh do anterior.
  */
-let refreshInFlight: Promise<string | null> | null = null;
+let refreshInFlight: { geracao: number; promessa: Promise<string | null> } | null = null;
 type RefreshFn = () => Promise<string | null>;
 let refreshFn: RefreshFn | null = null;
 
@@ -83,19 +85,47 @@ export function setRefreshHandler(fn: RefreshFn) {
   refreshFn = fn;
 }
 
-async function performRefresh(): Promise<string | null> {
-  if (!refreshFn) return null;
-  if (!refreshInFlight) {
-    refreshInFlight = refreshFn().finally(() => {
-      refreshInFlight = null;
-    });
+/** Sessão (geração) em que uma troca de senha está em andamento. */
+let renovacaoSuspensaEm: number | null = null;
+
+/**
+ * Roda a troca de senha sem refresh em paralelo: espera o que estiver em voo e impede novos na mesma
+ * sessão. A troca revoga o refresh atual; reapresentá-lo depois disso revogaria também o par novo.
+ */
+export async function semRenovar<T>(operacao: () => Promise<T>): Promise<T> {
+  while (refreshInFlight) await refreshInFlight.promessa.catch(() => null);
+  const geracao = geracaoDaSessao();
+  // Duas trocas juntas: a que falhasse primeiro liberaria o refresh que a outra revogou.
+  if (renovacaoSuspensaEm === geracao) throw new Error('Já há uma troca de senha em andamento.');
+  renovacaoSuspensaEm = geracao;
+  try {
+    return await operacao();
+  } finally {
+    if (renovacaoSuspensaEm === geracao) renovacaoSuspensaEm = null;
   }
-  return refreshInFlight;
+}
+
+export async function performRefresh(): Promise<string | null> {
+  if (!refreshFn) return null;
+  const geracao = geracaoDaSessao();
+  if (renovacaoSuspensaEm === geracao) return null;
+  if (refreshInFlight?.geracao !== geracao) {
+    const atual = {
+      geracao,
+      promessa: refreshFn().finally(() => {
+        if (refreshInFlight === atual) refreshInFlight = null;
+      }),
+    };
+    refreshInFlight = atual;
+  }
+  return refreshInFlight.promessa;
 }
 
 interface CallOptions {
   /** Pular auth (login, refreshToken). */
   skipAuth?: boolean;
+  /** Bearer explícito, junto com `skipAuth`: o token da sessão que está saindo, não o guardado. */
+  bearer?: string;
   /** Pular retry em 401 (evita loop quando o próprio refresh dá 401). */
   skipRetry?: boolean;
   /** Timeout custom (ms). */
@@ -111,7 +141,8 @@ export async function apiCall<T>(
   body: Record<string, unknown>,
   opts: CallOptions = {},
 ): Promise<T> {
-  let token: string | null = null;
+  let token: string | null = opts.bearer ?? null;
+  const geracao = geracaoDaSessao();
 
   if (!opts.skipAuth) {
     token = await getToken();
@@ -119,6 +150,8 @@ export async function apiCall<T>(
       const refreshed = await performRefresh();
       if (refreshed) token = refreshed;
     }
+    // Trocou a sessão antes do envio: 401 porque nada foi enviado (0 seria "pode ter sido gravado").
+    if (geracao !== geracaoDaSessao()) throw new ApiError(401, 'A sessão mudou. Tente de novo.');
   }
 
   const headers: Record<string, string> = {
@@ -145,10 +178,10 @@ export async function apiCall<T>(
   }
 
   // Retry transparente em 401 (token revogado server-side / clock skew)
-  if (res.status === 401 && !opts.skipAuth && !opts.skipRetry) {
+  if (res.status === 401 && !opts.skipAuth && !opts.skipRetry && geracao === geracaoDaSessao()) {
     const refreshed = await performRefresh();
     // Trocou o operador com a chamada em voo: repeti-la mandaria os dados de um com o token de outro.
-    if (refreshed && decodeJwt(refreshed)?.userid === (token ? decodeJwt(token)?.userid : undefined)) {
+    if (refreshed && geracao === geracaoDaSessao() && decodeJwt(refreshed)?.userid === (token ? decodeJwt(token)?.userid : undefined)) {
       return apiCall<T>(body, { ...opts, skipRetry: true });
     }
   }

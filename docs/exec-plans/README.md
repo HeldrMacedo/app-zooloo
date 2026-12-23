@@ -22,12 +22,11 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ### Planos de dívida técnica de 22/12/2026
 
-Os 55 itens da [fila](tech-debt.md) têm identificadores estáveis A01–A55. As prioridades são propostas. P0 trata riscos imediatos e pré-requisitos, P1 protege a operação, P2 amplia cobertura e eficiência e P3 reúne melhorias opcionais. Os planos de decisão exigem resposta antes de mudar regras.
+Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01–A55 (novos seguem de A56). As prioridades são propostas. P0 trata riscos imediatos e pré-requisitos, P1 protege a operação, P2 amplia cobertura e eficiência e P3 reúne melhorias opcionais. Os planos de decisão exigem resposta antes de mudar regras.
 
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
 - **P0** [Reenvio seguro e recuperação de vendas pendentes](active/2026-12-22-dt-pendencia.md) — A15, A17, A18, A37, A40
-- **P0** [Serialização de credenciais e perfil de coletor](active/2026-12-22-dt-sessao.md) — A16, A54, A25
 - **P1** [Limite do carrinho e estados do Preview](active/2026-12-22-dt-carrinho.md) — A39, A30, A38
 - **P1** [Repetição de Por Cada e rateio entre extrações](active/2026-12-22-dt-repeticao.md) — A46
 - **P1** [Confirmação, atualização e recibos da coleta](active/2026-12-22-dt-coleta.md) — A50, A52, A51, A53, A43, A55
@@ -35,7 +34,6 @@ Sessão e recuperação local podem começar juntas. Para pendência e repetiç�
 - **P2** [Homologação de impressão, relatórios e pós-venda](active/2026-12-22-dt-pos.md) — A42, A44, A45, A47, A48, A41
 - **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
 - **P2** [Cobertura por arquivo e jornada Maestro](active/2026-12-22-dt-cobertura.md) — A35, A36
-- **P2** [Responsabilidade pelos valores e decisões de navegação](active/2026-12-22-dt-arquitetura.md) — A26, A27, A28
 - **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
 - **Decisão** [Decisões da banca sobre venda e instantâneos](active/2026-12-22-dt-produto-venda.md) — A02, A03, A04, A05, A06, A07, A08, A13
 - **Decisão** [Políticas de prêmio, autorização, coleta e acesso](active/2026-12-22-dt-produto-operacao.md) — A01, A14, A09, A10, A11, A12
@@ -67,6 +65,10 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-arquitetura](completed/2026-12-22-dt-arquitetura.md) — A26/A27/A28: ADR-004 (estimativa × valor
+  oficial) e ADR-005 (Expo Router, rotas públicas e deep links)
+- [2026-12-22-dt-sessao](completed/2026-12-22-dt-sessao.md) — A16/A54/A25: fila de credenciais com geração de
+  sessão, perfil de coletor revalidado e testes do `exp` (testado em aparelho em 2026-12-23)
 - [2026-12-15-p2-p3-comissao-premios-cobertura](completed/2026-12-15-p2-p3-comissao-premios-cobertura.md) — CR-06/16/17:
   comissão nula, Resetar limpa os intervalos e gate de cobertura de volta (testado em aparelho, sem impressão)
 - [2026-12-15-p2-recuperacao-repeticao](completed/2026-12-15-p2-recuperacao-repeticao.md) — CR-07/08/09/10/13/15:

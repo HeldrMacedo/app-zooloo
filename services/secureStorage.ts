@@ -17,6 +17,32 @@ const LEGACY_USER_KEY = 'userData';
 
 const secureAvailable = Platform.OS === 'ios' || Platform.OS === 'android';
 
+/**
+ * Fila única de quem grava ou apaga credenciais: cada operação termina antes da próxima começar.
+ * Nunca espere a rede nem chame `naFila` dentro de uma operação da fila (travaria).
+ */
+let fila: Promise<unknown> = Promise.resolve();
+
+export function naFila<T>(operacao: () => Promise<T>): Promise<T> {
+  const resultado = fila.then(operacao);
+  fila = resultado.catch(() => {});
+  return resultado;
+}
+
+/**
+ * Geração da sessão: muda, na hora, em login, logout, troca de senha e sessão encerrada. Quem espera
+ * a rede guarda a geração antes e descarta a resposta se ela mudou.
+ */
+let geracao = 0;
+
+export function geracaoDaSessao(): number {
+  return geracao;
+}
+
+export function novaGeracao(): number {
+  return ++geracao;
+}
+
 async function setSecure(key: string, value: string): Promise<void> {
   if (secureAvailable) {
     await SecureStore.setItemAsync(key, value, {
@@ -47,15 +73,22 @@ export async function saveToken(token: string): Promise<void> {
 }
 
 export async function getToken(): Promise<string | null> {
-  let token = await getSecure(TOKEN_KEY);
-  if (token) return token;
-  const legacy = await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
-  if (legacy) {
-    await setSecure(TOKEN_KEY, legacy);
-    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY);
-    token = legacy;
-  }
-  return token;
+  const token = await getSecure(TOKEN_KEY);
+  if (token || !(await AsyncStorage.getItem(LEGACY_TOKEN_KEY))) return token;
+  return naFila(async () => {
+    // Relê na fila: um logout pode ter apagado o token antigo enquanto esperava.
+    const legado = await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+    if (legado) {
+      await setSecure(TOKEN_KEY, legado);
+      await AsyncStorage.removeItem(LEGACY_TOKEN_KEY);
+    }
+    return getSecure(TOKEN_KEY);
+  });
+}
+
+/** Como `getToken`, sem migrar o token antigo: para uso dentro da fila. */
+export async function lerToken(): Promise<string | null> {
+  return (await getSecure(TOKEN_KEY)) ?? AsyncStorage.getItem(LEGACY_TOKEN_KEY);
 }
 
 export async function clearToken(): Promise<void> {
@@ -182,4 +215,20 @@ export async function saveDeviceSerialStored(serial: string): Promise<void> {
 
 export async function getDeviceSerialStored(): Promise<string | null> {
   return getSecure(DEVICE_SERIAL_KEY);
+}
+
+/** Apaga toda a sessão, tokens primeiro. Tenta todas as chaves e só então lança, se alguma falhou. */
+export async function apagarSessao(): Promise<void> {
+  const resultados = [
+    ...(await Promise.allSettled([clearToken(), clearRefreshToken()])),
+    ...(await Promise.allSettled([
+      clearUser(),
+      clearVendedorId(),
+      clearTerminal(),
+      clearColetor(),
+      clearPermissoes(),
+    ])),
+  ];
+  const falha = resultados.find((r) => r.status === 'rejected');
+  if (falha) throw falha.reason;
 }

@@ -9,7 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { limparChavesPendentes } from '@/services/coletaChaves';
 import { ApiError } from '@/services/apiClient';
 
-jest.mock('@/services/coletaService', () => ({ ColetaService: { lancar: jest.fn() } }));
+jest.mock('@/services/coletaService', () => ({ ColetaService: { lancar: jest.fn(), saldos: jest.fn() } }));
 jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -31,6 +31,18 @@ const recibo = {
   repetido: false,
 };
 
+const pontos = [
+  { vendedor_id: 1, nome: 'Maria', tipo_sugerido: 'coleta' },
+  { vendedor_id: 2, nome: 'José', tipo_sugerido: 'pagamento' },
+];
+
+/** Abre a tela e espera o ponto carregar (o nome vem do servidor, não da URL). */
+const abrir = async () => {
+  const tela = render(<LancamentoScreen />);
+  await tela.findByPlaceholderText('0,00');
+  return tela;
+};
+
 /** Botão do Alert mais recente. */
 const apertar = (rotulo) =>
   act(() => {
@@ -41,7 +53,8 @@ describe('LancamentoScreen (coleta)', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     await limparChavesPendentes();
-    useLocalSearchParams.mockReturnValue({ vendedor_id: '1', nome: 'Maria', tipo_sugerido: 'coleta' });
+    useLocalSearchParams.mockReturnValue({ vendedor_id: '1' });
+    ColetaService.saldos.mockResolvedValue({ pontos });
     ColetaService.lancar.mockResolvedValue({ lancamentos: [recibo] });
     PrinterService.printReceipt.mockResolvedValue(true);
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -55,7 +68,7 @@ describe('LancamentoScreen (coleta)', () => {
   });
 
   it('lança a coleta sugerida, imprime o recibo e volta', async () => {
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10,50');
     fireEvent.changeText(getByPlaceholderText('Observação (opcional)'), '  troco ');
     fireEvent.press(getByText('Lançar'));
@@ -70,8 +83,79 @@ describe('LancamentoScreen (coleta)', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
   });
 
-  it('valor inválido não chama o backend', () => {
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+  it('nome e tipo da URL são ignorados: valem os do ponto que vai receber o lançamento (A59)', async () => {
+    useLocalSearchParams.mockReturnValue({ vendedor_id: '2', nome: 'Maria', tipo_sugerido: 'coleta' });
+    const { getByText, queryByText, getByPlaceholderText } = await abrir();
+    expect(getByText('José')).toBeTruthy();
+    expect(queryByText('Maria')).toBeNull();
+
+    fireEvent.changeText(getByPlaceholderText('0,00'), '10');
+    fireEvent.press(getByText('Lançar'));
+    await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalled());
+    expect(ColetaService.lancar.mock.calls[0][0][0]).toMatchObject({ vendedor_id: 2, tipo: 'pagamento' });
+  });
+
+  it('link para outro ponto com a tela aberta troca o ponto e zera o formulário', async () => {
+    const tela = await abrir();
+    fireEvent.changeText(tela.getByPlaceholderText('0,00'), '10');
+    useLocalSearchParams.mockReturnValue({ vendedor_id: '2' });
+    tela.rerender(<LancamentoScreen />);
+    await tela.findByText('José');
+    expect(tela.queryByText('Maria')).toBeNull();
+    expect(tela.getByPlaceholderText('0,00').props.value).toBe('');
+  });
+
+  it('troca de ponto com lançamento em voo: a resposta avisa, mas não fecha a tela do outro ponto', async () => {
+    let liberar;
+    ColetaService.lancar.mockReturnValue(new Promise((r) => (liberar = r)));
+    PrinterService.printReceipt.mockResolvedValue(false);
+    const tela = await abrir();
+    fireEvent.changeText(tela.getByPlaceholderText('0,00'), '10');
+    fireEvent.press(tela.getByText('Lançar'));
+    await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalledTimes(1));
+
+    useLocalSearchParams.mockReturnValue({ vendedor_id: '2' });
+    tela.rerender(<LancamentoScreen />);
+    await tela.findByText('José');
+    await act(async () => liberar({ lancamentos: [recibo] }));
+
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Lançamento registrado', expect.any(String), expect.anything()));
+    apertar('OK');
+    expect(router.back).not.toHaveBeenCalled();
+    expect(tela.getByText('José')).toBeTruthy();
+  });
+
+  it('resposta atrasada do ponto anterior não troca o ponto da tela', async () => {
+    let liberar;
+    ColetaService.saldos.mockReturnValueOnce(new Promise((r) => (liberar = r)));
+    const tela = render(<LancamentoScreen />);
+    useLocalSearchParams.mockReturnValue({ vendedor_id: '2' });
+    tela.rerender(<LancamentoScreen />);
+    await tela.findByText('José');
+    await act(async () => liberar({ pontos }));
+    expect(tela.getByText('José')).toBeTruthy();
+    expect(tela.queryByText('Maria')).toBeNull();
+  });
+
+  it.each([['99'], ['abc'], [undefined]])('ponto %s fora da carteira: avisa e não deixa lançar', async (vendedor_id) => {
+    useLocalSearchParams.mockReturnValue({ vendedor_id, nome: 'Maria' });
+    const { findByText, queryByText } = render(<LancamentoScreen />);
+    await findByText('Ponto não encontrado na sua carteira.');
+    expect(queryByText('Lançar')).toBeNull();
+    expect(queryByText('Maria')).toBeNull();
+  });
+
+  it('falha ao carregar o ponto mostra o erro e tenta de novo', async () => {
+    ColetaService.saldos.mockRejectedValueOnce(new Error('Sem conexão'));
+    const { findByText, getByText, queryByText } = render(<LancamentoScreen />);
+    await findByText('Sem conexão');
+    expect(queryByText('Lançar')).toBeNull();
+    fireEvent.press(getByText('Tentar novamente'));
+    await findByText('Maria');
+  });
+
+  it('valor inválido não chama o backend', async () => {
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), 'abc');
     fireEvent.press(getByText('Lançar'));
     expect(ColetaService.lancar).not.toHaveBeenCalled();
@@ -79,7 +163,7 @@ describe('LancamentoScreen (coleta)', () => {
   });
 
   it('tipo contrário ao sugerido pede confirmação antes de lançar', async () => {
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.press(getByText('Pagamento'));
     fireEvent.changeText(getByPlaceholderText('0,00'), '5');
     fireEvent.press(getByText('Lançar'));
@@ -94,8 +178,8 @@ describe('LancamentoScreen (coleta)', () => {
   });
 
   it('sem tipo sugerido (saldo zerado) não pede confirmação', async () => {
-    useLocalSearchParams.mockReturnValue({ vendedor_id: '1', nome: 'Maria', tipo_sugerido: '' });
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    ColetaService.saldos.mockResolvedValue({ pontos: [{ ...pontos[0], tipo_sugerido: null }] });
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '5');
     fireEvent.press(getByText('Lançar'));
     await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalled());
@@ -103,7 +187,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('erro de rede: mostra o erro e o reenvio reusa a mesma chave', async () => {
     ColetaService.lancar.mockRejectedValueOnce(new Error('Sem conexão'));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
@@ -121,7 +205,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('mudou o valor depois da falha: usa outra chave', async () => {
     ColetaService.lancar.mockRejectedValueOnce(new Error('Sem conexão'));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
     await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalledTimes(1));
@@ -136,7 +220,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('voltar ao conteúdo original depois de mudar reusa a chave pendente', async () => {
     ColetaService.lancar.mockRejectedValue(new Error('Sem conexão'));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     for (const [i, v] of ['10', '12', '10'].entries()) {
       fireEvent.changeText(getByPlaceholderText('0,00'), v);
       fireEvent.press(getByText('Lançar'));
@@ -149,13 +233,13 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('remontar a tela depois de falha reusa a chave (resposta pode ter se perdido)', async () => {
     ColetaService.lancar.mockRejectedValueOnce(new Error('Sem conexão'));
-    const primeira = render(<LancamentoScreen />);
+    const primeira = await abrir();
     fireEvent.changeText(primeira.getByPlaceholderText('0,00'), '10');
     fireEvent.press(primeira.getByText('Lançar'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     primeira.unmount();
 
-    const segunda = render(<LancamentoScreen />);
+    const segunda = await abrir();
     fireEvent.changeText(segunda.getByPlaceholderText('0,00'), '10');
     fireEvent.press(segunda.getByText('Lançar'));
     await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalledTimes(2));
@@ -163,8 +247,8 @@ describe('LancamentoScreen (coleta)', () => {
     expect(a).toBe(b);
   });
 
-  it('mostra o valor interpretado embaixo do campo', () => {
-    const { getByPlaceholderText, getByText, queryByText } = render(<LancamentoScreen />);
+  it('mostra o valor interpretado embaixo do campo', async () => {
+    const { getByPlaceholderText, getByText, queryByText } = await abrir();
     expect(queryByText(/Valor:/)).toBeNull();
     fireEvent.changeText(getByPlaceholderText('0,00'), '1.500');
     expect(getByText('Valor: R$ 1.500,00')).toBeTruthy();
@@ -172,7 +256,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('falha na impressão avisa que o lançamento foi gravado e mantém o fluxo', async () => {
     PrinterService.printReceipt.mockResolvedValue(false);
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
 
@@ -187,7 +271,7 @@ describe('LancamentoScreen (coleta)', () => {
   it('dois toques seguidos lançam uma vez só', async () => {
     let liberar;
     ColetaService.lancar.mockReturnValue(new Promise((r) => (liberar = r)));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
     fireEvent.press(getByText('Lançar'));
@@ -200,7 +284,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('mudar só a observação depois da falha reusa a chave (o backend ignora a observação no reenvio)', async () => {
     ColetaService.lancar.mockRejectedValueOnce(new ApiError(0, 'Tempo de conexão esgotado.'));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
@@ -214,7 +298,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('recusa do servidor (422) libera a chave e não fala em "pode ter sido gravado"', async () => {
     ColetaService.lancar.mockRejectedValueOnce(new ApiError(422, 'Ponto do lançamento 1 não encontrado na sua carteira'));
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
     await waitFor(() =>
@@ -229,7 +313,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('reenvio que o servidor reconhece (repetido) avisa que já estava registrado', async () => {
     ColetaService.lancar.mockResolvedValue({ lancamentos: [{ ...recibo, repetido: true }] });
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
 
@@ -242,7 +326,7 @@ describe('LancamentoScreen (coleta)', () => {
 
   it('resposta sem recibo não mostra erro de JS: avisa que foi registrado', async () => {
     ColetaService.lancar.mockResolvedValue({ lancamentos: [] });
-    const { getByText, getByPlaceholderText } = render(<LancamentoScreen />);
+    const { getByText, getByPlaceholderText } = await abrir();
     fireEvent.changeText(getByPlaceholderText('0,00'), '10');
     fireEvent.press(getByText('Lançar'));
 

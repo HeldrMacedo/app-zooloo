@@ -81,12 +81,12 @@ describe('SaldosScreen (coleta)', () => {
     expect(queryByText('Ana')).toBeTruthy();
   });
 
-  it('tocar num ponto abre o lançamento com o ponto e o tipo sugerido', async () => {
+  it('tocar num ponto abre o lançamento só com o id do ponto', async () => {
     const { findByText } = render(<SaldosScreen />);
     fireEvent.press(await findByText('José'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/coleta/lancamento',
-      params: { vendedor_id: '2', nome: 'José', tipo_sugerido: 'pagamento' },
+      params: { vendedor_id: '2' },
     });
   });
 

@@ -61,14 +61,48 @@ sessões individuais (botão "sair de todos os dispositivos" → `logoutAll`).
   navegação (`Stack.Protected` em `app/_layout.tsx`) e o login volta. Falha de rede, `5xx` ou
   `429` no refresh não apagam os tokens.
 - O login apaga a sessão anterior antes de gravar a nova e grava o access token por último.
+- O logout apaga o aparelho primeiro e revoga no servidor depois, com o próprio access no Bearer: servidor
+  lento não segura a saída. Se o access foi recusado (`401`), o app troca o par e revoga o novo, menos quando
+  o refresh já tinha sido enviado (o reuso derrubaria os outros aparelhos).
+- Par novo que chega e é descartado (refresh, login ou troca de senha de sessão anterior) também é revogado.
 - Chamada recusada com `401` só é repetida se o token renovado for do mesmo usuário, e um refresh
   atrasado não grava nem apaga os tokens de uma sessão nova.
+
+### Quem grava credenciais: fila e geração
+
+Login, logout, refresh, troca de senha, sessão recusada, perfil de coletor revogado, `vendedor_id`
+consultado e a migração do token antigo gravam ou apagam a sessão. Todos passam pela fila única `naFila`
+(`services/secureStorage.ts`): um termina antes do outro começar.
+
+- **Rede fica fora da fila.** Só a gravação entra nela. Não espere refresh nem chame `naFila` (ou
+  `getToken`, que pode migrar o token antigo) de dentro da fila: trava. Lá dentro use `lerToken`.
+- **Geração:** login, logout, troca de senha e queda mudam `geracaoDaSessao()` na hora. Quem espera a rede
+  guarda a geração antes e descarta a resposta se ela mudou.
+- **Gravação que falha no meio** apaga tudo e encerra a sessão; nunca sobra par misto nem o par anterior,
+  que o servidor já trocou. No refresh, o refresh novo é gravado antes do access: se o app fechar entre os
+  dois, a sessão ainda se renova.
+- **Um refresh por vez e por sessão** (`performRefresh`): o reuso de um refresh derruba todas as sessões do
+  usuário no backend. O operador novo não espera o refresh do anterior.
+- **Troca de senha** roda em `semRenovar`: espera o refresh em voo e suspende novos até gravar o par, porque a
+  troca revoga o refresh atual. Em `401` renova e tenta de novo uma vez.
+- `apiCall` que ainda não saiu quando a sessão mudou falha com `401` local e não é enviada.
+- `AuthContext` publica usuário, terminal, coletor e permissões num estado só, e ignora resposta de uma
+  operação anterior à última.
+
+### Perfil de coletor revogado
+
+O perfil vem no login. Ao abrir o app e a cada volta para ele, quem tem o perfil consulta
+`ColetaRestService::lancamentos` (sem parâmetros): `422` = não é mais coletor, e o menu e as rotas
+`/coleta/*` somem; o operador segue logado. Rede, `5xx` e `429` não decidem nada: o perfil fica como
+estava. Perfil **novo** só aparece no próximo login. A autorização final é sempre do backend.
 
 ### Por que o app abre offline
 
 `isAuthenticated()` decodifica o JWT **localmente** (sem rede). Se `exp` ainda
-está no futuro, assume válido — maquinetas POS Android conseguem ligar e operar
-sem internet, e o validateToken contra o servidor só roda quando há rede.
+está no futuro (folga de 30 s), assume válido — maquinetas POS Android conseguem ligar e operar
+sem internet. Com o token vencido e sem rede, o app pede login, mas não apaga o refresh. A duração nunca é
+fixa no app: só o `exp` conta. Com rede, a abertura confere o token (`validateToken`): recusado
+com `401`, tenta o refresh; se ele também for recusado, pede login.
 
 ---
 
@@ -222,6 +256,7 @@ Cobertos em `__tests__/`:
 - `services/apiConfig.test.ts` — resolução de URL, enforcement HTTPS
 - `services/apiClient.test.ts` — decode JWT, retry 401, refresh single-flight
 - `services/auth.test.ts` — login+serial, terminal, logout, refresh, offline
+- `services/authConcorrencia.test.ts` — respostas atrasadas, gravação que falha, limite do `exp`, coletor revogado
 - `services/deviceSerial.test.ts` — Android ID / iOS / fallback UUID
 - `context/AuthContext.test.tsx` — estado, login/logout, terminal no contexto
 - `app/login.test.tsx` — render, engrenagem, validação, submit, alertas

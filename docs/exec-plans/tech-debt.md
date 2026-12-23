@@ -34,11 +34,13 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 - [ ] [A15](active/2026-12-22-dt-pendencia.md) O backend não recebe o vendedor esperado no `registrar`: o app confere em `me` antes de
       reenviar, mas uma troca de vínculo entre as duas chamadas ainda duplicaria. Fechar exige
       mudança de contrato.
-- [ ] [A16](active/2026-12-22-dt-sessao.md) Login, logout, refresh e troca de senha gravam credenciais sem uma trava comum; há
-      conferências pontuais, não serialização.
 - [ ] [A17](active/2026-12-22-dt-pendencia.md) Registro de venda pendente ilegível é só guardado à parte (`…:ilegivel:<hora>`), sem aviso
       na tela.
 - [ ] [A18](active/2026-12-22-dt-pendencia.md) Venda antiga (sem dono) que nenhum vendedor reconhece fica no aparelho com o aviso (ADR-003).
+
+- [ ] A57 Se o servidor troca o par e a resposta se perde (rede ou os 15 s de timeout), o app não conhece o par
+      novo e não tem como revogá-lo no logout: vale até expirar. O que chega e é descartado já é revogado.
+      Fechar exige o backend revogar os descendentes do refresh (`parent_jti`) no `logout`.
 
 ## Verificação mecânica (transformar regra escrita em checagem)
 
@@ -49,19 +51,6 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 - [ ] [A22](active/2026-12-22-dt-qualidade.md) CI (GitHub Actions) rodando `npm run check` em PR.
 - [ ] [A23](active/2026-12-22-dt-qualidade.md) Hook (pre-commit ou Stop do Claude Code) rodando `npm run check`.
 - [ ] [A24](active/2026-12-22-dt-qualidade.md) Script que confere as classes/métodos usados em `apiCall` contra os services do backend.
-
-## Docs e regras com conflito
-
-- [ ] [A25](active/2026-12-22-dt-sessao.md) **TTL do access token:** o backend usa `ACCESS_TTL_SECONDS = 86400` (24 h), já refletido em
-      `docs/design-docs/autenticacao.md`; decidido manter 24 h em 2026-12-23 (ADR-002 do backend).
-      Docs e skill alinhados; faltam os testes do limite do `exp` no plano.
-- [ ] [A26](active/2026-12-22-dt-arquitetura.md) ADR sobre o limite "total estimado para UX" × "valor oficial" (rascunho em
-      `docs/design-docs/golden-principles.md` §1).
-- [ ] [A27](active/2026-12-22-dt-arquitetura.md) A skill `.agents/skills/zooloo_regras_negocio` manda validar valor mín/máx no app;
-      `docs/design-docs/plano.md` §7 diz que o servidor valida. Definir: app valida só para
-      UX, servidor é autoritativo — e registrar no ADR acima.
-- [ ] [A28](active/2026-12-22-dt-arquitetura.md) `README.md` antigo citava um ADR `001-por-que-expo-router` que estava vazio — escrever
-      o ADR de verdade se a decisão ainda importa.
 
 ## Jogos instantâneos
 
@@ -153,6 +142,4 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
       foco antes de o coletor confirmar (a confirmação mostra o tipo de cada linha).
 - [ ] [A52](active/2026-12-22-dt-coleta.md) Falha na recarga depois de excluir em "Lançamentos do dia" fica silenciosa.
 - [ ] [A53](active/2026-12-22-dt-coleta.md) `accessibilityLabel` do botão de tipo no lote não diz o tipo atual.
-- [ ] [A54](active/2026-12-22-dt-sessao.md) `login()` grava o perfil de coletor depois do token; o perfil só é relido no próximo login
-      (coletor desativado continua vendo o menu até sair; o backend recusa as chamadas).
 - [ ] [A55](active/2026-12-22-dt-coleta.md) Validar em aparelho: impressora, matar o app com lançamento em andamento e reenviar.

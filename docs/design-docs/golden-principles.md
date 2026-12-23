@@ -9,17 +9,21 @@ Invariantes que todo código do app respeita. Cada item diz **como é verificado
 Prêmio, comissão, limite de aposta e validação de ganhador são calculados no backend
 (triggers PostgreSQL do banco `applications`; `teste` nos testes automatizados do backend;
 `jb` é só referência legada). O app envia dados brutos e relê os valores calculados.
+Limite completo e exemplo de divergência: [ADR-004](adr/ADR-004-estimativa-e-valor-oficial.md).
 
 - **Permitido:** total *estimado* do carrinho para UX (soma de valores apostados digitados
   pelo vendedor), formatação de moeda, máscaras de entrada. Fica em `utils/apostaHelpers.ts`
   e nunca vai para o comprovante como valor oficial.
+- **Permitido:** orientar o formato da entrada e antecipar restrição que o servidor informou
+  (`premiacao_maxima`, `qtd_premios`, `qtd_max_palpites`, cotação 0). A recusa do servidor é final.
 - **Exceção decidida (2026-12-01):** o "possível retorno" da cartela de Quininha/Seninha/Lotinha
   é `valor × multiplicador_colocacao_01` (`utils/cartelaDezenas.ts`, `possivelRetorno`). Só na
   tela da cartela; é o mesmo valor que a trigger grava como previsão nesses jogos e nunca vai
   para o comprovante.
 - **Proibido:** multiplicar por cotação, aplicar comissão, decidir se uma aposta passa do
-  limite, decidir ganhador. O comprovante usa só valores da resposta do backend.
-- **Verificação:** manual (revisão).
+  limite de valor, decidir ganhador. O comprovante usa só valores da resposta do backend.
+- **Verificação:** `__tests__/app/preview-valores.test.tsx` (divergência, envio e recusa na venda);
+  nas demais telas, manual (revisão).
 
 ## 2. Toda chamada REST passa pelo `apiCall`
 

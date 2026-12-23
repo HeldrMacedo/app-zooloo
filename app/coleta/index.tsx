@@ -114,11 +114,7 @@ export default function SaldosScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/coleta/lancamento',
-                    params: {
-                      vendedor_id: String(item.vendedor_id),
-                      nome: item.nome,
-                      tipo_sugerido: item.tipo_sugerido ?? '',
-                    },
+                    params: { vendedor_id: String(item.vendedor_id) },
                   })
                 }
               >

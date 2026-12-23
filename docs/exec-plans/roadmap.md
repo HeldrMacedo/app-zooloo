@@ -13,7 +13,6 @@ kanban-plugin: board
 ## 🟡 A Fazer
 
 - [ ] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica
-- [ ] P0 — Serialização de credenciais e perfil de coletor [[2026-12-22-dt-sessao]] #divida-tecnica
 - [ ] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica
 - [ ] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica
 - [ ] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica
@@ -21,7 +20,6 @@ kanban-plugin: board
 - [ ] P2 — Homologação de impressão, relatórios e pós-venda [[2026-12-22-dt-pos]] #divida-tecnica
 - [ ] P2 — Regras de código, contratos e automação de PR [[2026-12-22-dt-qualidade]] #divida-tecnica
 - [ ] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica
-- [ ] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica
 - [ ] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica
 - [ ] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
 - [ ] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica
@@ -51,6 +49,8 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica ✅ 2026-12-23
+- [x] P0 — Serialização de credenciais e perfil de coletor [[2026-12-22-dt-sessao]] #divida-tecnica ✅ 2026-12-23
 - [x] Auditoria app-base: venda (extração × colocação, cotação 0, qtd máx.) [[2026-12-07-venda-paridade-app-base]] #fase/4 ✅ 2026-12-15
 - [x] Auditoria app-base: pule com textos da banca e colunas por impressora [[2026-12-07-pule-parametrizado-colunas]] #fase/5 ✅ 2026-12-15
 - [x] Auditoria app-base: permissões e filtros do pós-venda [[2026-12-07-permissoes-filtros-pos-venda]] #fase/5 ✅ 2026-12-15

@@ -1,5 +1,5 @@
 import { apiCall } from '@/services/apiClient';
-import { getUser, getVendedorId, saveVendedorId } from '@/services/secureStorage';
+import { getUser, getVendedorId, naFila, saveVendedorId } from '@/services/secureStorage';
 
 const usuarioLogado = async () => (await getUser<{ id?: string }>())?.id;
 
@@ -13,9 +13,11 @@ export async function vendedorAtual(): Promise<number> {
 
   const usuario = await usuarioLogado();
   const me = await apiCall<{ vendedor_id?: number }>({ class: 'VendedorRestService', method: 'me' });
-  if (!me?.vendedor_id || (await usuarioLogado()) !== usuario) {
-    throw new Error('Não foi possível identificar o vendedor.');
-  }
-  await saveVendedorId(me.vendedor_id);
-  return me.vendedor_id;
+  return naFila(async () => {
+    if (!me?.vendedor_id || (await usuarioLogado()) !== usuario) {
+      throw new Error('Não foi possível identificar o vendedor.');
+    }
+    await saveVendedorId(me.vendedor_id);
+    return me.vendedor_id;
+  });
 }

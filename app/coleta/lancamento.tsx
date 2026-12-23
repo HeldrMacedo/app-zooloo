@@ -9,13 +9,13 @@ import {
   podeTerSidoGravado,
 } from '@/services/coletaChaves';
 import { imprimirPrimeiraVia } from '@/services/coletaRecibos';
-import type { TipoLancamento } from '@/types/coleta';
+import type { SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { avisoTipoContrario, parseValor, rotuloTipo } from '@/utils/coletaHelpers';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
-import { numberParam, stringParam } from '@/utils/routeParams';
+import { numberParam } from '@/utils/routeParams';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -31,12 +31,57 @@ import {
 
 const TIPOS: TipoLancamento[] = ['coleta', 'pagamento'];
 
+/**
+ * Da URL vem só o id. Nome e tipo sugerido saem da carteira do coletor: um link não consegue
+ * mostrar um ponto e lançar em outro.
+ */
 export default function LancamentoScreen() {
-  const params = useLocalSearchParams<{ vendedor_id?: string; nome?: string; tipo_sugerido?: string }>();
+  const params = useLocalSearchParams<{ vendedor_id?: string }>();
   const vendedorId = numberParam(params.vendedor_id, 0);
-  const nome = stringParam(params.nome, 'Ponto');
-  const sugerido: TipoLancamento | null =
-    params.tipo_sugerido === 'coleta' || params.tipo_sugerido === 'pagamento' ? params.tipo_sugerido : null;
+  const [ponto, setPonto] = useState<SaldoPonto | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const requisicao = useRef(0);
+
+  const carregar = useCallback(async () => {
+    const id = ++requisicao.current;
+    setPonto(null);
+    setErro(null);
+    try {
+      const { pontos } = await ColetaService.saldos();
+      if (id !== requisicao.current) return;
+      const achado = pontos.find((p) => p.vendedor_id === vendedorId);
+      if (achado) setPonto(achado);
+      else setErro('Ponto não encontrado na sua carteira.');
+    } catch (e) {
+      if (id === requisicao.current) setErro(e instanceof Error ? e.message : 'Erro ao carregar o ponto.');
+    }
+  }, [vendedorId]);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  // O id é conferido de novo: ao trocar de ponto, o anterior não aparece nem por um instante.
+  if (ponto?.vendedor_id === vendedorId) return <FormLancamento key={vendedorId} ponto={ponto} />;
+
+  return (
+    <Screen safe="withHeader" contentStyle={[styles.content, styles.centro]}>
+      {erro ? (
+        <>
+          <Text style={styles.erro}>{erro}</Text>
+          <TouchableOpacity style={styles.botao} onPress={carregar} accessibilityRole="button">
+            <Text style={styles.botaoTexto}>Tentar novamente</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <ActivityIndicator size="large" color={colors.blue[600]} testID="loading-indicator" />
+      )}
+    </Screen>
+  );
+}
+
+function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
+  const { vendedor_id: vendedorId, nome, tipo_sugerido: sugerido } = ponto;
 
   const [tipo, setTipo] = useState<TipoLancamento>(sugerido ?? 'coleta');
   const [valorTexto, setValorTexto] = useState('');
@@ -45,12 +90,23 @@ export default function LancamentoScreen() {
   const valorLido = parseValor(valorTexto);
   // Trava síncrona: dois toques antes do re-render não lançam duas vezes.
   const ocupadoRef = useRef(false);
+  // A resposta pode chegar depois de sair ou trocar de ponto: aí não há mais esta tela para fechar.
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
+  const fechar = () => {
+    if (montado.current) router.back();
+  };
   const lancar = async (valor: number) => {
     if (ocupadoRef.current) return;
     ocupadoRef.current = true;
     setOcupado(true);
     const assinatura = assinaturaLancamento(vendedorId, tipo, valor);
-    const voltar = [{ text: 'OK', onPress: () => router.back() }];
+    const voltar = [{ text: 'OK', onPress: fechar }];
     try {
       const obs = observacao.trim();
       let recibo;
@@ -84,7 +140,7 @@ export default function LancamentoScreen() {
         ...(impresso ? [] : ['Não foi possível imprimir o recibo. Reimprima em Lançamentos do dia.']),
       ];
       if (avisos.length === 0) {
-        router.back();
+        fechar();
       } else {
         Alert.alert(recibo.repetido ? 'Já registrado' : 'Lançamento registrado', avisos.join('\n\n'), voltar);
       }
@@ -176,6 +232,8 @@ export default function LancamentoScreen() {
 
 const styles = StyleSheet.create({
   content: { flex: 1, backgroundColor: colors.gray[50] },
+  centro: { alignItems: 'center', justifyContent: 'center', padding: 16 },
+  erro: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
   flex: { flex: 1 },
   form: { padding: 16, gap: 8 },
   ponto: { fontSize: 20, fontWeight: '700', color: colors.gray[900], marginBottom: 8 },
@@ -208,6 +266,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     marginTop: 12,
+    paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: 10,
     backgroundColor: colors.blue[600],

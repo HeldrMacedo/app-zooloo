@@ -7,5 +7,8 @@ ADR aceita não é editada — se a decisão mudar, crie outra e marque a antiga
 |---|---|
 | [ADR-001](ADR-001-venda-sem-offline.md) | Venda só com resposta do servidor; reenvio idempotente |
 | [ADR-002](ADR-002-atualizacao-por-apk.md) | Atualização por APK próprio, com versão mínima validada no backend |
+| [ADR-003](ADR-003-pendencia-por-operador.md) | Venda pendente pertence a um vendedor |
+| [ADR-004](ADR-004-estimativa-e-valor-oficial.md) | A tela estima e orienta; o servidor decide |
+| [ADR-005](ADR-005-navegacao-expo-router.md) | Navegação pelo Expo Router, com a sessão decidindo a rota |
 
 Candidatas em `docs/exec-plans/tech-debt.md`.

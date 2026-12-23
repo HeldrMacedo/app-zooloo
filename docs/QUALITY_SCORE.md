@@ -1,11 +1,11 @@
 # Nota de qualidade por área
 
 Nota de A (sólido, testado, documentado) a D (frágil ou sem teste). Revise ao fechar um
-exec-plan que mexe na área. Última revisão: 2026-12-22.
+exec-plan que mexe na área. Última revisão: 2026-12-23.
 
 | Área | Nota | Por quê | Próximo passo |
 |---|---|---|---|
-| Autenticação / sessão | A- | Fluxo completo, testes, doc dedicada | Alinhar TTL do token (tech-debt) |
+| Autenticação / sessão | A- | Fluxo completo, credenciais em fila com geração de sessão, testes de concorrência e do `exp`, doc dedicada; logout revoga no servidor | Revogar par cuja resposta se perdeu (A57, backend) |
 | Cliente REST (`apiClient`) | A | Refresh, retry e erros testados | Lint contra `fetch` cru |
 | Aposta Jogo do Bicho | B+ | Fluxo completo com carrinho; venda antecipada com calendário; Preview, palpites, prêmios (com Resetar), seletor de data, comprovante e `apostaService` com gate de 90% | Incluir `modalidades.tsx` e `apostaHelpers.ts` no gate |
 | Lotinha / Quininha / Seninha | B | Cartela, surpresa, lote, carrinho por jogo e pule com testes; `dezenas.tsx` e `cartelaDezenas.ts` no gate de 90% | Sem amostra real de venda no legado (`../zooloo` tech-debt) |
@@ -15,4 +15,4 @@ exec-plan que mexe na área. Última revisão: 2026-12-22.
 | Caixa / relatórios / fechamento | B+ | Caixa, movimento, comissão, resultados e fechamento entregues com testes; comissão segue a permissão devolvida pelo servidor na última consulta (tela conferida em aparelho em 2026-12-22) | Conferir a impressão na térmica |
 | Coleta | B | Saldos, lançamento, lote e lançamentos do dia entregues com testes | Validar em aparelho com impressora |
 | Design system | C | Tokens existem; hex ainda em componentes | Regra de lint + corrigir |
-| Base de conhecimento | B | Reorganizada em 2026-10-05; `docs:check` | Agente de doc-gardening |
+| Base de conhecimento | B | Reorganizada em 2026-10-05; `docs:check`; limite dos valores (ADR-004) e navegação (ADR-005) registrados | Agente de doc-gardening |

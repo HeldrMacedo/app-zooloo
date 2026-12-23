@@ -209,7 +209,7 @@ O formato do palpite, a quantidade, a cotação 0 e a colocação × `premiacao_
 As seguintes regras aplicam-se transversalmente a todas as modalidades de apostas do sistema:
 
 ### Limites de Valor
-*   **Mínimo e Máximo de Aposta:** ⚠️ Não identificado no schema. Não há restrições ativas de limites mínimos ou máximos de valor na inserção de apostas do Jogo do Bicho no banco de dados. Os campos `limite_descarga`, `limite_palpite` e `limite_aceite` existem no cadastro de modalidades (`cad_modalidade`), mas não são validados por triggers/functions no SQL.
+*   **Mínimo e Máximo de Aposta:** ⚠️ Não identificado no schema. Não há restrições ativas de limites mínimos ou máximos de valor na inserção de apostas do Jogo do Bicho no banco de dados. Os campos `limite_descarga`, `limite_palpite` e `limite_aceite` existem no cadastro de modalidades (`cad_modalidade`), mas não são validados por triggers/functions no SQL. Quem aplica o limite por palpite e o de venda é o `BilheteRestService` (`validar` e `registrar`); o app só mostra a recusa ([ADR-004](../design-docs/adr/ADR-004-estimativa-e-valor-oficial.md)).
 
 ### Horários de Corte / Fechamento de Sorteio
 *   **Regra de Corte por Horário:** A trigger `trg_mv_cad_extracao_cria_sorteios` (ao rodar `func_trg_cad_extracao_criar_sorteio()`) impede que sorteios sejam gerados para o próprio dia caso a data atual coincida com o dia do sorteio e a hora do servidor tenha ultrapassado a `hora_limite` da extração (`prxData = now()::date and new.hora_limite < now()::time`). Se isso ocorrer, o sorteio é empurrado para o próximo dia útil ativo daquela extração.

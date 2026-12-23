@@ -16,6 +16,7 @@ Esta skill orienta o agente sobre como gerenciar a sessão do usuário, validar 
    - Access token: TTL de 24 h (ADR-002 do backend; leia o `exp`, não fixe a duração), guardado em SecureStore (`zooloo.auth.token`).
    - Refresh token: TTL longo (30 dias rotativo), guardado em SecureStore (`zooloo.auth.refresh`).
    - Qualquer refresh de token invalida o refresh anterior (lógica de detecção de reuso no backend). Certifique-se de que o app atualiza ambos simultaneamente.
+   - Gravar ou apagar credencial só dentro de `naFila`, e resposta de rede só vale se `geracaoDaSessao()` não mudou (ver `docs/design-docs/autenticacao.md`). Para renovar, use `performRefresh`, nunca `refreshToken` direto.
 3. **Terminal (device binding):**
    - Login **sempre** envia `serial` do dispositivo (`services/deviceSerial.ts`); o backend valida `cad_terminal`.
    - O serial deve ser pré-cadastrado no back-office (Cadastros → Terminal). Não há autocadastro pelo app.

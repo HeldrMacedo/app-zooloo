@@ -1,9 +1,10 @@
 import type { PermissoesPayload, StoredTerminal, User } from '@/services/auth';
 import type { ColetorPayload } from '@/types/coleta';
 import AuthService from '@/services/auth';
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-interface AuthContextType {
+interface Sessao {
   isAuthenticated: boolean;
   user: User | null;
   terminal: StoredTerminal | null;
@@ -11,76 +12,100 @@ interface AuthContextType {
   coletor: ColetorPayload | null;
   /** Permissões do login; `null` = desconhecidas (sessão antiga): mostrar as ações, o backend recusa. */
   permissoes: PermissoesPayload | null;
+}
+
+interface AuthContextType extends Sessao {
   isLoading: boolean;
   login: (credentials: { login: string; password: string; serial?: string }) => Promise<void>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
 }
 
+const SEM_SESSAO: Sessao = {
+  isAuthenticated: false,
+  user: null,
+  terminal: null,
+  coletor: null,
+  permissoes: null,
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [terminal, setTerminal] = useState<StoredTerminal | null>(null);
-  const [coletor, setColetor] = useState<ColetorPayload | null>(null);
-  const [permissoes, setPermissoes] = useState<PermissoesPayload | null>(null);
+  // Um estado só: perfil e permissões nunca aparecem separados da sessão a que pertencem.
+  const [sessao, setSessao] = useState<Sessao>(SEM_SESSAO);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Cada login, logout, leitura ou queda abre uma vez; resposta de vez anterior não publica nada.
+  const vez = useRef(0);
 
   // Refresh recusado: sem isto a tela seguiria "logada", com o carrinho da sessão que caiu.
   useEffect(
     () =>
       AuthService.aoEncerrarSessao(() => {
-        setIsAuthenticated(false);
-        setUser(null);
-        setTerminal(null);
-        setColetor(null);
-        setPermissoes(null);
+        vez.current++;
+        setSessao(SEM_SESSAO);
       }),
     [],
   );
 
-  const checkAuthStatus = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const authenticated = await AuthService.isAuthenticated();
-      setIsAuthenticated(authenticated);
-      if (authenticated) {
-        setUser(await AuthService.getStoredUser());
-        setTerminal(await AuthService.getStoredTerminal());
-        setColetor(await AuthService.getStoredColetor());
-        setPermissoes(await AuthService.getStoredPermissoes());
-      } else {
-        setUser(null);
-        setTerminal(null);
-        setColetor(null);
-        setPermissoes(null);
-      }
-    } catch {
-      setIsAuthenticated(false);
-      setUser(null);
-      setTerminal(null);
-      setColetor(null);
-      setPermissoes(null);
-    } finally {
-      setIsLoading(false);
+  const conferirColetor = useCallback(async () => {
+    const minha = vez.current;
+    if ((await AuthService.coletorRevogado()) && minha === vez.current) {
+      setSessao((s) => ({ ...s, coletor: null }));
     }
   }, []);
+
+  const checkAuthStatus = useCallback(async () => {
+    const minha = ++vez.current;
+    let lida = SEM_SESSAO;
+    try {
+      setIsLoading(true);
+      if (await AuthService.isAuthenticated()) {
+        const [user, terminal, coletor, permissoes] = await Promise.all([
+          AuthService.getStoredUser(),
+          AuthService.getStoredTerminal(),
+          AuthService.getStoredColetor(),
+          AuthService.getStoredPermissoes(),
+        ]);
+        // Token sem usuário é resto de uma exclusão que falhou, não uma sessão.
+        if (user) lida = { isAuthenticated: true, user, terminal, coletor, permissoes };
+      }
+    } catch {
+      // Sem conseguir ler a sessão, segue deslogado.
+    }
+    if (minha === vez.current) {
+      setSessao(lida);
+      if (lida.coletor) conferirColetor();
+    }
+    setIsLoading(false);
+  }, [conferirColetor]);
 
   useEffect(() => {
     checkAuthStatus();
   }, [checkAuthStatus]);
 
+  // Perfil revogado com o app aberto: confere ao voltar para o app.
+  const ehColetor = sessao.coletor != null;
+  useEffect(() => {
+    if (!ehColetor) return;
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') conferirColetor();
+    });
+    return () => sub.remove();
+  }, [ehColetor, conferirColetor]);
+
   const login = useCallback(async (credentials: { login: string; password: string; serial?: string }) => {
+    const minha = ++vez.current;
     try {
       const response = await AuthService.login(credentials);
       if (!response.success || !response.user) {
         throw new Error(response.message || 'Credenciais inválidas');
       }
-      setIsAuthenticated(true);
-      setUser(response.user);
-      setTerminal(
-        response.terminal
+      if (minha !== vez.current) return;
+      setSessao({
+        isAuthenticated: true,
+        user: response.user,
+        terminal: response.terminal
           ? {
               terminal_id: response.terminal.terminal_id,
               serial: response.terminal.serial,
@@ -88,48 +113,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               multi_usuario: response.terminal.multi_usuario,
             }
           : null,
-      );
-      // Mesma condição de AuthService.login ao gravar no storage: sessão e reinício do app concordam.
-      setColetor(response.coletor?.coletor_id ? response.coletor : null);
-      setPermissoes(response.permissoes ?? null);
+        // Mesma condição de AuthService.login ao gravar no storage: sessão e reinício do app concordam.
+        coletor: response.coletor?.coletor_id ? response.coletor : null,
+        permissoes: response.permissoes ?? null,
+      });
     } catch (error) {
-      setIsAuthenticated(false);
-      setUser(null);
-      setTerminal(null);
-      setColetor(null);
-      setPermissoes(null);
+      if (minha === vez.current) setSessao(SEM_SESSAO);
       throw error;
     }
   }, []);
 
   const logout = useCallback(async () => {
+    vez.current++;
+    setSessao(SEM_SESSAO);
     try {
       await AuthService.logout();
     } catch {
-      // logout nunca deve lançar para a UI — estado local é limpo de qualquer forma
-    } finally {
-      setIsAuthenticated(false);
-      setUser(null);
-      setTerminal(null);
-      setColetor(null);
-      setPermissoes(null);
+      // logout nunca deve lançar para a UI — o estado em memória já foi limpo
     }
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated,
-        user,
-        terminal,
-        coletor,
-        permissoes,
-        isLoading,
-        login,
-        logout,
-        refreshAuth: checkAuthStatus,
-      }}
-    >
+    <AuthContext.Provider value={{ ...sessao, isLoading, login, logout, refreshAuth: checkAuthStatus }}>
       {children}
     </AuthContext.Provider>
   );

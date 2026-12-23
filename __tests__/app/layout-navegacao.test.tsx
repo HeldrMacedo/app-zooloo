@@ -40,29 +40,35 @@ const pilha = () => {
   return <Stack />;
 };
 
+const ROTAS = {
+  _layout: RootLayout,
+  '(tabs)/_layout': pilha,
+  '(tabs)/index': tela('home'),
+  'bilhete/_layout': pilha,
+  'bilhete/[id]': tela('detalhe de A'),
+  'aposta/preview': tela('carrinho'),
+  'coleta/index': tela('coleta'),
+  'relatorios/caixa': tela('caixa'),
+  'conta/perfil': tela('perfil'),
+  'aposta/_layout': pilha,
+  'coleta/_layout': pilha,
+  'relatorios/_layout': pilha,
+  'conta/_layout': pilha,
+  login: tela('login'),
+  terminal: tela('terminal'),
+  atualizar: tela('atualizar'),
+};
+
+/** Abre o app frio num link: a sessão só é conhecida depois da primeira tela, como no aparelho. */
+const abrirLink = (url, logado) => {
+  mockAuth = { user: null, isAuthenticated: false, isLoading: true };
+  renderRouter(ROTAS, { initialUrl: url });
+  mudarSessao({ user: logado ? { id: '1' } : null, isAuthenticated: logado, isLoading: false });
+};
+
 describe('RootLayout — navegação', () => {
   it('sessão que cai numa tela interna não deixa telas do operador anterior no histórico', () => {
-    renderRouter(
-      {
-        _layout: RootLayout,
-        '(tabs)/_layout': pilha,
-        '(tabs)/index': tela('home'),
-        'bilhete/_layout': pilha,
-        'bilhete/[id]': tela('detalhe de A'),
-        'aposta/preview': tela('carrinho'),
-        'coleta/index': tela('coleta'),
-        'relatorios/caixa': tela('caixa'),
-        'conta/perfil': tela('perfil'),
-        'aposta/_layout': pilha,
-        'coleta/_layout': pilha,
-        'relatorios/_layout': pilha,
-        'conta/_layout': pilha,
-        login: tela('login'),
-        terminal: tela('terminal'),
-        atualizar: tela('atualizar'),
-      },
-      { initialUrl: '/' },
-    );
+    renderRouter(ROTAS, { initialUrl: '/' });
     act(() => router.push('/bilhete/10'));
     expect(screen.getByText('detalhe de A')).toBeTruthy();
 
@@ -73,5 +79,31 @@ describe('RootLayout — navegação', () => {
     mudarSessao({ user: { id: '2' }, isAuthenticated: true });
     expect(screen.getByText('home')).toBeTruthy();
     expect(router.canGoBack()).toBe(false);
+  });
+
+  // ADR-005: o esquema `appzooloo://` abre qualquer rota; quem decide é a sessão.
+  it.each(['/bilhete/10', '/conta/perfil', '/aposta/preview'])(
+    'deep link %s sem sessão cai no login e, depois de entrar, na Home',
+    (url) => {
+      abrirLink(url, false);
+      expect(screen.getByText('login')).toBeTruthy();
+
+      mudarSessao({ user: { id: '1' }, isAuthenticated: true });
+      expect(screen.getByText('home')).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ['/bilhete/10', 'detalhe de A'],
+    ['/login', 'home'],
+    ['/terminal', 'home'],
+  ])('deep link %s com sessão abre "%s"', (url, esperado) => {
+    abrirLink(url, true);
+    expect(screen.getByText(esperado)).toBeTruthy();
+  });
+
+  it.each([true, false])('/atualizar abre com sessão %s', (logado) => {
+    abrirLink('/atualizar', logado);
+    expect(screen.getByText('atualizar')).toBeTruthy();
   });
 });

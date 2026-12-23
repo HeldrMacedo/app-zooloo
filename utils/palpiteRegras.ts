@@ -58,6 +58,9 @@ const NAO_SUPORTADAS = new Set(['BIL', 'PS', 'DDCOMB']);
 /** Combinações apuradas em um único número sorteado (`qtd_colocacao_premio = 1`): vendedor escolhe colocações. */
 const SEM_JANELA_FIXA = new Set(['GCOMB', 'DD3LI', 'TD3LI']);
 
+/** Teto de `digitos`, que pode vir de um link: o maior `tamanho_max` de `int_jogo` é 10. */
+const TAMANHO_MAXIMO = 20;
+
 const naoSuportada: RegraPalpite = {
   tipo: 'nao_suportada',
   minDigitos: 0,
@@ -78,7 +81,7 @@ export const regraDaModalidade = (modalidade: ModalidadeRegraInput): RegraPalpit
   const sigla = modalidade.sigla.trim().toUpperCase();
   const tamanho = modalidade.digitos;
 
-  if (NAO_SUPORTADAS.has(sigla) || !Number.isInteger(tamanho) || tamanho <= 0) {
+  if (NAO_SUPORTADAS.has(sigla) || !Number.isInteger(tamanho) || tamanho <= 0 || tamanho > TAMANHO_MAXIMO) {
     return naoSuportada;
   }
 

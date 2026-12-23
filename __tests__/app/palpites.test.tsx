@@ -194,6 +194,12 @@ describe('PalpitesScreen', () => {
     expect(getByText('Esta modalidade ainda não está disponível no app.')).toBeTruthy();
   });
 
+  it.each([['M'], ['DG1/5']])('digitos absurdo no link (%s) mostra o aviso em vez de travar (A58)', (sigla) => {
+    setParams({ modalidadeId: '2', modalidadeSigla: sigla, digitos: '999999998' });
+    const { getByText } = render(<PalpitesScreen />);
+    expect(getByText('Esta modalidade ainda não está disponível no app.')).toBeTruthy();
+  });
+
   it('remove palpite ao tocar no chip', () => {
     setParams({ modalidadeId: '2', modalidadeNome: 'Milhar', modalidadeSigla: 'M', digitos: '4' });
 

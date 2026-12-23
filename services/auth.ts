@@ -4,27 +4,28 @@ import {
   apiCall,
   decodeJwt,
   isTokenExpiringSoon,
+  performRefresh,
   podeTerSidoGravado,
+  semRenovar,
   setRefreshHandler,
 } from './apiClient';
 import { getDeviceSerial } from './deviceSerial';
 import {
-  clearRefreshToken,
+  apagarSessao,
   clearColetor,
-  clearPermissoes,
-  clearTerminal,
-  clearToken,
-  clearUser,
-  clearVendedorId,
-  getRefreshToken,
+  geracaoDaSessao,
   getColetor,
   getPermissoes,
+  getRefreshToken,
   getTerminal,
   getToken,
   getUser,
-  saveRefreshToken,
+  lerToken,
+  naFila,
+  novaGeracao,
   saveColetor,
   savePermissoes,
+  saveRefreshToken,
   saveTerminal,
   saveToken,
   saveUser,
@@ -110,8 +111,19 @@ function isJwtExpired(token: string, skewSeconds = 30): boolean {
   return exp - skewSeconds < Math.floor(Date.now() / 1000);
 }
 
+/**
+ * O refresh vai antes: se o app fechar entre as duas gravações, o par que sobra (access anterior e
+ * refresh novo) ainda se renova; o contrário reapresentaria um refresh já usado.
+ */
+async function gravarPar(access: string, refresh?: string): Promise<void> {
+  if (refresh) await saveRefreshToken(refresh);
+  await saveToken(access);
+}
+
 class AuthService {
   private ouvintes = new Set<() => void>();
+  /** Último refresh apresentado ao servidor: pode já ter sido trocado, mesmo sem resposta. */
+  private refreshEnviado: string | null = null;
 
   /** Avisa quando o servidor encerra a sessão (refresh recusado). Devolve como parar de ouvir. */
   aoEncerrarSessao(ouvinte: () => void): () => void {
@@ -121,7 +133,61 @@ class AuthService {
     };
   }
 
+  /** Encerra a sessão local e avisa. Só dentro da fila. */
+  private async encerrar(): Promise<void> {
+    novaGeracao();
+    this.ouvintes.forEach((ouvinte) => ouvinte());
+    await apagarSessao().catch(() => {});
+  }
+
+  private rotacionar(refresh: string): Promise<LoginResponse> {
+    this.refreshEnviado = refresh;
+    return apiCall<LoginResponse>(
+      {
+        class: 'ApplicationAuthenticationRestService',
+        method: 'refreshToken',
+        refresh_token: refresh,
+      },
+      { skipAuth: true, skipRetry: true },
+    );
+  }
+
+  /**
+   * Revoga um par no servidor; nunca lança nem mexe no aparelho. O `rest.php` exige access válido: se ele
+   * foi recusado, troca o par e revoga o novo, menos quando o refresh já foi apresentado (o reuso
+   * derrubaria todos os aparelhos do usuário).
+   */
+  private async revogarNoServidor(access?: string | null, refresh?: string | null): Promise<void> {
+    const enviar = (token: string, refresh_token?: string | null) =>
+      apiCall<unknown>(
+        {
+          class: 'ApplicationAuthenticationRestService',
+          method: 'logout',
+          token,
+          refresh_token: refresh_token ?? undefined,
+        },
+        { skipAuth: true, skipRetry: true, bearer: token },
+      );
+    try {
+      if (access) {
+        try {
+          await enviar(access, refresh);
+          return;
+        } catch (e) {
+          if (!(e instanceof ApiError && e.httpStatus === 401)) return;
+        }
+      }
+      if (!refresh || refresh === this.refreshEnviado) return;
+      const novo = await this.rotacionar(refresh);
+      if (novo?.success && novo.token) await enviar(novo.token, novo.refresh_token);
+    } catch {
+      // Servidor inacessível: os tokens valem até expirar.
+    }
+  }
+
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
+    // Conta a partir do pedido: com dois logins em voo vale o último, como no AuthContext.
+    const minha = novaGeracao();
     const serial =
       (credentials.serial && credentials.serial.trim()) || (await getDeviceSerial());
 
@@ -150,29 +216,37 @@ class AuthService {
       );
     }
 
-    // Apaga a sessão anterior antes de gravar, e o access token vai por último: login interrompido
-    // não autentica nem mistura dois operadores.
-    await clearToken();
-    await clearRefreshToken();
-    await clearUser();
-    await clearVendedorId();
-    await clearTerminal();
-    await clearColetor();
-    await clearPermissoes();
-    if (payload.user) await saveUser(payload.user);
-    if (payload.vendedor?.vendedor_id) await saveVendedorId(payload.vendedor.vendedor_id);
-    if (payload.terminal?.terminal_id) {
-      await saveTerminal({
-        terminal_id: payload.terminal.terminal_id,
-        serial: payload.terminal.serial,
-        tipo: payload.terminal.tipo,
-        multi_usuario: payload.terminal.multi_usuario,
-      });
-    }
-    if (payload.coletor?.coletor_id) await saveColetor(payload.coletor);
-    if (payload.permissoes) await savePermissoes(payload.permissoes);
-    if (payload.refresh_token) await saveRefreshToken(payload.refresh_token);
-    if (payload.token) await saveToken(payload.token);
+    const conferir = () => {
+      if (minha !== geracaoDaSessao()) throw new Error('A sessão mudou durante o login. Entre de novo.');
+    };
+    await naFila(async () => {
+      conferir();
+      try {
+        // Apaga a sessão anterior antes de gravar, e o access token vai por último: login interrompido
+        // não autentica nem mistura dois operadores.
+        await apagarSessao();
+        if (payload.user) await saveUser(payload.user);
+        if (payload.vendedor?.vendedor_id) await saveVendedorId(payload.vendedor.vendedor_id);
+        if (payload.terminal?.terminal_id) {
+          await saveTerminal({
+            terminal_id: payload.terminal.terminal_id,
+            serial: payload.terminal.serial,
+            tipo: payload.terminal.tipo,
+            multi_usuario: payload.terminal.multi_usuario,
+          });
+        }
+        if (payload.coletor?.coletor_id) await saveColetor(payload.coletor);
+        if (payload.permissoes) await savePermissoes(payload.permissoes);
+        if (payload.token) await gravarPar(payload.token, payload.refresh_token);
+        conferir(); // ultrapassado durante a gravação: o catch apaga o que ficou
+      } catch (e) {
+        await apagarSessao().catch(() => {});
+        throw e;
+      }
+    }).catch((e) => {
+      this.revogarNoServidor(payload.token, payload.refresh_token);
+      throw e;
+    });
     return payload;
   }
 
@@ -185,44 +259,66 @@ class AuthService {
           method: 'validateToken',
           token,
         },
-        { skipAuth: true },
+        { skipAuth: true, bearer: token },
       );
       return Boolean(data?.success);
-    } catch {
+    } catch (e) {
+      if (e instanceof ApiError && e.httpStatus === 401) return false;
       // Sem rede: confia no JWT local (importante para maquinetas offline).
       return !isJwtExpired(token);
     }
   }
 
+  /** Uma rotação. Quem precisa renovar usa `performRefresh`, que junta os pedidos simultâneos. */
   async refreshToken(): Promise<string | null> {
-    const refresh = await getRefreshToken();
-    if (!refresh) return null;
+    const geracao = geracaoDaSessao();
+    // Na fila: lido no meio de uma gravação, seria um refresh já trocado, e o reuso derruba tudo.
+    const refresh = await naFila(getRefreshToken);
+    if (!refresh || geracao !== geracaoDaSessao()) return null;
+    let data: LoginResponse | null = null;
     try {
-      const data = await apiCall<LoginResponse>(
-        {
-          class: 'ApplicationAuthenticationRestService',
-          method: 'refreshToken',
-          refresh_token: refresh,
-        },
-        { skipAuth: true, skipRetry: true },
-      );
-      // Saiu ou entrou outro operador enquanto esperava: a resposta não é mais desta sessão.
-      if ((await getRefreshToken()) !== refresh) return null;
-      if (data?.success && data.token) {
-        await saveToken(data.token);
-        if (data.refresh_token) await saveRefreshToken(data.refresh_token);
-        return data.token;
-      }
+      data = await this.rotacionar(refresh);
     } catch (e) {
       // Sem resposta definitiva (rede, 5xx, excesso de tentativas) o refresh continua valendo.
       if (podeTerSidoGravado(e) || (e as ApiError).httpStatus === 429) return null;
     }
-    if ((await getRefreshToken()) !== refresh) return null;
-    // refresh inválido/revogado: limpa estado local
-    await clearToken();
-    await clearRefreshToken();
-    this.ouvintes.forEach((ouvinte) => ouvinte());
-    return null;
+    const token = await naFila(async () => {
+      try {
+        // Saiu ou entrou outro operador enquanto esperava: a resposta não é mais desta sessão.
+        if ((await getRefreshToken()) !== refresh || geracao !== geracaoDaSessao()) return null;
+        if (data?.success && data.token) {
+          await gravarPar(data.token, data.refresh_token);
+          return geracao === geracaoDaSessao() ? data.token : null;
+        }
+      } catch {
+        // O servidor já trocou o par: o que ficou no aparelho não serve mais.
+      }
+      if (geracao === geracaoDaSessao()) await this.encerrar();
+      return null;
+    });
+    // Par novo que não ficou no aparelho: sem isto valeria no servidor até expirar.
+    if (!token && data?.success) this.revogarNoServidor(data.token, data.refresh_token);
+    return token;
+  }
+
+  /**
+   * Pergunta ao servidor se o operador deixou de ser coletor e, nesse caso, apaga o perfil salvo.
+   * `ColetaRestService` responde 422 a quem não é coletor ativo; sem os parâmetros de filtro não há
+   * outro 422. Qualquer outra falha (rede, 5xx, 429) não decide nada: `false`.
+   */
+  async coletorRevogado(): Promise<boolean> {
+    const geracao = geracaoDaSessao();
+    try {
+      await apiCall<unknown>({ class: 'ColetaRestService', method: 'lancamentos' });
+      return false;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.httpStatus === 422)) return false;
+    }
+    return naFila(async () => {
+      if (geracao !== geracaoDaSessao()) return false;
+      await clearColetor().catch(() => {});
+      return true;
+    });
   }
 
   /**
@@ -231,15 +327,41 @@ class AuthService {
    * Erro de validação chega com a mensagem do backend (422).
    */
   async trocarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+    const geracao = geracaoDaSessao();
     const usuario = (await getUser<User>())?.id;
+    const trocar = () =>
+      semRenovar(async () => {
+        // Entrou outro operador enquanto esperava: as senhas iriam com as credenciais dele.
+        if (geracao !== geracaoDaSessao()) throw new Error('A sessão mudou. Entre de novo.');
+        await this.enviarTrocaDeSenha(usuario, senhaAtual, novaSenha);
+      });
+    try {
+      await trocar();
+    } catch (e) {
+      // 401 = access vencido, a troca não foi feita: renova e tenta uma vez.
+      const renovar = e instanceof ApiError && e.httpStatus === 401 && geracao === geracaoDaSessao();
+      if (!renovar || !(await performRefresh())) throw e;
+      await trocar();
+    }
+  }
+
+  private async enviarTrocaDeSenha(
+    usuario: string | undefined,
+    senhaAtual: string,
+    novaSenha: string,
+  ): Promise<void> {
+    const geracao = geracaoDaSessao();
     let data: LoginResponse;
     try {
-      data = await apiCall<LoginResponse>({
-        class: 'ApplicationAuthenticationRestService',
-        method: 'trocarSenha',
-        senha_atual: senhaAtual,
-        nova_senha: novaSenha,
-      });
+      data = await apiCall<LoginResponse>(
+        {
+          class: 'ApplicationAuthenticationRestService',
+          method: 'trocarSenha',
+          senha_atual: senhaAtual,
+          nova_senha: novaSenha,
+        },
+        { skipRetry: true },
+      );
     } catch (e) {
       if (e instanceof ApiError && e.httpStatus === 0) {
         // Sem resposta: a troca pode ter sido gravada (e as sessões revogadas) mesmo assim.
@@ -254,36 +376,42 @@ class AuthService {
       throw new Error(data?.message || 'Não foi possível trocar a senha.');
     }
     // Saiu, a sessão caiu ou entrou outro operador enquanto esperava: os tokens não são da atual.
-    if (!(await getRefreshToken()) || (await getUser<User>())?.id !== usuario) return;
-    await saveToken(data.token);
-    await saveRefreshToken(data.refresh_token);
+    const { token, refresh_token } = data;
+    if (geracao !== geracaoDaSessao()) {
+      this.revogarNoServidor(token, refresh_token);
+      return;
+    }
+    const minha = novaGeracao();
+    let gravado = false;
+    await naFila(async () => {
+      try {
+        if (!(await getRefreshToken()) || (await getUser<User>())?.id !== usuario) return;
+        if (minha !== geracaoDaSessao()) return;
+        await gravarPar(token, refresh_token);
+        gravado = true;
+      } catch {
+        if (minha === geracaoDaSessao()) await this.encerrar();
+        throw new Error('A senha foi trocada, mas a sessão não foi salva. Entre com a senha nova.');
+      }
+    }).finally(() => {
+      if (!gravado) this.revogarNoServidor(token, refresh_token);
+    });
   }
 
+  /** Apaga o aparelho primeiro; a revogação no servidor não segura a saída nem a desfaz. */
   async logout(): Promise<void> {
-    const token = await getToken();
-    const refresh = await getRefreshToken();
-    if (token || refresh) {
-      try {
-        await apiCall<unknown>(
-          {
-            class: 'ApplicationAuthenticationRestService',
-            method: 'logout',
-            token: token ?? undefined,
-            refresh_token: refresh ?? undefined,
-          },
-          { skipAuth: true, skipRetry: true },
-        );
-      } catch {
-        // logout local prossegue mesmo se servidor inacessível
-      }
+    novaGeracao();
+    let token: string | null = null;
+    let refresh: string | null = null;
+    try {
+      await naFila(async () => {
+        token = await lerToken().catch(() => null);
+        refresh = await getRefreshToken().catch(() => null);
+        await apagarSessao();
+      });
+    } finally {
+      await this.revogarNoServidor(token, refresh);
     }
-    await clearToken();
-    await clearRefreshToken();
-    await clearUser();
-    await clearVendedorId();
-    await clearTerminal();
-    await clearColetor();
-    await clearPermissoes();
   }
 
   async getStoredToken(): Promise<string | null> {
@@ -310,13 +438,15 @@ class AuthService {
     const token = await getToken();
     if (!token) return false;
     if (isJwtExpired(token)) {
-      const refreshed = await this.refreshToken();
-      return refreshed !== null;
+      return (await performRefresh()) !== null;
     }
     if (isTokenExpiringSoon(token)) {
-      await this.refreshToken();
+      await performRefresh();
     }
-    return this.validateToken((await getToken()) ?? token);
+    const atual = await getToken();
+    if (!atual) return false;
+    // Recusado pelo servidor (revogado): só o refresh ainda pode manter a sessão.
+    return (await this.validateToken(atual)) || (await performRefresh()) !== null;
   }
 }
 
