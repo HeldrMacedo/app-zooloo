@@ -211,8 +211,8 @@ O comportamento do PDV é parametrizado por flags **no próprio vendedor** — o
 ### 3.3 Quininha (jogo 25) / Seninha (jogo 27) `[CONFIRMADO NO SQL]`
 
 - Modalidades configuradas como "Quininha 13…45" e "Seninha 14…40" — o número indica a **faixa de dezenas disponíveis** para escolha; o multiplicador cai conforme a faixa aumenta (ex.: Quininha 13 → mult. 13; Quininha 45 → mult. 45, com `limite_min_sorteio_*` decrescente).
-- **Quininha:** acerto principal sobre **5 dezenas**; colocações secundárias (quadra/terno) controladas por `multiplicador_colocacao_02..` e flags `sena_inc_quina`, `quina_inc_quadra`, `quina_inc_terno` em `cfg_parametros`.
-- **Seninha:** acerto sobre **6 dezenas**; idem com `sena_inc_quina`, `sena_inc_quadra`.
+- **Quininha:** acerto principal sobre **5 dezenas**; colocações secundárias (quadra/terno) controladas por `multiplicador_colocacao_02..` (zero desliga a faixa para vendas novas). As flags `quina_inc_*` e `sena_inc_*` de `cfg_parametros` não têm efeito, nem no legado (conferido em 2026-12-24).
+- **Seninha:** acerto sobre **6 dezenas**; idem.
 - Conferência: trigger compara arrays de dezenas sorteadas (operador `@>`) — a 1ª colocação exige conter todos; colocações inferiores usam `generate_series` para acertos parciais.
 - **Validação no app:** quantidade de dezenas escolhidas conforme a modalidade; dezenas 00–99 sem repetição.
 - **Payload:** dezenas como string CSV/posicional na coluna `palpites`.

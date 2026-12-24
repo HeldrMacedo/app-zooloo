@@ -413,7 +413,9 @@ nunca texto. Tipos: `types/resultado.ts`.
   (`Modalidade inativa.`, vale também para o JB), cartela sem chance de prêmio ou com prêmio garantido
   nas faixas pagas (`Qtd Números (N) nunca ganha...` / `sempre ganha...`, desde 2026-12-21; `validar`
   e `registrar` iguais; o app só exibe a mensagem). Item cujo total arredonda para zero (ex.: R$ 0,01
-  rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.`
+  rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.` Valor em que alguma faixa ativa
+  pagaria R$ 0,00 volta `Valor mínimo desta cartela: R$ X,XX. ...` (`validar` e `registrar`, desde
+  2026-12-24; o app só exibe a mensagem).
 - Cartela: Quininha e Seninha 80, Lotinha 25 (modalidades 17 a 23). O admin limita "Qtd Números"
   a 67.
   Grava as dezenas em ordem, fixa as colocações (QUI/SEN 1º ao 3º, LOT 1º) e cobra a cartela uma
