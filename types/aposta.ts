@@ -78,8 +78,10 @@ export interface Extracao {
 }
 
 export interface JogoPayload {
-  /** Ausente no jogo instantâneo: o backend cria o sorteio do item na gravação. */
+  /** Ausente no rateio e no jogo instantâneo (o backend cria o sorteio do item na gravação). */
   sorteio_id?: number;
+  /** Extrações entre as quais o servidor divide o valor do item, no lugar de `sorteio_id`. */
+  ratear_sorteios?: number[];
   modalidade_id: number;
   palpites: string[];
   colocacao_inicial: number;

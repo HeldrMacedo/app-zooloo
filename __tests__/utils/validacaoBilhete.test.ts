@@ -32,6 +32,14 @@ describe('errosPorItem', () => {
     });
   });
 
+  it('no rateio há um jogo por item: a extração vem do sorteio_id do erro', () => {
+    const extracoes = [
+      { sorteio_id: 11, descricao: 'PT' },
+      { sorteio_id: 12, descricao: 'CM' },
+    ];
+    expect(errosPorItem([{ ...erro(1, 'x'), sorteio_id: 12 }], itens, extracoes)).toEqual({ b: ['CM: x'] });
+  });
+
   it('não repete a mesma mensagem no item', () => {
     expect(errosPorItem([erro(0, 'x'), erro(0, 'x')], itens, [{ sorteio_id: 11, descricao: 'PT' }])).toEqual({
       a: ['x'],

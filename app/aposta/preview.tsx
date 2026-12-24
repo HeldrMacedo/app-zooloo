@@ -1,7 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
-import { confirmarRepeticao } from '@/components/aposta/confirmarRepeticao';
+import { confirmarRepeticao, confirmarVenda } from '@/components/aposta/confirmar';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
@@ -321,7 +321,11 @@ export default function PreviewScreen() {
         return;
       }
 
-      const resultado = await ApostaService.iniciarVenda(payload, itens, calcularTotalFinal());
+      // Dentro da trava da confirmação: um segundo toque não abre outra venda. Cancelar não gera chave.
+      const totalEstimado = calcularTotalFinal();
+      if (!(await confirmarVenda(totalEstimado)) || !sessaoAtiva()) return;
+
+      const resultado = await ApostaService.iniciarVenda(payload, itens, totalEstimado);
       if (!sessaoAtiva()) return;
       await tratarResultado(resultado, itens);
     } catch (e: any) {

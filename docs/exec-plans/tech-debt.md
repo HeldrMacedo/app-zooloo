@@ -10,24 +10,18 @@ que exigem decisão da banca. Os planos abaixo organizam as perguntas e os crit�
 - [ ] [A01](active/2026-12-22-dt-produto-operacao.md) **Imposto no prêmio:** limite de isenção, dados do apostador (nome, CPF validado, telefone,
       chave PIX). Hoje está fora por decisão (`design-docs/pagamento-premio.md`); validar com o
       jurídico.
-- [ ] [A02](active/2026-12-22-dt-produto-venda.md) **Valor mínimo** por prêmio e por pule (`numValorMinimoAposta` no legado). Hoje só `> 0`.
-- [ ] [A03](active/2026-12-22-dt-produto-venda.md) **Teto de "valor elevado"** com senha do operador acima de um valor. Hoje só `limite_venda`.
-- [ ] [A04](active/2026-12-22-dt-produto-venda.md) **Modo de rateio por modalidade** (padrão "P/ Cada" ou "P/ Todos"; "só P/ Todos").
-      Hoje o switch é livre.
-- [ ] [A05](active/2026-12-22-dt-produto-venda.md) **Várias extrações e rateio entre elas** dependiam de `bitRateiaExtracao`; hoje estão sempre
-      liberados, e o rateio é dividido no app (`utils/apostaHelpers.ts:280`).
-- [ ] [A06](active/2026-12-22-dt-produto-venda.md) **Dias da semana por modalidade** (`TipoJogoDiaSemana`).
-- [ ] [A07](active/2026-12-22-dt-produto-venda.md) **Janela de horário de venda do instantâneo** ("Limite horario venda excedido").
-- [ ] [A08](active/2026-12-22-dt-produto-venda.md) **Milhar brinde automático** (sugestão, mínimo, `ValidaBrinde`); o texto do rodapé já vem do
-      backend.
 - [ ] [A09](active/2026-12-22-dt-produto-operacao.md) **Cancelamento por solicitação** com aprovação e consulta de status, e lista fixa de
       motivos; senha gerencial em telas sensíveis.
 - [ ] [A10](active/2026-12-22-dt-produto-operacao.md) **Coleta:** lançamento por boletim e confirmação de cancelamento de pule pelo coletor.
 - [ ] [A11](active/2026-12-22-dt-produto-operacao.md) **GPS** do coletor e localização do ponto: ADR no plano `2026-11-26-observabilidade-atualizacao`.
 - [ ] [A12](active/2026-12-22-dt-produto-operacao.md) **Login numérico** (usuário de 8 dígitos e senha de 4) e lembrar o último usuário.
-- [ ] [A13](active/2026-12-22-dt-produto-venda.md) **Diálogo "Valor total: X. Deseja enviar?"** antes de registrar a venda.
 - [ ] [A14](active/2026-12-22-dt-produto-operacao.md) **"Possível retorno" da cartela** calculado no app (`utils/cartelaDezenas.ts:70-71`): pedir
       ao backend se a banca quiser manter o número na tela.
+
+## Venda
+
+- [ ] A72 **Milhar brinde sem ensaio no aparelho** (A08, 2026-12-24): coberta por testes automáticos. Ligar a Milhar Premiada
+      num ambiente de teste, vender a partir do mínimo e conferir o item na tela, na reimpressão e na impressora térmica.
 
 ## Sessão e venda pendente
 

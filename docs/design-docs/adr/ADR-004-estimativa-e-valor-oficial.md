@@ -16,8 +16,8 @@ As regras de dinheiro, porém, moram no backend. Os documentos divergiam: a skil
 `zooloo_regras_negocio` mandava validar valor mínimo e máximo no app, e o `plano.md` dizia que o
 servidor valida. Faltava registrar o que acontece quando a estimativa e a resposta não batem.
 
-Isso ocorre de verdade: R$ 10,00 rateados em três extrações aparecem como R$ 10,00 no Preview. O
-servidor arredonda cada item (3 × R$ 3,33) e grava R$ 9,99.
+Isso ocorria de verdade: R$ 10,00 rateados em três extrações apareciam como R$ 10,00 no Preview e o
+servidor gravava R$ 9,99 (3 × R$ 3,33). Desde 2026-12-24 ele distribui os centavos (A05).
 
 ## Decisão
 
@@ -35,12 +35,12 @@ servidor arredonda cada item (3 × R$ 3,33) e grava R$ 9,99.
   voltam ao carrinho se couberem; se não (outro jogo ou limite de itens), o app avisa para refazê-las.
 - **Valor mínimo e máximo:** o app só exige valor maior que zero. O limite por palpite (área ou
   modalidade) e o de venda são do `BilheteRestService` (`validar` e `registrar`), que devolve a
-  mensagem pronta (CR-13, 2026-12-21). Se a banca adotar um valor mínimo (A02), ele nasce no backend.
+  mensagem pronta (CR-13, 2026-12-21). O valor mínimo por modalidade (A02, 2026-12-24) segue a mesma regra.
 - **Envio:** cada jogo leva `valor_palpite` e `rateado` (divisão entre **colocações**, feita no
-  servidor; em duque, terno e passe o intervalo é uma janela e conta como uma colocação). O rateio
-  entre **extrações** não existe no contrato: o app divide o valor digitado pelo número de extrações,
-  sem arredondar, e envia um jogo por extração. É a única conta do app que chega ao servidor. O envio
-  não leva total, prêmio nem comissão.
+  servidor; em duque, terno e passe o intervalo é uma janela e conta como uma colocação). No
+  rateio entre **extrações**, o app envia o valor digitado e a lista de extrações (`ratear_sorteios`);
+  quem divide é o servidor (A05, 2026-12-24). O envio não leva total, prêmio nem comissão.
+- **Confirmação:** o diálogo antes de enviar mostra a soma da tela como "Total estimado" (A13).
 - **Exceção mantida (2026-12-01):** o "possível retorno" da cartela de Quininha, Seninha e Lotinha,
   só na tela da cartela. A troca por um valor do backend está em aberto (A14).
 

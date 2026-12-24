@@ -20,7 +20,7 @@ kanban-plugin: board
 - [ ] P2 — Regras de código, contratos e automação de PR [[2026-12-22-dt-qualidade]] #divida-tecnica
 - [ ] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica
 - [ ] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica
-- [ ] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
+- [x] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
 - [ ] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica
 
 - [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4

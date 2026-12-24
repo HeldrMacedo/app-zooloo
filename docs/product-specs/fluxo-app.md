@@ -235,6 +235,9 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   primeira compatível. Item que entra depois (ex.: "Repetir") desmarca as extrações incompatíveis
   de todas as datas, com aviso.
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações. A venda enviada guarda essa estimativa (R$ 10 em três extrações: R$ 30 sem rateio, R$ 10 rateado) para identificar a pendência; ela nunca vai para o comprovante.
+- **Confirma o total**: depois da pré-validação, "Total estimado: R$ X. Deseja enviar esta aposta?".
+  Cancelar ou fechar não gera venda nem chave e mantém o carrinho. O diálogo fica dentro da trava da
+  confirmação: toque duplo não abre outro. Se o servidor gravar outro total, vale o do comprovante.
 - **Finaliza** (enviando para o backend, que recalcula oficialmente). Antes de gerar a venda, o
   "Confirmar" chama a **pré-validação** (`BilheteRestService::validar`, não grava nada): item com
   erro (limite do palpite, extração encerrada, modalidade inativa...) fica com a borda vermelha e
@@ -291,7 +294,8 @@ app renderiza o **pule** para impressão. Ver [[AGENTS#Como-falar-com-o-backend]
 
 **Textos da banca.** Nome da banca no título, "Reclamações: N dia(s)" e o texto da milhar brinde vêm
 do bloco `pule` do backend (`cfg_parametros`), na tela e na impressão. Com `milhar_brinde` `null`
-(desligada ou bilhete instantâneo) o texto do brinde não sai. Sem o bloco (backend antigo), o pule
+(desligada, cartela ou bilhete instantâneo) o texto do brinde não sai. O bilhete que ganhou a milhar
+brinde traz o número sorteado como mais um item, com "BRINDE - PRÊMIO R$ X" no lugar do valor cobrado. Sem o bloco (backend antigo), o pule
 sai com o título "COMPROVANTE", sem prazo e sem brinde: o app não inventa valor.
 
 **Compartilhar (WhatsApp e afins) só como imagem.** O botão "Compartilhar no WhatsApp" e o

@@ -90,12 +90,27 @@ describe('apostaHelpers', () => {
       ]);
     });
 
-    it('divide o valor entre as extrações quando ratearExtracoes', () => {
-      const jogos = montarJogosPayload([item(true)], [9, 10], true);
-      expect(jogos.map((j) => [j.sorteio_id, j.valor_palpite, j.rateado])).toEqual([
-        [9, 0.5, true],
-        [10, 0.5, true],
-      ]);
+    it('rateio entre extrações: manda o valor digitado e as extrações, quem divide é o servidor', () => {
+      expect(montarJogosPayload([item(true), item(false)], [9, 10], true)).toEqual(
+        [true, false].map((rateado) => ({
+          ratear_sorteios: [9, 10],
+          modalidade_id: 33,
+          palpites: ['1421', '8763'],
+          colocacao_inicial: 1,
+          colocacao_final: 5,
+          valor_palpite: 1,
+          rateado,
+        })),
+      );
+    });
+
+    it('sem ratear, cada extração leva o valor inteiro', () => {
+      const jogos = montarJogosPayload([item(true)], [9, 10], false);
+      expect(jogos.map((j) => [j.sorteio_id, j.valor_palpite])).toEqual([[9, 1], [10, 1]]);
+    });
+
+    it('ratear com uma extração só é uma venda comum', () => {
+      expect(montarJogosPayload([item(true)], [9], true)[0]).toMatchObject({ sorteio_id: 9, valor_palpite: 1 });
     });
   });
 });

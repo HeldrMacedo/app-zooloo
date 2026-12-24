@@ -15,6 +15,7 @@ import {
   linhasPremioJI,
   linhasResultadoJI,
   quebrarDezenas,
+  linhaValor,
   textoMilharBrinde,
   tituloPule,
 } from '@/utils/comprovante';
@@ -195,7 +196,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
                     </Text>
                   )}
                   <Text style={[styles.mono, styles.line]}>{coloc}</Text>
-                  <Text style={[styles.mono, styles.valorText]}>R$ {s.total_sorteio.toFixed(2).replace('.', ',')}</Text>
+                  <Text style={[styles.mono, styles.valorText]}>{linhaValor(s)}</Text>
                   {linhasResultadoJI(s).map((linha, i) => (
                     <Text key={linha} style={[styles.mono, i === 0 ? styles.lineBold : styles.line]}>
                       {linha}

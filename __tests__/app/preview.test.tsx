@@ -159,7 +159,10 @@ beforeEach(() => {
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
   svc.validarBilhete.mockResolvedValue(null);
   svc.modoResultadoInstantaneo.mockReturnValue('N');
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // O vendedor confirma o total; os testes do diálogo trocam esta resposta.
+  jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botoes) => {
+    botoes?.find((b) => b.text === 'Enviar')?.onPress?.();
+  });
 });
 
 describe('PreviewScreen — data do sorteio', () => {
@@ -825,7 +828,8 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
 
     expect(svc.iniciarVenda).toHaveBeenCalled();
     expect(queryByText('PULE 55')).toBeNull();
-    expect(Alert.alert).not.toHaveBeenCalled();
+    // Só o diálogo do total, respondido por quem vendeu.
+    expect((Alert.alert as jest.Mock).mock.calls.map((c) => c[0])).toEqual(['Enviar aposta']);
   });
 
   it.each([
@@ -866,7 +870,8 @@ describe('PreviewScreen — venda pendente (ADR-001)', () => {
 
     await confirmar(getByTestId);
 
-    expect(Alert.alert).not.toHaveBeenCalled();
+    // Só o diálogo do total, respondido por quem vendeu.
+    expect((Alert.alert as jest.Mock).mock.calls.map((c) => c[0])).toEqual(['Enviar aposta']);
   });
 
   it('voltar e reabrir o carrinho durante a validação não vende duas vezes', async () => {
@@ -1642,5 +1647,94 @@ describe('PreviewScreen — recusas do servidor (CR-13/15)', () => {
     await findByText('Extração PT 10:40');
     expect(getByTestId('extracao-11-check')).toBeTruthy();
     expect(getByTestId('extracao-11').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+});
+
+describe('PreviewScreen — diálogo do total (A13)', () => {
+  /** Deixa o diálogo aberto e devolve como respondê-lo. */
+  async function abrirDialogo(tela: ReturnType<typeof renderPreview>) {
+    (Alert.alert as jest.Mock).mockImplementation(() => {});
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    const chamadas = () => (Alert.alert as jest.Mock).mock.calls.filter((c) => c[0] === 'Enviar aposta');
+    expect(chamadas()).toHaveLength(1);
+    const [, texto, botoes, opcoes] = chamadas()[0];
+    const responder = (rotulo: string) =>
+      act(async () => botoes.find((b: any) => b.text === rotulo).onPress());
+    return { texto, opcoes, responder, chamadas };
+  }
+
+  it('mostra o total como estimativa, depois da validação e antes de criar a venda', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    const { texto, responder } = await abrirDialogo(renderPreview());
+    expect(texto).toContain('Total estimado: R$ 10,00');
+    expect(texto).toContain('O valor oficial é o do comprovante');
+    expect(svc.validarBilhete).toHaveBeenCalledTimes(1);
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+
+    await responder('Enviar');
+    expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancelar ou fechar não cria venda, mantém o carrinho e deixa tentar de novo', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    const tela = renderPreview();
+    const { responder } = await abrirDialogo(tela);
+    await responder('Cancelar');
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(mockCarrinho.removerItem).not.toHaveBeenCalled();
+
+    (Alert.alert as jest.Mock).mockClear();
+    const segundo = await abrirDialogo(tela);
+    await act(async () => segundo.opcoes.onDismiss());
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+
+    (Alert.alert as jest.Mock).mockClear();
+    const terceiro = await abrirDialogo(tela);
+    await terceiro.responder('Enviar');
+    expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+  });
+
+  it('toque duplo e outra tela aberta: um diálogo e uma venda só', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 99 } });
+    const tela = renderPreview();
+    const { responder, chamadas } = await abrirDialogo(tela);
+    fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    const outra = renderPreview();
+    await outra.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(outra.getByTestId('confirmar-aposta'));
+    });
+    expect(chamadas()).toHaveLength(1);
+    expect(Alert.alert).toHaveBeenCalledWith('Aguarde', expect.any(String));
+
+    await responder('Enviar');
+    await responder('Enviar');
+    expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+  });
+
+  it('operador trocado com o diálogo aberto: confirmar não vende', async () => {
+    let ativa = true;
+    mockCarrinho.capturarSessao.mockReturnValue(() => ativa);
+    const { responder } = await abrirDialogo(renderPreview());
+    ativa = false;
+    await responder('Enviar');
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+
+  it('pré-validação recusada não chega ao diálogo', async () => {
+    svc.validarBilhete.mockResolvedValue({
+      valido: false, total_bilhete: 0, erro_geral: null,
+      erros: [{ indice: 0, sorteio_id: 11, modalidade_id: 2, mensagem: 'O valor mínimo por aposta é R$ 20,00.' }],
+    });
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    expect(await tela.findByText(/valor mínimo por aposta/)).toBeTruthy();
+    expect(Alert.alert).not.toHaveBeenCalledWith('Enviar aposta', expect.anything(), expect.anything(), expect.anything());
   });
 });

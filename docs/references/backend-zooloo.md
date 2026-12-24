@@ -77,7 +77,7 @@ vendedor; `services/auth.ts` já trata como sessão encerrada e volta ao login.
   reimpressão) traz `pule: { nome_banca, dias_reclamacao, milhar_brinde }` lido de
   `cfg_parametros` na hora: substitui o "ZOOLOO", o "Reclamações: 6 dia(s)" e a milhar brinde fixos
   do comprovante. `milhar_brinde` = `{ valor_minimo, valor_premio }` em string decimal ou `null`
-  (desligada, sem valor ou bilhete instantâneo): com `null` o pule não imprime a linha do brinde.
+  (desligada, sem valor, cartela ou bilhete instantâneo): com `null` o pule não imprime a linha do brinde.
   Contrato: `../zooloo/docs/references/api-contract.md` § Campos do `detalhe`.
 - `cancelar` com `bilhete_id` e `data.motivo` (**obrigatório**, 3 a 200 caracteres: 422 `Informe o
   motivo do cancelamento (3 a 200 caracteres)`). Backend valida `pode_cancelar`, dono do bilhete,
@@ -147,8 +147,8 @@ bilhete.
 
 ### `BilheteRestService::registrar`
 
-Cada jogo leva `valor_palpite` (valor digitado por palpite; com "ratear entre extrações", o app o
-divide pelo número de extrações, sem arredondar) e `rateado` (`bitT_rateado` do
+Cada jogo leva `valor_palpite` (valor digitado por palpite; o app nunca o divide)
+e `rateado` (`bitT_rateado` do
 carrinho: `true` = valor dividido entre as colocações, `false` = "por cada"; em duque, terno e
 passe o intervalo é uma janela e conta como uma colocação só, com ou sem rateio). Montado por
 `montarJogosPayload` em `utils/apostaHelpers.ts`. O backend calcula `total_sorteio` e
@@ -156,6 +156,15 @@ passe o intervalo é uma janela e conta como uma colocação só, com ou sem rat
 em `../zooloo/docs/product-specs/dominio.md` § "Valor do palpite". A resposta traz
 `modalidade_sigla` (`int_jogo.abreviacao`) e os `palpites` brutos por item; na pule, o valor do
 item é `total_sorteio`, não `valor_palpites`.
+
+**Rateio entre extrações (desde 2026-12-24).** Com "Ratear Valor" e duas ou mais extrações, vai um jogo
+por item com `ratear_sorteios: [ids]` (em ordem de data) no lugar de `sorteio_id`. O servidor divide e
+põe o centavo que sobra nas primeiras. Backend anterior não conhece o campo e responde `sorteio_id
+inválido`: publicar o backend antes do app. App anterior continua vendendo no formato antigo.
+
+**Valor mínimo e milhar brinde (desde 2026-12-24).** Os mínimos por prêmio e por aposta da modalidade são
+conferidos no `validar` e no `registrar`; o app só mostra a mensagem no item. A milhar brinde chega como
+item extra em `sorteios[]` (`MB`, `total_sorteio` 0): tela e impressão mostram o que veio.
 
 **Validações do JB comum no servidor (desde 2026-12-14).** O backend (`PalpiteJb`) é a referência
 do formato do palpite; `utils/palpiteRegras.ts` é espelho de UX. Erros 422, também em

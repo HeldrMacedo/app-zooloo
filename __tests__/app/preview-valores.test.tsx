@@ -81,7 +81,10 @@ beforeEach(async () => {
     if (method === 'registrar') return registrar();
     throw new Error(`chamada inesperada: ${method}`);
   });
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // Confirma o diálogo do total; os outros avisos só ficam registrados.
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, botoes) => {
+    botoes?.find((b) => b.text === 'Enviar')?.onPress?.();
+  });
 });
 
 async function confirmarRateadoEmTres() {
@@ -117,24 +120,24 @@ describe('valor oficial × estimativa (ADR-004)', () => {
     expect(linhas.join('\n')).not.toMatch(/10,00|9,98/);
   });
 
-  it('o envio leva um jogo por extração, com o valor dividido, e não leva total, prêmio nem comissão', async () => {
+  it('o rateio leva o valor digitado e as extrações, sem dividir no app, e não leva total, prêmio nem comissão', async () => {
     registrar = async () => BILHETE;
     await confirmarRateadoEmTres();
 
     const envio = (apiCall as jest.Mock).mock.calls.map(([c]) => c).find((c) => c.method === 'registrar');
     expect(Object.keys(envio.data).sort()).toEqual(['chave_idempotencia', 'jogos', 'terminal_id', 'vendedor_esperado']);
     // toEqual recusa campo a mais: total, prêmio ou comissão no jogo quebra o teste.
-    expect(envio.data.jogos).toEqual(
-      [11, 12, 13].map((sorteio_id) => ({
-        sorteio_id,
+    expect(envio.data.jogos).toEqual([
+      {
+        ratear_sorteios: [11, 12, 13],
         modalidade_id: 2,
         palpites: ['1234'],
         colocacao_inicial: 1,
         colocacao_final: 1,
-        valor_palpite: expect.closeTo(10 / 3, 6),
+        valor_palpite: 10,
         rateado: false,
-      })),
-    );
+      },
+    ]);
   });
 
   it('recusa do registrar depois de pré-validação positiva: mostra o motivo e não emite comprovante', async () => {

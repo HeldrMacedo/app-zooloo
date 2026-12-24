@@ -143,6 +143,13 @@ export function tituloPule(data: BilheteRegistroResponse): string {
   return banca ? `${banca.toUpperCase()} - COMPROVANTE` : 'COMPROVANTE';
 }
 
+/** Valor cobrado pelo item. A milhar brinde não é cobrada: mostra o prêmio que o servidor concedeu. */
+export function linhaValor(s: SorteioDetalhe): string {
+  const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+  const brinde = s.modalidade_sigla === 'MB' && s.total_sorteio === 0;
+  return brinde ? `BRINDE - PRÊMIO ${reais(s.previsao_premio ?? 0)}` : reais(s.total_sorteio);
+}
+
 /** Texto da milhar brinde com os valores da banca, ou `null` quando o backend não manda o brinde. */
 export function textoMilharBrinde(data: BilheteRegistroResponse): string | null {
   const brinde = data.pule?.milhar_brinde;
@@ -206,9 +213,8 @@ export function gerarLinhasComprovante(
 
       const coloc = linhaColocacao(s, sigla);
 
-      const valor = `R$ ${s.total_sorteio.toFixed(2).replace('.', ',')}`;
       lines.push(coloc);
-      lines.push(valor);
+      lines.push(linhaValor(s));
       lines.push(...linhasResultadoJI(s));
     });
   } else {

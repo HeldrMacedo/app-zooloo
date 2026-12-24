@@ -366,6 +366,19 @@ describe('textos da banca (bloco pule do backend)', () => {
     expect(texto).toContain('VALOR DE 450,50.');
   });
 
+  it('brinde concedido sai como item, com o número e o prêmio concedido, mesmo com a promoção desligada', () => {
+    const brinde = sorteio({
+      modalidade_apresentacao: 'Milhar Brinde', modalidade_sigla: 'MB', palpites: ['0427'],
+      colocao_final: 1, valor_palpites: 0, total_sorteio: 0, previsao_premio: 300,
+    });
+    const linhas = gerarLinhasComprovante({ ...bilhete([sorteio(), brinde]), pule: { ...PULE, milhar_brinde: null } });
+    const i = linhas.indexOf('MILHAR BRINDE');
+    expect(linhas[i + 1]).toMatch(/^0427\.+$/);
+    expect(linhas.slice(i, i + 4)).toContain('BRINDE - PRÊMIO R$ 300,00');
+    expect(linhas.join()).not.toContain('R$ 0,00');
+    expect(linhas).toContain('R$ 8,00');
+  });
+
   it('milhar_brinde null não imprime o texto do brinde', () => {
     const linhas = comPule({ ...bancaX, milhar_brinde: null });
     expect(linhas.some((l) => l.includes('BRINDE') || l.includes('ATENÇÃO'))).toBe(false);

@@ -55,22 +55,25 @@ export const extracaoAceitaItens = (
 };
 
 /**
- * Monta os jogos do bilhete para BilheteRestService::registrar: um por extração × item.
+ * Monta os jogos do bilhete para BilheteRestService::registrar: um por extração × item, ou um por
+ * item no rateio entre extrações (o servidor divide o valor digitado e distribui os centavos).
  * O backend calcula total_sorteio e valor_palpites a partir de valor_palpite + rateado.
  */
 export const montarJogosPayload = (
   itens: ApostaItem[],
   sorteioIds: number[],
   ratearExtracoes: boolean
-): JogoPayload[] =>
-  sorteioIds.flatMap((sorteioId) =>
+): JogoPayload[] => {
+  const jogosNo = (destino: Pick<JogoPayload, 'sorteio_id' | 'ratear_sorteios'>) =>
     itens.map((item) => ({
-      sorteio_id: sorteioId,
+      ...destino,
       modalidade_id: item.modalidade.id,
       palpites: item.palpites,
       colocacao_inicial: item.colocacao_inicial,
       colocacao_final: item.colocacao_final,
-      valor_palpite: ratearExtracoes ? item.valor_palpite / sorteioIds.length : item.valor_palpite,
+      valor_palpite: item.valor_palpite,
       rateado: item.bitT_rateado,
-    }))
-  );
+    }));
+  if (ratearExtracoes && sorteioIds.length > 1) return jogosNo({ ratear_sorteios: sorteioIds });
+  return sorteioIds.flatMap((sorteio_id) => jogosNo({ sorteio_id }));
+};

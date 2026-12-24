@@ -34,7 +34,6 @@ Sessão e recuperação local podem começar juntas. Para pendência e repetiç�
 - **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
 - **P2** [Cobertura por arquivo e jornada Maestro](active/2026-12-22-dt-cobertura.md) — A35, A36
 - **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
-- **Decisão** [Decisões da banca sobre venda e instantâneos](active/2026-12-22-dt-produto-venda.md) — A02, A03, A04, A05, A06, A07, A08, A13
 - **Decisão** [Políticas de prêmio, autorização, coleta e acesso](active/2026-12-22-dt-produto-operacao.md) — A01, A14, A09, A10, A11, A12
 
 ### Outras frentes
@@ -64,6 +63,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-produto-venda](completed/2026-12-22-dt-produto-venda.md) — A02 a A08 e A13: valor mínimo, rateio dividido no
+  servidor, milhar brinde automática e diálogo do total (testado em aparelho em 2026-12-24; falta o brinde, A72)
 - [2026-12-22-dt-pendencia](completed/2026-12-22-dt-pendencia.md) — A15/A17/A18/A37/A40: `vendedor_esperado` no envio,
   409 mantém a pendência, aviso na Home e código para o suporte (testado em aparelho em 2026-12-23; falta a maquineta)
 - [2026-12-22-dt-arquitetura](completed/2026-12-22-dt-arquitetura.md) — A26/A27/A28: ADR-004 (estimativa × valor

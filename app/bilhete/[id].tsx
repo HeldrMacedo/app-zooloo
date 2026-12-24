@@ -1,13 +1,13 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
-import { confirmarRepeticao } from '@/components/aposta/confirmarRepeticao';
+import { confirmarRepeticao } from '@/components/aposta/confirmar';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { linhaSorteio, linhasResultadoJI } from '@/utils/comprovante';
+import { linhaSorteio, linhasResultadoJI, linhaValor } from '@/utils/comprovante';
 import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 import { temPremioAPagar } from '@/utils/premioHelpers';
 import { avisosDaRepeticao } from '@/utils/repeticao';
@@ -253,7 +253,7 @@ export default function BilheteDetalheScreen() {
                 ? `${s.colocao_inicial}º prêmio`
                 : `${s.colocao_inicial}º ao ${s.colocao_final}º prêmio`}
             </Text>
-            <Text style={styles.itemValor}>{formatarMoeda(s.total_sorteio)}</Text>
+            <Text style={styles.itemValor}>{linhaValor(s)}</Text>
             {linhasResultadoJI(s).map((linha, n) => (
               <Text key={linha} style={n === 0 ? styles.itemMod : styles.itemPalpites}>
                 {linha}
