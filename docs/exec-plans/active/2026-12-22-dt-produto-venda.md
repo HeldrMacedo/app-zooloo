@@ -28,7 +28,7 @@ Colher respostas por tópico com exemplos do legado. Preservar padrões atuais a
 
 ### 3. A06 · A07
 
-- [ ] Decidir dias por modalidade e janela local de instantâneos junto a ../zooloo/docs/exec-plans/active/2026-12-22-dt-instantaneos.md. Incluir a decisão B21 do backend sobre pule reduzida e campos obrigatórios do comprovante.
+- [ ] Decidir dias por modalidade e janela local de instantâneos junto a ../zooloo/docs/exec-plans/completed/2026-12-22-dt-instantaneos.md. Incluir a decisão B21 do backend sobre pule reduzida e campos obrigatórios do comprovante.
 - [ ] **Aceite** — Exemplificar limites de horário, virada do dia e tela aberta antes do fechamento. Backend valida a venda no envio.
 
 ### 4. A08

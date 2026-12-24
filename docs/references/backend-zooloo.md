@@ -420,8 +420,8 @@ Backend pronto para venda e listagens em 2026-12-05 (plano `../zooloo/docs/exec-
   `qtd_premios` (colocação máxima) e `qtd_max_palpites` (`null` = sem limite). Elas não vêm mais no
   `filtro_banca` 1: o app não precisa marcar `MINST` como `nao_suportada` no JB.
 - `ResultadoRestService::recentes` (`filtro_banca` 1) inclui os sorteios instantâneos, um por item
-  vendido, com `instantanea: true` (campo novo em todo resultado; `false` nos demais). Aparecem
-  em toda área, sem vínculo da extração com a área (desde 2026-12-05, como a venda).
+  vendido, com `instantanea: true` (campo novo em todo resultado; `false` nos demais). Só
+  aparecem na área ligada à extração instantânea (desde 2026-12-24).
 
 - `ModalidadeRestService::jogos` passa a trazer `{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' }`
   quando há modalidade instantânea ativa e `cfg_parametros.ativo_instantaneo` não é `'N'`. É um
@@ -452,6 +452,13 @@ Backend pronto para venda e listagens em 2026-12-05 (plano `../zooloo/docs/exec-
   palpites possíveis do jogo.` e `Bilhete instantâneo precisa da chave_idempotencia.`
   (`Jogo instantâneo não está liberado para venda.` também quando a extração instantânea está
   inativa).
+- Desde 2026-12-24 os instantâneos respeitam a área do vendedor (`cfg_area_extracao`): `jogos` não
+  traz o item `INST`, `recentes` não traz os sorteios instantâneos e `registrar` recusa com
+  `Jogo instantâneo não está liberado para a sua área.` (422); `validar` devolve a mesma mensagem em
+  `erros[]`, com `valido: false`. Sem campo novo.
+- Desde 2026-12-24 a Área pode ter janela de venda dos instantâneos: fora dela `registrar` (422) e
+  `validar` (`erros[]`) respondem `Fora do horário de venda do jogo instantâneo (das HH:MM às HH:MM).`
+  `jogos` continua trazendo `INST` fora do horário.
 - `cancelar` recusa bilhete instantâneo: `Bilhete instantâneo não pode ser cancelado: o sorteio
   já foi feito.` Esconder o botão para esses bilhetes (`sorteios[].instantanea`).
 - Pule (como o app-base): cabeçalho "Pule - Sorteio" / "{bilhete} Instantâneo", bloco "Resultado
