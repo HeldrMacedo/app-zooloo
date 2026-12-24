@@ -96,6 +96,25 @@ adb kill-server
 adb start-server
 adb devices
 
+# conexão via Wi-Fi
+
+#Agora faça o pareamento e a conexão:
+
+#1. No celular, toque em "Depuração sem fio" (no texto, não no botão) e depois em "Parear dispositivo com código de pareamento". Aparecem um código de 6 dígitos e um IP:PORTA.
+#2. No PC, com essa tela ainda aberta:
+adb pair 192.168.0.X:PORTA_DO_POPUP
+#   Digite o código quando ele pedir. A resposta esperada é Successfully paired.
+#3. Volte para a tela anterior no celular. Lá aparece "Endereço IP e porta", com uma porta diferente da do pareamento:
+adb connect 192.168.0.X:PORTA_DA_TELA_PRINCIPAL
+adb devices
+#   O resultado deve ser 192.168.0.X:PORTA    device.
+#4. Tire o cabo USB. Se ele continuar plugado, o Expo pode escolher o aparelho errado. Depois rode:
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8888 tcp:80
+npx expo run:android
+
+#O pareamento só precisa ser feito uma vez. Nas próximas vezes basta o adb connect, mas a porta muda quando a depuração sem fio é religada, então confira na tela.
+
 ```
 
 > **Primeira vez:** o build Gradle leva ~3-5 min. Nas próximas, é incremental e bem mais rápido.
