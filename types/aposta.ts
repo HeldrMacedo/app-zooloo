@@ -32,7 +32,7 @@ export interface Modalidade {
   qtd_dezenas?: number;
   /** Quininha/Seninha/Lotinha: cartela de 01 até este número. */
   qtd_dezenas_grade?: number;
-  /** Prêmio por R$ 1 ao acertar todas as sorteadas (base do "possível retorno"). */
+  /** Prêmio por R$ 1 ao acertar todas as sorteadas (o "paga N x" da modalidade). */
   multiplicador_colocacao_01?: number;
   /** Jogos instantâneos: colocação máxima (de 1 até este prêmio). */
   qtd_premios?: number;

@@ -176,8 +176,7 @@ Tela única `app/aposta/dezenas.tsx` (`filtroBanca` na rota), aberta direto da H
 modalidade define quantas dezenas marcar e o tamanho da cartela. Trocar de modalidade mantém as
 dezenas que cabem na nova.
 
-**4.2 — Valor e possível retorno.** Valor da cartela (até 2 casas decimais); ao lado, o possível
-retorno (valor × prêmio máximo da modalidade).
+**4.2 — Valor.** Valor da cartela (até 2 casas decimais). O app não mostra prêmio estimado (A14).
 
 **4.3 — Cartela.** Marca exatamente a quantidade da modalidade (contador "Faltam N"); cheia, só
 desmarca. **Surpresa** marca dezenas aleatórias, **Limpar** esvazia, **Lote** abre o modal
@@ -369,7 +368,9 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
   `mov_jb.cancelado_motivo`, com contador); erro do backend (prazo, limite diário, permissão)
   aparece no modal e nada muda localmente; sucesso relê o bilhete. Bilhete instantâneo
   (`sorteios[].instantanea`) não mostra o botão: o backend recusa, o sorteio já foi feito. O
-  detalhe dele lista o "Resultado JI" de cada item.
+  detalhe dele lista o "Resultado JI" de cada item. O cancelamento é direto, com motivo em texto
+  livre: sem solicitação, aprovação nem senha gerencial (A09, 2026-12-24). Transições em
+  [[cancelamento]].
 
 ## Telas / componentes reaproveitáveis
 
@@ -458,3 +459,6 @@ fechado não reabre pelo app; abre sozinho no dia seguinte. "Imprimir comprovant
 estava aberta desde ontem, avisa que o dia mudou e não imprime.
 
 **Coleta (2026-11-29, só coletor/gerente):** seção "Coleta" do menu, visível quando o login devolve `coletor` (`useAuth().coletor`; `secoesVisiveis` em `constants/menu-itens.ts`). Telas em `app/coleta/` (Stack próprio): **Saldos dos pontos** (`index`: totais e saldo por ponto do backend, filtro Todos/Deve/A receber, puxar para atualizar; tocar num ponto abre o lançamento), **Lançamento** (`lancamento`: Coleta ou Pagamento, valor, observação; se o tipo contraria o `tipo_sugerido` pede confirmação; grava, imprime o recibo e volta), **Lançamento em lote** (`lote`: um valor por ponto, tipo por linha, confirma e imprime um recibo por lançamento) e **Lançamentos do dia** (`lancamentos`: reimprimir e excluir os do próprio coletor feitos hoje; a reimpressão sai como via original se o recibo não saiu no lançamento, senão 2ª via). As rotas `/coleta/*` redirecionam quem não é coletor (`app/coleta/_layout.tsx`). Idempotência: chave por ponto + tipo + valor (`chaveDaTentativa` em `services/coletaChaves.ts`, persistida até a resposta de sucesso, por no máximo **24 h** no aparelho: dentro do prazo, repetir o mesmo lançamento sem resposta reusa a chave e não duplica; depois dele, gera chave nova e o servidor trata como outro lançamento); erro de conexão avisa que o lançamento pode ter sido gravado; reenvio reconhecido (`repetido`) avisa que já estava registrado. A tela de saldos mostra "Saldo desde DD/MM/AAAA" quando o backend tem data de início da coleta. Fora de escopo: lançamento por boletim, cancelamento de pule e localização do ponto. Dados em `services/coletaService.ts`; contrato em `docs/references/backend-zooloo.md`.
+
+Sem lançamento por boletim (guia anterior, créditos, comissões) nem confirmação de cancelamento pelo
+coletor: o saldo é o calculado no servidor (A10, 2026-12-24).

@@ -62,10 +62,3 @@ export const gerarLote = (
   }
   return [...cartelas.values()];
 };
-
-/**
- * Prêmio máximo da cartela (acertar todas as sorteadas): valor × `multiplicador_colocacao_01`.
- * É o mesmo valor que a trigger grava como previsão nesses jogos; só para exibir.
- */
-export const possivelRetorno = (valor: number, premioMaximo: number): number =>
-  valor > 0 && premioMaximo > 0 ? valor * premioMaximo : 0;

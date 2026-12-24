@@ -16,10 +16,8 @@ Limite completo e exemplo de divergência: [ADR-004](adr/ADR-004-estimativa-e-va
   e nunca vai para o comprovante como valor oficial.
 - **Permitido:** orientar o formato da entrada e antecipar restrição que o servidor informou
   (`premiacao_maxima`, `qtd_premios`, `qtd_max_palpites`, cotação 0). A recusa do servidor é final.
-- **Exceção decidida (2026-12-01):** o "possível retorno" da cartela de Quininha/Seninha/Lotinha
-  é `valor × multiplicador_colocacao_01` (`utils/cartelaDezenas.ts`, `possivelRetorno`). Só na
-  tela da cartela; é o mesmo valor que a trigger grava como previsão nesses jogos e nunca vai
-  para o comprovante.
+- **Sem exceção (2026-12-24):** o "possível retorno" da cartela de Quininha/Seninha/Lotinha saiu
+  da tela (A14). Ela mostra só o multiplicador recebido do backend ("paga 4.000x").
 - **Proibido:** multiplicar por cotação, aplicar comissão, decidir se uma aposta passa do
   limite de valor, decidir ganhador. O comprovante usa só valores da resposta do backend.
 - **Verificação:** `__tests__/app/preview-valores.test.tsx` (divergência, envio e recusa na venda);

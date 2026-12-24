@@ -42,11 +42,10 @@ tags: [tarefa, status/em-andamento, sistema]
   401, 5xx e troca de operador. Verificar que não há chamadas sobrepostas nem timers
   após sair da tela. Medir chamadas em aparelho e registrar o intervalo adotado.
 
-## GPS — decisão junto com C + D
+## GPS — decidido: sem GPS
 
-- [ ] Registrar em ADR a necessidade de localização do vendedor, finalidade, acesso,
-  retenção, privacidade e impacto na bateria. Sem requisito explícito, manter GPS
-  desativado, sem solicitar permissão ou enviar coordenadas.
+- [x] [ADR-006](../../design-docs/adr/ADR-006-sem-gps.md), de 2026-12-24: o app não pede permissão nem
+  envia coordenadas. Reabrir exige requisito explícito e outra ADR.
 
 ## B — Relatórios de falha (após C + D)
 
@@ -86,3 +85,4 @@ tags: [tarefa, status/em-andamento, sistema]
 - 2026-12-03: sub-projeto A concluído — smoke no aparelho feito pelo usuário, tudo ok
   (`[[2026-12-02-atualizacao-app]]` em `completed/`). Subtarefas 2 e 3 fechadas. Próximo: C+D.
 - 2026-12-22 — Revisão do código e dos ADRs. A permanece concluído. C + D, decisão de GPS e B seguem pendentes.
+- 2026-12-24 — GPS decidido pelo dono do produto: não usar (ADR-006). Seguem C + D e B.

@@ -88,7 +88,7 @@ describe('DezenasScreen', () => {
   });
 
   it('marca até a quantidade da modalidade e adiciona a cartela ao carrinho', async () => {
-    const { getByTestId, getByText, getByPlaceholderText } = await abrir();
+    const { getByTestId, getByText, getByPlaceholderText, queryByText } = await abrir();
     fireEvent.press(getByTestId('modalidade-5'));
 
     marcar(getByTestId, TREZE);
@@ -97,7 +97,10 @@ describe('DezenasScreen', () => {
     expect(getByTestId('dezena-02').props.accessibilityState.disabled).toBe(true);
 
     fireEvent.changeText(getByPlaceholderText('0,00'), '2,00');
-    expect(getByTestId('possivel-retorno').props.children).toBe('R$ 8.000,00');
+    // O app não calcula prêmio (A14): só mostra o multiplicador que veio do backend.
+    expect(queryByText(/retorno/i)).toBeNull();
+    expect(queryByText('R$ 8.000,00')).toBeNull();
+    expect(within(getByTestId('modalidade-5')).getByText('paga 4.000x')).toBeTruthy();
     fireEvent.press(getByTestId('botao-adicionar'));
 
     expect(carrinho.adicionarItem).toHaveBeenCalledWith({
@@ -250,10 +253,12 @@ describe('DezenasScreen', () => {
 
   it('lote com cartela pequena avisa quantas cartelas diferentes cabem', async () => {
     (ApostaService.listarModalidades as jest.Mock).mockResolvedValue([
-      // Sem prêmio cadastrado: possível retorno R$ 0,00.
+      // Sem prêmio cadastrado.
       { ...QUININHA_13, id: 9, nome: 'Mini', qtd_dezenas: 2, qtd_dezenas_grade: 2, multiplicador_colocacao_01: undefined },
     ]);
-    const { getByTestId, getByText } = await abrir();
+    const { getByTestId, getByText, queryByText } = await abrir();
+    expect(queryByText(/paga/)).toBeNull();
+    expect(getByTestId('modalidade-9').props.accessibilityLabel).toBe('2 dezenas');
     fireEvent.press(getByTestId('botao-lote'));
     const modal = within(getByTestId('lote-modal'));
     fireEvent.changeText(modal.getByPlaceholderText('0,00'), '1');

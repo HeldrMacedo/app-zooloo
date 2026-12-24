@@ -12,7 +12,6 @@ import {
   ajustarAModalidade,
   alternarDezena,
   gerarLote,
-  possivelRetorno,
   sortearDezenas,
 } from '@/utils/cartelaDezenas';
 import { numberParam } from '@/utils/routeParams';
@@ -194,8 +193,6 @@ export default function DezenasScreen() {
     );
   }
 
-  const retorno = possivelRetorno(valor, modalidade.multiplicador_colocacao_01 ?? 0);
-
   return (
     <Screen safe="withHeader" contentStyle={styles.tela} styleBarBottom={colors.black}>
       <View style={styles.topo}>
@@ -205,27 +202,19 @@ export default function DezenasScreen() {
           onSelecionar={selecionarModalidade}
         />
 
-        <View style={styles.linhaValor}>
-          <View style={styles.campoValor}>
-            <Text style={styles.rotulo}>Valor da cartela</Text>
-            <View style={styles.inputValorWrap}>
-              <Text style={styles.prefixo}>R$</Text>
-              <TextInput
-                style={styles.inputValor}
-                keyboardType="numeric"
-                placeholder="0,00"
-                placeholderTextColor={colors.text.placeholder}
-                value={valorStr}
-                onChangeText={(t) => setValorStr(limparValorDigitado(t))}
-                accessibilityLabel="Valor da cartela"
-              />
-            </View>
-          </View>
-          <View style={styles.campoRetorno}>
-            <Text style={styles.rotulo}>Possível retorno</Text>
-            <Text style={styles.retorno} testID="possivel-retorno">
-              {formatarMoeda(retorno)}
-            </Text>
+        <View style={styles.campoValor}>
+          <Text style={styles.rotulo}>Valor da cartela</Text>
+          <View style={styles.inputValorWrap}>
+            <Text style={styles.prefixo}>R$</Text>
+            <TextInput
+              style={styles.inputValor}
+              keyboardType="numeric"
+              placeholder="0,00"
+              placeholderTextColor={colors.text.placeholder}
+              value={valorStr}
+              onChangeText={(t) => setValorStr(limparValorDigitado(t))}
+              accessibilityLabel="Valor da cartela"
+            />
           </View>
         </View>
 
@@ -348,18 +337,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border.default,
   },
-  linhaValor: {
-    flexDirection: 'row',
-    gap: 12,
+  campoValor: {
     paddingHorizontal: 16,
     marginTop: 12,
-  },
-  campoValor: {
-    flex: 1,
-  },
-  campoRetorno: {
-    flex: 1,
-    justifyContent: 'flex-start',
   },
   rotulo: {
     fontSize: 13,
@@ -386,13 +366,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '600',
     color: colors.text.body,
-  },
-  retorno: {
-    fontSize: 22,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    color: colors.green[700],
-    paddingTop: 10,
   },
   progresso: {
     paddingHorizontal: 16,

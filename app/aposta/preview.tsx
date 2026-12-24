@@ -59,7 +59,7 @@ export default function PreviewScreen() {
     useCarrinho();
   // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
   const filtroBanca = itens[0]?.filtro_banca ?? 1;
-  // A cartela de dezenas é cobrada inteira em cada extração (o possível retorno da cartela vale por extração).
+  // A cartela de dezenas é cobrada inteira em cada extração.
   const podeRatear = !ehJogoDezenas(filtroBanca);
   // Instantâneo: sem data nem extração; o backend sorteia cada item na venda.
   const instantaneo = ehJogoInstantaneo(filtroBanca);

@@ -41,8 +41,9 @@ servidor gravava R$ 9,99 (3 × R$ 3,33). Desde 2026-12-24 ele distribui os centa
   rateio entre **extrações**, o app envia o valor digitado e a lista de extrações (`ratear_sorteios`);
   quem divide é o servidor (A05, 2026-12-24). O envio não leva total, prêmio nem comissão.
 - **Confirmação:** o diálogo antes de enviar mostra a soma da tela como "Total estimado" (A13).
-- **Exceção mantida (2026-12-01):** o "possível retorno" da cartela de Quininha, Seninha e Lotinha,
-  só na tela da cartela. A troca por um valor do backend está em aberto (A14).
+- **Exceção encerrada (2026-12-24, A14):** o "possível retorno" da cartela de Quininha, Seninha e
+  Lotinha, calculado no app desde 2026-12-01, foi removido por decisão do dono do produto. A tela
+  mostra só o multiplicador recebido ("paga 4.000x"). Se o número voltar, vem pronto do backend.
 
 O limite de 150 itens por carrinho é técnico, não comercial, e continua no app.
 

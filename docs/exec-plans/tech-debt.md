@@ -5,18 +5,10 @@ Fila de coisas conhecidas para limpar. Ao resolver um item, remova-o daqui no me
 ## Decisões pendentes do negócio (auditoria app-base, 2026-12-07)
 
 Itens da [auditoria de paridade com o app-base](../references/auditoria-paridade-app-base-2026-12-07.md)
-que exigem decisão da banca. Os planos abaixo organizam as perguntas e os critérios de aceite antes de qualquer mudança de regra.
+que exigem decisão da banca. O que resta depende do jurídico.
 
-- [ ] [A01](active/2026-12-22-dt-produto-operacao.md) **Imposto no prêmio:** limite de isenção, dados do apostador (nome, CPF validado, telefone,
-      chave PIX). Hoje está fora por decisão (`design-docs/pagamento-premio.md`); validar com o
-      jurídico.
-- [ ] [A09](active/2026-12-22-dt-produto-operacao.md) **Cancelamento por solicitação** com aprovação e consulta de status, e lista fixa de
-      motivos; senha gerencial em telas sensíveis.
-- [ ] [A10](active/2026-12-22-dt-produto-operacao.md) **Coleta:** lançamento por boletim e confirmação de cancelamento de pule pelo coletor.
-- [ ] [A11](active/2026-12-22-dt-produto-operacao.md) **GPS** do coletor e localização do ponto: ADR no plano `2026-11-26-observabilidade-atualizacao`.
-- [ ] [A12](active/2026-12-22-dt-produto-operacao.md) **Login numérico** (usuário de 8 dígitos e senha de 4) e lembrar o último usuário.
-- [ ] [A14](active/2026-12-22-dt-produto-operacao.md) **"Possível retorno" da cartela** calculado no app (`utils/cartelaDezenas.ts:70-71`): pedir
-      ao backend se a banca quiser manter o número na tela.
+- [ ] [A01](completed/2026-12-22-dt-produto-operacao.md) **Imposto no prêmio:** falta o parecer do jurídico sobre retenção e isenção. Decidido em
+      2026-12-24 não coletar dados do apostador (`design-docs/pagamento-premio.md`).
 
 ## Venda
 

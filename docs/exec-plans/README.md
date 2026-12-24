@@ -34,7 +34,6 @@ Sessão e recuperação local podem começar juntas. Para pendência e repetiç�
 - **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
 - **P2** [Cobertura por arquivo e jornada Maestro](active/2026-12-22-dt-cobertura.md) — A35, A36
 - **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
-- **Decisão** [Políticas de prêmio, autorização, coleta e acesso](active/2026-12-22-dt-produto-operacao.md) — A01, A14, A09, A10, A11, A12
 
 ### Outras frentes
 
@@ -50,8 +49,8 @@ na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
 - [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — bloqueado até definir solicitação pré-login no backend
-- [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping, atualização, GPS (ADR)
-  - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico, ADR do GPS)
+- [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping e atualização
+  - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico)
 
 Correções da [auditoria de paridade com o app-base de 2026-12-07](../references/auditoria-paridade-app-base-2026-12-07.md).
 Os planos `2026-12-07-*` estão concluídos (lista abaixo). Itens que dependem de decisão do negócio
@@ -63,6 +62,9 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-produto-operacao](completed/2026-12-22-dt-produto-operacao.md) — A01/A09 a A12/A14: "Possível retorno"
+  removido da cartela, cancelamento direto mantido, sem GPS (ADR-006) e login livre (testado em aparelho em
+  2026-12-24; falta o parecer do jurídico sobre imposto, A01)
 - [2026-12-22-dt-produto-venda](completed/2026-12-22-dt-produto-venda.md) — A02 a A08 e A13: valor mínimo, rateio dividido no
   servidor, milhar brinde automática e diálogo do total (testado em aparelho em 2026-12-24; falta o brinde, A72)
 - [2026-12-22-dt-pendencia](completed/2026-12-22-dt-pendencia.md) — A15/A17/A18/A37/A40: `vendedor_esperado` no envio,

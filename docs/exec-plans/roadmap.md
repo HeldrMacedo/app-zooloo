@@ -21,7 +21,6 @@ kanban-plugin: board
 - [ ] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica
 - [ ] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica
 - [x] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
-- [ ] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica
 
 - [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
 - [x] Venda idempotente e política offline [[2026-11-26-fila-offline-venda]] #fase/4
@@ -35,7 +34,7 @@ kanban-plugin: board
 
 ## 🟢 Em Andamento
 
-- [ ] Conectividade, diagnóstico e ADR de GPS, depois crash report (APK concluído) [[2026-11-26-observabilidade-atualizacao]] #fase/6
+- [ ] Conectividade e diagnóstico, depois crash report (APK concluído) [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 - [x] A1 — P1 • Carrinho e pendências por operador (CR-02, 03) [[2026-12-15-p1-isolamento-operador]] #fase/revisao
 - [x] A2 — P1 • Reconfirmação de prêmio alterado (CR-04) [[2026-12-15-p1-confirmacao-pagamento-app]] #fase/revisao
@@ -48,6 +47,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica ✅ 2026-12-24
 - [x] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica ✅ 2026-12-23
 - [x] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica ✅ 2026-12-23
 - [x] P0 — Serialização de credenciais e perfil de coletor [[2026-12-22-dt-sessao]] #divida-tecnica ✅ 2026-12-23

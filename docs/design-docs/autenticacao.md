@@ -68,6 +68,16 @@ sessões individuais (botão "sair de todos os dispositivos" → `logoutAll`).
 - Chamada recusada com `401` só é repetida se o token renovado for do mesmo usuário, e um refresh
   atrasado não grava nem apaga os tokens de uma sessão nova.
 
+### Formato do login e último usuário (A12)
+
+Decisão do dono do produto em 2026-12-24:
+
+- **Formato livre.** O login não passa a ter 8 dígitos nem a senha 4, como no legado. O usuário
+  alfanumérico existente continua entrando sem mudança. O login é tratado como texto: `00012345` e
+  `12345` são usuários diferentes.
+- **O app não lembra o último usuário**, porque o terminal pode ser compartilhado. Na troca de
+  operador a tela de login volta vazia, então não há o que apagar. A senha nunca é persistida.
+
 ### Quem grava credenciais: fila e geração
 
 Login, logout, refresh, troca de senha, sessão recusada, perfil de coletor revogado, `vendedor_id`

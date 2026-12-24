@@ -29,13 +29,14 @@ export default function SeletorModalidadeDezenas({
     >
       {modalidades.map((mod) => {
         const selecionada = mod.id === selecionadaId;
+        const premio = mod.multiplicador_colocacao_01;
         return (
           <TouchableOpacity
             key={mod.id}
             testID={`${testIDPrefixo}-${mod.id}`}
             accessibilityRole="radio"
             accessibilityState={{ selected: selecionada }}
-            accessibilityLabel={`${mod.qtd_dezenas} dezenas, paga ${formatarPremio(mod.multiplicador_colocacao_01 ?? 0)} vezes`}
+            accessibilityLabel={`${mod.qtd_dezenas} dezenas${premio ? `, paga ${formatarPremio(premio)} vezes` : ''}`}
             onPress={() => onSelecionar(mod)}
             activeOpacity={0.8}
             style={[styles.opcao, selecionada && styles.opcaoSelecionada]}
@@ -43,9 +44,11 @@ export default function SeletorModalidadeDezenas({
             <Text style={[styles.qtd, selecionada && styles.textoSelecionado]}>{mod.qtd_dezenas}</Text>
             <View>
               <Text style={[styles.rotulo, selecionada && styles.textoSelecionado]}>dezenas</Text>
-              <Text style={[styles.premio, selecionada && styles.premioSelecionado]}>
-                paga {formatarPremio(mod.multiplicador_colocacao_01 ?? 0)}x
-              </Text>
+              {premio ? (
+                <Text style={[styles.premio, selecionada && styles.premioSelecionado]}>
+                  paga {formatarPremio(premio)}x
+                </Text>
+              ) : null}
             </View>
           </TouchableOpacity>
         );

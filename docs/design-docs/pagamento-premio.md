@@ -21,7 +21,8 @@ painel web (`PremiacaoList::onConfirmPagar`), sem prazo, data nem usuário.
 - **Caixa:** o prêmio pago conta no caixa e na coleta do dia do pagamento (`pago_em`; pagamentos
   antigos, sem data, pela venda). Com o dia fechado, `pagar` recusa (`Dia fechado. Pagamentos só a
   partir do próximo dia.`), como a venda.
-- **Imposto e dados do apostador:** fora. Basta o bilhete. Nada de dados pessoais no app.
+- **Imposto e dados do apostador:** fora. Basta o bilhete. Nada de dados pessoais no app. Reafirmado
+  pelo dono do produto em 2026-12-24 (A01); ver [abaixo](#imposto-e-dados-do-apostador-a01).
 - **Meio:** só dinheiro. PIX e outros meios ficam para um plano próprio.
 - **Granularidade:** paga de uma vez todos os itens (`mov_jb_sorteio`) premiados e ainda não pagos
   do bilhete. Item premiado depois (sorteio posterior) pode ser pago numa nova consulta.
@@ -135,6 +136,21 @@ motivo, retry reutiliza a mesma chave, comprovante usa valores da resposta).
 - App: `docs/references/backend-zooloo.md`, este doc, plano movido para `completed/`.
 - Backend: `api-contract.md`, `schema-banco.md`, `comparativo-allsystem-zooloo.md` (Premiação
   passa a gravar usuário e data).
+
+## Imposto e dados do apostador (A01)
+
+Decisão do dono do produto em 2026-12-24: não coletar nome, CPF, telefone nem chave Pix. Sem coleta,
+não há finalidade, acesso nem prazo de guarda a definir. O parecer do jurídico sobre retenção e
+limite de isenção não foi informado e segue como pendência no `tech-debt.md`.
+
+| Caso | Regra atual | Se a retenção for exigida um dia |
+|---|---|---|
+| Isento | paga o `sorteado_valor` integral | igual, com o limite de isenção definido no servidor |
+| Retido | não existe | bruto, retenção e líquido vêm prontos do servidor, no demonstrativo e no comprovante |
+| Pagamento recusado | 422 com o motivo; nada é gravado nem retido | igual: recusa não gera retenção |
+
+A terceira coluna é hipótese, não contrato: não há alíquota, limite nem base de cálculo aprovados.
+Se mudar, a regra nasce no backend e nenhum dado pessoal vai para log.
 
 ## Fora de escopo
 

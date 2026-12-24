@@ -5,7 +5,6 @@ import {
   ehJogoDezenas,
   formatarDezena,
   gerarLote,
-  possivelRetorno,
   sortearDezenas,
 } from '@/utils/cartelaDezenas';
 
@@ -83,11 +82,5 @@ describe('cartelaDezenas', () => {
   it('lote para quando a cartela não tem combinações distintas suficientes', () => {
     // 2 dezenas numa cartela de 2: só existe uma cartela possível.
     expect(gerarLote(3, 2, 2, semente(9))).toEqual([['01', '02']]);
-  });
-
-  it('possível retorno é valor vezes o prêmio máximo da modalidade', () => {
-    expect(possivelRetorno(1.5, 4000)).toBe(6000);
-    expect(possivelRetorno(0, 4000)).toBe(0);
-    expect(possivelRetorno(2, 0)).toBe(0);
   });
 });

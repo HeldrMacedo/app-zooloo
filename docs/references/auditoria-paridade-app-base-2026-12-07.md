@@ -81,7 +81,8 @@ Abreviações de caminho:
   `processarReimpressao` não os aplica (`ZB/auth/ApplicationAuthenticationRestService.php:167-172`).
   Backend aplica desde 2026-12-14 (`ZB/jb/PosVenda.php`).
 - **Cancelamento por solicitação/aprovação** e consulta de status: o legado tinha
-  (`CM/activity/menu_lateral/cancelamento/*`, tela do Odin); o zooloo cancela direto. Decisão de produto.
+  (`CM/activity/menu_lateral/cancelamento/*`, tela do Odin); o zooloo cancela direto. ✔ Mantido direto
+  por decisão de 2026-12-24 (`docs/design-docs/cancelamento.md`).
 - ✔ **Filtro de bilhetes:** `situacao=premiados` filtra no backend desde 2026-12-14; o app tem o chip
   "Premiados" e a faixa de datas livre desde 2026-12-15.
 - ✔ **Resultados de Quininha/Seninha/Lotinha:** seletor de jogo na tela desde 2026-12-15.
@@ -92,7 +93,7 @@ Abreviações de caminho:
   (`constants/menu-itens.ts`). ✔ Desde 2026-12-15 guarda `permissoes` e esconde Reimprimir, Cancelar e
   Pagar sem permissão.
 - **GPS:** o legado exigia GPS no login (erro 102) e rastreava o coletor a cada N minutos
-  (`AB/a5/e2.java:216-249`). Não existe na reescrita; o ADR está pendente.
+  (`AB/a5/e2.java:216-249`). Não existe na reescrita. ✔ Decidido sem GPS em 2026-12-24 (ADR-006).
 - **Crash report / log de erros** (Sentry, `LogErroActivity`): não existe (previsto em
   `2026-11-26-observabilidade-atualizacao.md`).
 - **Terminal:** o legado usava serial → IMEI → android_id e mandava o ICCID; a reescrita usa o
@@ -102,14 +103,14 @@ Abreviações de caminho:
 ### Coleta
 - **Lançamento por boletim** (guia anterior, créditos, comissões) e **confirmação de cancelamento
   de pule pelo coletor**: não existem (o boletim está fora de escopo em `2026-11-26-coleta-lancamentos.md`).
-  Confirmar com o negócio.
+  ✔ Recusados em 2026-12-24 (A10).
 - **Fórmula do saldo do ponto:** a do legado é do servidor (`numValorGuia + numValorAcertado`).
   Conferir os números do zooloo (`ZB/jb/Coleta.php:11-16,146-148`) com a banca.
 
 ## BAIXA: UX e diferenças aceitáveis
 
 - Login: no legado, usuário numérico de 8 dígitos com zeros à esquerda, senha de 4 e lembrar o
-  último usuário. No app, texto livre (`app/login.tsx:28-31`).
+  último usuário. No app, texto livre (`app/login.tsx:28-31`). ✔ Mantido em 2026-12-24 (A12).
 - Troca de senha: no legado, 4 dígitos numéricos; no backend, de 4 a 72 caracteres.
 - Motivo do cancelamento: no legado, lista fixa (erro de impressão, cliente recusou, outros) + observação.
   No app é texto obrigatório, mas o backend aceita vazio (`BRS:492`). ✔ Backend exige 3 a 200
@@ -121,8 +122,7 @@ Abreviações de caminho:
 - Não existe diálogo "Valor total: X. Deseja enviar?" antes da venda.
 - Várias extrações e o rateio entre elas estão sempre disponíveis (no legado dependiam de
   `bitRateiaExtracao`); a divisão é feita no app (`utils/apostaHelpers.ts:280`).
-- O "possível retorno" da cartela é calculado no app (`utils/cartelaDezenas.ts:70-71`); o certo é o
-  backend devolver.
+- ✔ O "possível retorno" da cartela era calculado no app; removido em 2026-12-24 (A14).
 - Ausentes sem impacto de regra: ping periódico, circulares (adiadas), mensagem do dia, relógio do
   terminal inválido, últimas transações locais, sequência "a.b", prêmio seco, repetir com outra
   modalidade, pré-datação por modalidade, código de barras, localização do ponto no mapa.

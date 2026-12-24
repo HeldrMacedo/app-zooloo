@@ -405,7 +405,7 @@ nunca texto. Tipos: `types/resultado.ts`.
   (JB, QUI, SEN, LOT, nessa ordem), ligados para a banca toda.
 - `ModalidadeRestService::listar` com `filtro_banca` 2/3/4 traz por modalidade `qtd_dezenas`
   (quantas dezenas marcar), `qtd_dezenas_grade` (cartela de 01 até este número) e
-  `multiplicador_colocacao_01` (prêmio máximo por R$ 1: base do "possível retorno").
+  `multiplicador_colocacao_01` (prêmio máximo por R$ 1: o "paga N x" da modalidade).
 - `BilheteRestService::registrar`: `palpites` = dezenas com 2 dígitos (`["01","05",...]`). O
   backend recusa (422) quantidade diferente de `qtd_dezenas`, dezena fora de 01..`qtd_dezenas_grade`,
   repetida ou sem 2 dígitos, extração de outro jogo (`A extração escolhida não é deste jogo.`),
