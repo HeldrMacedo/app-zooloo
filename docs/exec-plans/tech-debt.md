@@ -37,8 +37,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 - [ ] [A29](active/2026-12-22-dt-instantaneos.md) Item instantâneo que volte sem `numeros_sorteados` (só com backend quebrado) ainda mostra
       "Não foi desta vez!". O app-base mostrava "Falha ao receber jogo.".
-- [ ] [A30](active/2026-12-22-dt-carrinho.md) Carrinho vazio aberto pelo fluxo instantâneo mostra a seção de data/extração do JB (o
-      jogo do Preview sai dos itens do carrinho).
 - [A31](active/2026-12-22-dt-instantaneos.md) **Arte da revelação em cartas** (2026-12-08): sons já entraram (cortes do Pixabay, ver
   `assets/revelacao/LICENCAS.md`); vagalumes, raios e moedas são desenhados em código. Ainda
   faltam as 25 cabeças dos bichos (hoje emoji do sistema, `EMOJI_BICHO`), moldura, verso e fundo
@@ -63,10 +61,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Venda (pendência sem resposta, ADR-001)
 
-- [ ] [A38](active/2026-12-22-dt-carrinho.md) No Preview, o mesmo `loading` cobre a venda e a carga de datas/extrações: ao tirar o último
-      item instantâneo o botão mostra "Registrando..." por alguns segundos, sem venda em curso.
-- [ ] [A39](active/2026-12-22-dt-carrinho.md) `CarrinhoContext` atualiza a referência de conferência num efeito: duas inclusões no mesmo
-      ciclo de desenho passariam juntas do limite de 150 (nenhum fluxo da tela faz isso hoje).
 - [ ] [A40](completed/2026-12-22-dt-pendencia.md) Repetir na maquineta (CloudPOS) o ensaio de queda da rede antes do envio e
       depois do commit. Feito no Galaxy A71 em 2026-12-23.
 

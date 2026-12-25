@@ -318,6 +318,76 @@ describe('CarrinhoContext — ciclo por sessão', () => {
     expect(result.current.itens).toHaveLength(1);
   });
 
+  // A39: a conferência vale já na chamada seguinte, sem esperar o próximo desenho.
+  describe('limite no mesmo ciclo', () => {
+    const lote = (n: number) => Array.from({ length: n }, () => item);
+    /** Duas inclusões no mesmo `act`: a primeira entra, a segunda tem que falhar. */
+    const incluirDuas = (carrinho: ReturnType<typeof useCarrinho>) => {
+      act(() => {
+        carrinho.adicionarItem(item);
+        expect(() => carrinho.adicionarItem(item)).toThrow('Limite máximo de 150 apostas atingido.');
+      });
+    };
+
+    it('de 149 itens, a segunda inclusão falha e ficam 150', () => {
+      const { result } = montar();
+      act(() => result.current.adicionarItens(lote(148)));
+
+      incluirDuas(result.current);
+
+      expect(result.current.itens).toHaveLength(150);
+    });
+
+    it('a remoção no mesmo ciclo libera uma vaga só', () => {
+      const { result } = montar();
+      act(() => result.current.adicionarItens(lote(149)));
+      const carrinho = result.current;
+
+      act(() => {
+        carrinho.removerItem(carrinho.itens[0].id_interno);
+        carrinho.adicionarItem(item);
+        expect(() => carrinho.adicionarItem(item)).toThrow('Limite máximo de 150 apostas atingido.');
+      });
+
+      expect(result.current.itens).toHaveLength(150);
+    });
+
+    it('depois da troca de operador vale o carrinho do novo', () => {
+      const { result, trocarPara } = montar();
+      act(() => result.current.adicionarItens(lote(149)));
+      trocarPara('b');
+      act(() => result.current.adicionarItens(lote(149)));
+
+      incluirDuas(result.current);
+
+      expect(result.current.itens).toHaveLength(150);
+    });
+
+    it('restaurar conta no limite da inclusão seguinte', () => {
+      const { result } = montar();
+      act(() => result.current.adicionarItens(lote(148)));
+
+      act(() => {
+        expect(result.current.restaurarItens([{ ...item, id_interno: 'v1' }])).toBe(true);
+        expect(result.current.restaurarItens([{ ...item, id_interno: 'v1' }])).toBe(true);
+        expect(() => result.current.adicionarItem(item)).toThrow('Limite máximo de 150 apostas atingido.');
+      });
+
+      expect(result.current.itens).toHaveLength(150);
+    });
+
+    it('limpar libera outro jogo no mesmo ciclo', () => {
+      const { result } = montar();
+
+      act(() => {
+        result.current.limparCarrinho();
+        result.current.adicionarItem({ ...item, filtro_banca: 2 });
+      });
+
+      expect(result.current.itens.map((i) => i.filtro_banca)).toEqual([2]);
+    });
+  });
+
   it('callbacks da sessão encerrada não alteram o carrinho da atual', () => {
     const { result, trocarPara } = montar();
     const deA = result.current;

@@ -12,7 +12,6 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
-- [ ] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica
 - [ ] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica
 - [ ] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica
 - [ ] P1 — Falha de resultado e acabamento da revelação [[2026-12-22-dt-instantaneos]] #divida-tecnica
@@ -47,6 +46,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica ✅ 2026-12-25
 - [x] Decisão — Políticas de prêmio, autorização, coleta e acesso [[2026-12-22-dt-produto-operacao]] #divida-tecnica ✅ 2026-12-24
 - [x] P0 — Reenvio seguro e recuperação de vendas pendentes [[2026-12-22-dt-pendencia]] #divida-tecnica ✅ 2026-12-23
 - [x] P2 — Responsabilidade pelos valores e decisões de navegação [[2026-12-22-dt-arquitetura]] #divida-tecnica ✅ 2026-12-23

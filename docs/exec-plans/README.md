@@ -26,7 +26,6 @@ Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01�
 
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
-- **P1** [Limite do carrinho e estados do Preview](active/2026-12-22-dt-carrinho.md) — A39, A30, A38
 - **P1** [Repetição de Por Cada e rateio entre extrações](active/2026-12-22-dt-repeticao.md) — A46
 - **P1** [Confirmação, atualização e recibos da coleta](active/2026-12-22-dt-coleta.md) — A50, A52, A51, A53, A43, A55
 - **P1** [Falha de resultado e acabamento da revelação](active/2026-12-22-dt-instantaneos.md) — A29, A31, A32, A33, A34
@@ -62,6 +61,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-carrinho](completed/2026-12-22-dt-carrinho.md) — A39/A30/A38: limite de 150 no mesmo ciclo, carrinho
+  vazio neutro e venda separada da carga de sorteios (testado em aparelho em 2026-12-25)
 - [2026-12-22-dt-produto-operacao](completed/2026-12-22-dt-produto-operacao.md) — A01/A09 a A12/A14: "Possível retorno"
   removido da cartela, cancelamento direto mantido, sem GPS (ADR-006) e login livre (testado em aparelho em
   2026-12-24; falta o parecer do jurídico sobre imposto, A01)

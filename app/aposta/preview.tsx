@@ -6,7 +6,7 @@ import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
-import { LIMITE_ITENS_CARRINHO, useCarrinho } from '@/context/CarrinhoContext';
+import { LIMITE_ITENS_CARRINHO, jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
 import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
@@ -57,12 +57,13 @@ let confirmacaoEmCurso: (() => boolean) | null = null;
 export default function PreviewScreen() {
   const { itens, adicionarItens, removerItem, restaurarItens, getTotalEstimado, capturarSessao } =
     useCarrinho();
-  // Um jogo por carrinho: datas e extrações são só as desse jogo. Item antigo sem filtro = JB.
-  const filtroBanca = itens[0]?.filtro_banca ?? 1;
+  // Um jogo por carrinho: datas e extrações são só as desse jogo. Vazio (`null`) não tem jogo nem sorteios.
+  const jogo = itens.length > 0 ? jogoDoItem(itens[0]) : null;
   // A cartela de dezenas é cobrada inteira em cada extração.
-  const podeRatear = !ehJogoDezenas(filtroBanca);
+  const podeRatear = jogo !== null && !ehJogoDezenas(jogo);
   // Instantâneo: sem data nem extração; o backend sorteia cada item na venda.
-  const instantaneo = ehJogoInstantaneo(filtroBanca);
+  const instantaneo = jogo !== null && ehJogoInstantaneo(jogo);
+  const comSorteios = jogo !== null && !instantaneo;
   const { terminal } = useAuth();
   const { verificar: verificarVersao } = useAppVersao();
 
@@ -72,8 +73,8 @@ export default function PreviewScreen() {
   const [hoje, setHoje] = useState(hojeAparelho);
   const [datasDisponiveis, setDatasDisponiveis] = useState<string[]>([]);
   const [dataSorteio, setDataSorteio] = useState<string | null>(null);
-  // Muda a cada recarga das datas: força buscar as extrações de novo mesmo sem trocar a data.
-  const [versaoExtracoes, setVersaoExtracoes] = useState(0);
+  // Muda para reler datas e extrações do mesmo jogo.
+  const [recarga, setRecarga] = useState(0);
   const [seletorAberto, setSeletorAberto] = useState(false);
   const [extracoes, setExtracoes] = useState<Extracao[]>([]);
   const [selecionados, setSelecionados] = useState<SorteioSelecionado[]>([]);
@@ -86,7 +87,16 @@ export default function PreviewScreen() {
   }, [itens]);
   const [ratearExtracoes, setRatearExtracoes] = useState(false);
   const ratear = podeRatear && ratearExtracoes;
-  const [loading, setLoading] = useState(false);
+  // Venda em curso (envio, reenvio ou verificação). A carga dos sorteios é outra coisa.
+  const [registrando, setRegistrando] = useState(false);
+  // Última carga concluída, com sucesso ou erro. Diferente da atual = carregando. Cada carga nova a zera.
+  const chaveDatas = `${jogo}:${recarga}`;
+  const [datasConcluidas, setDatasConcluidas] = useState('');
+  const carregandoDatas = comSorteios && datasConcluidas !== chaveDatas;
+  const chaveExtracoes = `${chaveDatas}:${dataSorteio}`;
+  const [extracoesConcluidas, setExtracoesConcluidas] = useState('');
+  const carregandoSorteios =
+    carregandoDatas || (comSorteios && dataSorteio !== null && extracoesConcluidas !== chaveExtracoes);
 
   const [reciboData, setReciboData] = useState<any>(null);
   // Revelação em cartas do instantâneo (modo da banca), mostrada antes do pule.
@@ -138,43 +148,63 @@ export default function PreviewScreen() {
     carregarPendencia();
   }, [carregarPendencia]);
 
-  // Mantém a data escolhida se ela ainda tiver sorteio aberto; senão vai para a primeira disponível.
-  const carregarDatas = useCallback(async () => {
-    setLoading(true);
-    try {
-      const recebidas = await ApostaService.listarDatasSorteio(filtroBanca);
-      const referencia = referenciaHoje(recebidas, hojeAparelho);
-      const datas = filtrarDatasFuturas(recebidas, referencia);
-      setHoje(referencia);
-      setDatasDisponiveis(datas);
-      // Datas que sumiram não têm mais sorteio vendável: tira da seleção.
-      setSelecionados((sel) => sel.filter((s) => datas.includes(s.data_sorteio)));
-      setDataSorteio((atual) =>
-        atual && datas.includes(atual) ? atual : escolherDataInicial(datas, referencia),
-      );
-      setVersaoExtracoes((v) => v + 1);
-    } catch (e: any) {
-      Alert.alert('Erro', e?.message || 'Falha ao buscar datas de sorteio');
-    } finally {
-      setLoading(false);
-    }
-  }, [hojeAparelho, filtroBanca]);
-
+  // Jogo a que pertencem as datas e a seleção em tela. Esvaziar o carrinho não troca o jogo.
+  const jogoDosSorteios = useRef(jogo);
   useEffect(() => {
-    if (!instantaneo) carregarDatas();
-  }, [carregarDatas, instantaneo]);
+    if (jogo === null || jogoDosSorteios.current === jogo) return;
+    if (jogoDosSorteios.current !== null) {
+      setDatasDisponiveis([]);
+      setDataSorteio(null);
+      setSelecionados([]);
+      marcouInicial.current = false;
+    }
+    jogoDosSorteios.current = jogo;
+  }, [jogo]);
+
+  // Mantém a data escolhida se ela ainda tiver sorteio aberto; senão vai para a primeira disponível.
+  // Resposta de um jogo anterior que chegue atrasada é descartada.
+  useEffect(() => {
+    if (!comSorteios) return;
+    let atual = true;
+    (async () => {
+      try {
+        const recebidas = await ApostaService.listarDatasSorteio(jogo);
+        if (!atual) return;
+        const referencia = referenciaHoje(recebidas, hojeAparelho);
+        const datas = filtrarDatasFuturas(recebidas, referencia);
+        setHoje(referencia);
+        setDatasDisponiveis(datas);
+        // Datas que sumiram não têm mais sorteio vendável: tira da seleção.
+        setSelecionados((sel) => sel.filter((s) => datas.includes(s.data_sorteio)));
+        setDataSorteio((escolhida) =>
+          escolhida && datas.includes(escolhida) ? escolhida : escolherDataInicial(datas, referencia),
+        );
+      } catch (e: any) {
+        if (atual) Alert.alert('Erro', e?.message || 'Falha ao buscar datas de sorteio');
+      } finally {
+        if (atual) setDatasConcluidas(chaveDatas);
+      }
+    })();
+    return () => {
+      atual = false;
+      setDatasConcluidas('');
+    };
+  }, [chaveDatas, comSorteios, hojeAparelho, jogo]);
+
+  // Limpa ao trocar de data (trocar de jogo zera a data): se a busca falhar, as de outra não podem ficar.
+  // Releitura da mesma data que falhe mantém a lista.
+  useEffect(() => {
+    setExtracoes([]);
+  }, [dataSorteio]);
 
   // Recarrega as extrações quando a data muda. Resposta de uma data anterior que chegue
   // atrasada é descartada: senão a lista de outro dia apareceria sob a data escolhida.
   useEffect(() => {
-    // Limpa antes de buscar: se a busca falhar, as de outra data não podem ficar sob a data escolhida.
-    setExtracoes([]);
-    if (!dataSorteio) return;
+    if (!comSorteios || carregandoDatas || !dataSorteio) return;
     let atual = true;
-    setLoading(true);
     (async () => {
       try {
-        const data = await ApostaService.listarExtracoes(dataSorteio, filtroBanca);
+        const data = await ApostaService.listarExtracoes(dataSorteio, jogo);
         if (!atual) return;
         const lista = data || [];
         setExtracoes(lista);
@@ -198,13 +228,14 @@ export default function PreviewScreen() {
       } catch (e: any) {
         if (atual) Alert.alert('Erro', e?.message || 'Falha ao buscar extrações');
       } finally {
-        if (atual) setLoading(false);
+        if (atual) setExtracoesConcluidas(chaveExtracoes);
       }
     })();
     return () => {
       atual = false;
+      setExtracoesConcluidas('');
     };
-  }, [dataSorteio, versaoExtracoes, filtroBanca]);
+  }, [carregandoDatas, chaveExtracoes, comSorteios, dataSorteio, jogo]);
 
   // Item adicionado depois da seleção (ex.: "Repetir") pode passar da colocação que a extração paga.
   useEffect(() => {
@@ -272,7 +303,7 @@ export default function PreviewScreen() {
       return;
     }
 
-    setLoading(true);
+    setRegistrando(true);
     const sessaoAtiva = capturarSessao();
     confirmacaoEmCurso = sessaoAtiva;
     try {
@@ -333,7 +364,7 @@ export default function PreviewScreen() {
       Alert.alert('Erro ao Registrar', e?.message || 'Houve um erro.');
     } finally {
       if (confirmacaoEmCurso === sessaoAtiva) confirmacaoEmCurso = null;
-      setLoading(false);
+      setRegistrando(false);
     }
   };
 
@@ -423,7 +454,7 @@ export default function PreviewScreen() {
         return;
       }
       // O sorteio pode ter encerrado enquanto o vendedor revisava: relê datas e extrações.
-      if (!instantaneo) await carregarDatas();
+      setRecarga((n) => n + 1);
     }
   };
 
@@ -433,7 +464,7 @@ export default function PreviewScreen() {
       Alert.alert('Aguarde', 'Há uma venda sendo enviada.');
       return;
     }
-    setLoading(true);
+    setRegistrando(true);
     const sessaoAtiva = capturarSessao();
     confirmacaoEmCurso = sessaoAtiva;
     try {
@@ -447,7 +478,7 @@ export default function PreviewScreen() {
       await operacao(sessaoAtiva);
     } finally {
       if (confirmacaoEmCurso === sessaoAtiva) confirmacaoEmCurso = null;
-      setLoading(false);
+      setRegistrando(false);
     }
   };
 
@@ -483,7 +514,12 @@ export default function PreviewScreen() {
   };
 
   const confirmDisabled =
-    loading || cargaPendencia !== 'ok' || !!pendente || itens.length === 0 || (!instantaneo && extracoesSelecionadas.length === 0);
+    registrando ||
+    carregandoSorteios ||
+    cargaPendencia !== 'ok' ||
+    !!pendente ||
+    itens.length === 0 ||
+    (comSorteios && extracoesSelecionadas.length === 0);
 
   if (reciboData) {
     return (
@@ -585,7 +621,7 @@ export default function PreviewScreen() {
               <TouchableOpacity
                 testID="reenviar-venda"
                 onPress={handleReenviar}
-                disabled={loading}
+                disabled={registrando}
                 style={[styles.pendenteBotao, styles.buttonGreen]}
               >
                 <Text style={styles.pendenteBotaoTexto}>Reenviar</Text>
@@ -593,7 +629,7 @@ export default function PreviewScreen() {
               <TouchableOpacity
                 testID="verificar-venda"
                 onPress={handleVerificarPendente}
-                disabled={loading}
+                disabled={registrando}
                 style={[styles.pendenteBotao, styles.pendenteBotaoSecundario]}
               >
                 <Text style={styles.pendenteBotaoSecundarioTexto}>Verificar e descartar</Text>
@@ -659,7 +695,7 @@ export default function PreviewScreen() {
               </Text>
             </View>
           </View>
-        ) : (
+        ) : comSorteios ? (
           <>
             <Text style={styles.sectionTitle}>Sorteios Disponíveis</Text>
             <View style={styles.sorteiosCard}>
@@ -676,7 +712,7 @@ export default function PreviewScreen() {
                 </View>
               </TouchableOpacity>
 
-              {loading ? (
+              {registrando || carregandoSorteios ? (
                 <ActivityIndicator color={colors.blue[500]} />
               ) : !dataSorteio ? (
                 <Text style={styles.emptyExtracoes}>Nenhuma extração aberta.</Text>
@@ -762,7 +798,7 @@ export default function PreviewScreen() {
               )}
             </View>
           </>
-        )}
+        ) : null}
 
         <View style={styles.totalsBox}>
           <View style={styles.totalRow}>
@@ -771,7 +807,7 @@ export default function PreviewScreen() {
               R$ {getTotalEstimado().toFixed(2).replace('.', ',')}
             </Text>
           </View>
-          {!instantaneo && (
+          {comSorteios && (
             <View style={[styles.totalRow, styles.totalRowSpaced]}>
               <Text style={styles.totalMuted}>Multiplicador</Text>
               <Text style={styles.totalMutedBold}>
@@ -797,7 +833,7 @@ export default function PreviewScreen() {
           ]}
           activeOpacity={0.85}
         >
-          {loading ? (
+          {registrando ? (
             <ActivityIndicator color={colors.white} style={styles.confirmIcon} />
           ) : (
             <Ionicons
@@ -808,13 +844,13 @@ export default function PreviewScreen() {
             />
           )}
           <Text style={styles.confirmText}>
-            {loading ? (instantaneo ? 'Aguarde o sorteio...' : 'Registrando...') : 'Confirmar e Enviar'}
+            {registrando ? (instantaneo ? 'Aguarde o sorteio...' : 'Registrando...') : 'Confirmar e Enviar'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
 
       <SeletorDataSorteio
-        visible={seletorAberto}
+        visible={seletorAberto && comSorteios}
         datasDisponiveis={datasDisponiveis}
         dataSelecionada={dataSorteio}
         hoje={hoje}

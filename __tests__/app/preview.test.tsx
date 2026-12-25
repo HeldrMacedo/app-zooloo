@@ -384,7 +384,7 @@ describe('PreviewScreen — extrações e totais', () => {
     mockCarrinho.itens = [];
     const { findByText, getByTestId } = renderPreview();
     expect(await findByText('Nenhuma aposta no carrinho.')).toBeTruthy();
-    await findByText('Extração PT 10:40');
+    expect(getByTestId('confirmar-aposta')).toBeDisabled();
     fireEvent.press(getByTestId('confirmar-aposta'));
     expect(svc.iniciarVenda).not.toHaveBeenCalled();
   });
@@ -1736,5 +1736,204 @@ describe('PreviewScreen — diálogo do total (A13)', () => {
     });
     expect(await tela.findByText(/valor mínimo por aposta/)).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalledWith('Enviar aposta', expect.anything(), expect.anything(), expect.anything());
+  });
+});
+
+describe('PreviewScreen — carrinho vazio e cargas lentas (A30, A38)', () => {
+  const INSTANTANEO = {
+    ...ITEM,
+    id_interno: 'i1',
+    filtro_banca: 5,
+    modalidade: { id: 22, nome: 'Milhar Instantânea', sigla: 'MINST', digitos: 4, qtd_premios: 5 },
+  };
+  const QUININHA = {
+    ...ITEM,
+    id_interno: 'q1',
+    filtro_banca: 2,
+    modalidade: { id: 5, nome: 'Quininha 13', sigla: 'QUI', digitos: 2 },
+  };
+  const pendurada = () => new Promise<never>(() => {});
+  const trocarItens = (tela: ReturnType<typeof renderPreview>, itens: unknown[]) => {
+    mockCarrinho.itens = itens as any[];
+    tela.rerender(<PreviewScreen />);
+  };
+  const esperarNeutro = (tela: ReturnType<typeof renderPreview>) => {
+    expect(tela.getByText('Nenhuma aposta no carrinho.')).toBeTruthy();
+    expect(tela.queryByText('Sorteios Disponíveis')).toBeNull();
+    expect(tela.queryByTestId('aviso-instantaneo')).toBeNull();
+    expect(tela.queryByText('Multiplicador')).toBeNull();
+    expect(tela.queryByText('Registrando...')).toBeNull();
+    expect(tela.getByText('Confirmar e Enviar')).toBeTruthy();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+  };
+
+  it('aberto vazio: estado neutro, sem buscar sorteios', async () => {
+    svc.listarDatasSorteio.mockImplementation(pendurada);
+    mockCarrinho.itens = [];
+    const tela = renderPreview();
+    await act(async () => {});
+
+    esperarNeutro(tela);
+    expect(svc.listarDatasSorteio).not.toHaveBeenCalled();
+  });
+
+  it('remover o último item instantâneo com rede lenta não mostra JB nem "Registrando..."', async () => {
+    svc.listarDatasSorteio.mockImplementation(pendurada);
+    mockCarrinho.itens = [INSTANTANEO];
+    const tela = renderPreview();
+    await tela.findByTestId('aviso-instantaneo');
+
+    trocarItens(tela, []);
+    await act(async () => {});
+
+    esperarNeutro(tela);
+    expect(svc.listarDatasSorteio).not.toHaveBeenCalled();
+  });
+
+  it('carga lenta de datas ou de extrações bloqueia a venda sem dizer "Registrando..."', async () => {
+    let entregarDatas: (v: string[]) => void = () => {};
+    svc.listarDatasSorteio.mockReturnValue(new Promise((r) => (entregarDatas = r)));
+    svc.listarExtracoes.mockImplementation(pendurada);
+    const tela = renderPreview();
+    await act(async () => {});
+    expect(tela.queryByText('Registrando...')).toBeNull();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+
+    await act(async () => entregarDatas([HOJE]));
+
+    expect(svc.listarExtracoes).toHaveBeenCalledTimes(1);
+    expect(tela.queryByText('Registrando...')).toBeNull();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('datas atrasadas do jogo anterior não substituem as do jogo atual', async () => {
+    let entregarJB: (v: string[]) => void = () => {};
+    svc.listarDatasSorteio.mockImplementation((jogo: number) =>
+      jogo === 1 ? new Promise((r) => (entregarJB = r)) : Promise.resolve(['2026-11-17']),
+    );
+    const tela = renderPreview();
+    await act(async () => {});
+
+    trocarItens(tela, []);
+    trocarItens(tela, [QUININHA]);
+    await tela.findByText('Extração PT 10:40');
+    await act(async () => entregarJB([HOJE]));
+
+    expect(tela.getByTestId('botao-data-sorteio')).toHaveTextContent('17/11/2026', { exact: false });
+    expect(svc.listarExtracoes.mock.calls).toEqual([['2026-11-17', 2]]);
+  });
+
+  it('erro atrasado das datas do jogo anterior não vira aviso', async () => {
+    let falharJB: (e: Error) => void = () => {};
+    svc.listarDatasSorteio.mockReturnValue(new Promise((_r, falhar) => (falharJB = falhar)));
+    const tela = renderPreview();
+    await act(async () => {});
+
+    trocarItens(tela, [INSTANTANEO]);
+    await act(async () => falharJB(new Error('Sem conexão')));
+
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(tela.getByTestId('confirmar-aposta')).not.toBeDisabled();
+  });
+
+  it('trocar de jogo com a tela aberta descarta os sorteios marcados do jogo anterior', async () => {
+    svc.listarExtracoes.mockImplementation(async (_data: string, jogo: number) => (jogo === 1 ? [EXT_A] : [EXT_B]));
+    const tela = renderPreview();
+    await tela.findByTestId('selecionado-11');
+
+    trocarItens(tela, [QUININHA]);
+
+    expect(await tela.findByTestId('selecionado-12')).toBeTruthy();
+    expect(tela.queryByTestId('selecionado-11')).toBeNull();
+  });
+
+  it('venda em curso bloqueia o segundo toque e "Registrando..." some após a recusa, mesmo com datas lentas', async () => {
+    let concluir: (v: unknown) => void = () => {};
+    svc.iniciarVenda.mockReturnValue(new Promise((r) => (concluir = r)));
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    svc.listarDatasSorteio.mockImplementation(pendurada);
+
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+    expect(tela.getByText('Registrando...')).toBeTruthy();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+
+    await act(async () => concluir({ status: 'recusada', mensagem: 'Sorteio encerrado' }));
+
+    expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+    expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'Sorteio encerrado');
+    expect(tela.queryByText('Registrando...')).toBeNull();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('item do mesmo jogo que volta ao carrinho vazio espera a releitura dos sorteios', async () => {
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    trocarItens(tela, []);
+    let entregarDatas: (v: string[]) => void = () => {};
+    svc.listarDatasSorteio.mockReturnValue(new Promise((r) => (entregarDatas = r)));
+    svc.listarExtracoes.mockImplementation(pendurada);
+
+    trocarItens(tela, [ITEM]);
+    await act(async () => {});
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+    expect(svc.listarExtracoes).toHaveBeenCalledTimes(1);
+
+    await act(async () => entregarDatas([HOJE]));
+    expect(svc.listarExtracoes).toHaveBeenCalledTimes(2);
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('voltar à primeira data antes de a segunda carregar espera a releitura', async () => {
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    svc.listarExtracoes.mockImplementation(pendurada);
+
+    for (const data of ['2026-11-17', HOJE]) {
+      fireEvent.press(tela.getByTestId('botao-data-sorteio'));
+      fireEvent.press(tela.getByTestId(`escolher-${data}`));
+    }
+    await act(async () => {});
+
+    expect(tela.queryByText('Nenhuma extração aberta para esta data.')).toBeNull();
+    expect(tela.getByTestId('confirmar-aposta')).toBeDisabled();
+  });
+
+  it('releitura que falha após a recusa mantém a lista de extrações da mesma data', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'recusada', mensagem: 'Sorteio encerrado' });
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    svc.listarDatasSorteio.mockRejectedValue(new Error('Sem conexão'));
+    svc.listarExtracoes.mockRejectedValue(new Error('Sem conexão'));
+
+    await act(async () => {
+      fireEvent.press(tela.getByTestId('confirmar-aposta'));
+    });
+
+    expect(await tela.findByText('Extração PT 10:40')).toBeTruthy();
+    expect(tela.queryByText('Registrando...')).toBeNull();
+  });
+
+  it('repetir com a releitura falhando mantém a lista de extrações da mesma data', async () => {
+    const tela = renderPreview();
+    await tela.findByText('Extração PT 10:40');
+    svc.listarDatasSorteio.mockRejectedValue(new Error('Sem conexão'));
+    svc.listarExtracoes.mockRejectedValue(new Error('Sem conexão'));
+
+    trocarItens(tela, []);
+    trocarItens(tela, [ITEM]);
+
+    expect(await tela.findByText('Extração PT 10:40')).toBeTruthy();
+  });
+
+  it('venda pendente pode ser resolvida enquanto as datas carregam', async () => {
+    svc.listarDatasSorteio.mockImplementation(pendurada);
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'k1', itens: [ITEM], payload: {} });
+    const tela = renderPreview();
+
+    expect(await tela.findByTestId('reenviar-venda')).not.toBeDisabled();
   });
 });

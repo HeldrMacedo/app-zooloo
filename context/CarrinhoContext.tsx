@@ -43,26 +43,29 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
   }
   const { itens, geracao } = estado;
 
-  const geracaoAtual = useRef(geracao);
-  useEffect(() => {
-    geracaoAtual.current = geracao;
-  }, [geracao]);
-  const capturarSessao = () => () => geracaoAtual.current === geracao;
+  // Carrinho de agora, gravado junto com o estado: a conferência não espera o próximo desenho.
+  const atual = useRef({ geracao, itens });
+  const abrirGeracao = () => {
+    if (atual.current.geracao < geracao) atual.current = { geracao, itens: [] };
+  };
+  useEffect(abrirGeracao);
+  const capturarSessao = () => () => atual.current.geracao === geracao;
 
-  // Função capturada antes de um `await` confere o carrinho de agora, não o daquele desenho.
-  const itensAtuais = useRef(itens);
-  useEffect(() => {
-    itensAtuais.current = itens;
-  }, [itens]);
-
-  // Callback criado numa sessão encerrada (resposta atrasada) não altera o carrinho da atual.
-  const setItens = (mudar: (prev: ApostaItem[]) => ApostaItem[]) =>
-    setEstado((e) => (e.geracao === geracao ? { ...e, itens: mudar(e.itens) } : e));
+  /** `null` em callback criado numa sessão encerrada (resposta atrasada): não altera o carrinho da atual. */
+  const lerItens = (): ApostaItem[] | null => {
+    abrirGeracao();
+    return atual.current.geracao === geracao ? atual.current.itens : null;
+  };
+  const gravarItens = (novos: ApostaItem[]) => {
+    atual.current = { geracao, itens: novos };
+    setEstado((e) => (e.geracao === geracao ? { ...e, itens: novos } : e));
+  };
   const jogo = itens.length > 0 ? jogoDoItem(itens[0]) : null;
 
   const adicionarItens = (novos: Omit<ApostaItem, 'id_interno'>[]) => {
     if (novos.length === 0) return;
-    const atuais = itensAtuais.current;
+    const atuais = lerItens();
+    if (!atuais) return;
     const cabem = LIMITE_ITENS_CARRINHO - atuais.length;
     if (novos.length > cabem) {
       throw new Error(
@@ -77,21 +80,23 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
       throw new Error('O carrinho já tem apostas de outro jogo.');
     }
     const comId: ApostaItem[] = novos.map((n) => ({ ...n, id_interno: novoId() }));
-    setItens((prev) => [...prev, ...comId]);
+    gravarItens([...atuais, ...comId]);
   };
 
   const adicionarItem = (item: Omit<ApostaItem, 'id_interno'>) => adicionarItens([item]);
 
   const removerItem = (id_interno: string) => {
-    setItens((prev) => prev.filter((item) => item.id_interno !== id_interno));
+    const atuais = lerItens();
+    if (atuais) gravarItens(atuais.filter((item) => item.id_interno !== id_interno));
   };
 
   const limparCarrinho = () => {
-    setItens(() => []);
+    if (lerItens()) gravarItens([]);
   };
 
   const restaurarItens = (restaurados: ApostaItem[]) => {
-    const atuais = itensAtuais.current;
+    const atuais = lerItens();
+    if (!atuais) return false;
     const faltando = restaurados.filter((r) => !atuais.some((i) => i.id_interno === r.id_interno));
     if (faltando.length === 0) return true;
     if (
@@ -101,7 +106,7 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
     ) {
       return false;
     }
-    setItens((prev) => [...faltando, ...prev]);
+    gravarItens([...faltando, ...atuais]);
     return true;
   };
 

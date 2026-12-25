@@ -221,6 +221,8 @@ Spec: [[2026-12-08-revelacao-cartas-instantaneo]].
 Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
 
 - Revê as apostas e pode **remover** itens (edição deve ser feita removendo e adicionando novamente).
+- Com o carrinho **vazio**, vê só "Nenhuma aposta no carrinho.": sem data, extração nem aviso do
+  instantâneo, seja qual for o jogo de onde veio.
 - Escolhe a **data** (calendário) e as **extrações** na tela de Preview. Pode marcar extrações
   de várias datas no mesmo bilhete: trocar de data só troca a lista exibida, as já marcadas ficam
   no resumo "Selecionadas" (data · extração, com botão para remover) e entram no total. Só a
