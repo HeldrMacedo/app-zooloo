@@ -96,7 +96,7 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 
 jest.mock('expo-audio', () => ({
-  createAudioPlayer: jest.fn(() => ({ play: jest.fn(), seekTo: jest.fn(), remove: jest.fn() })),
+  createAudioPlayer: jest.fn(() => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(), remove: jest.fn(), release: jest.fn() })),
   setAudioModeAsync: jest.fn(() => Promise.resolve()),
 }));
 

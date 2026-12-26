@@ -5,7 +5,6 @@ import {
   colocacoesPremiadas,
   destaquePorSigla,
   deveRevelar,
-  duracaoRolagem,
   faseAtual,
   fasesDaCarta,
   inicioRevelacao,
@@ -13,6 +12,7 @@ import {
   partesDoNumero,
   proximoItem,
   somDaFase,
+  travasDosDigitos,
   voltasDaCarta,
 } from '@/utils/revelacaoInstantanea';
 
@@ -128,6 +128,13 @@ describe('deveRevelar', () => {
     expect(deveRevelar(inst, 'C')).toBe(true);
     expect(deveRevelar(inst, 'A')).toBe(true);
   });
+  it('falha em qualquer item ou no prêmio: não revela', () => {
+    for (const modo of ['C', 'A'] as const) {
+      expect(deveRevelar(bilhete([item(), item({ numeros_sorteados: [] })]), modo)).toBe(false);
+      expect(deveRevelar(bilhete([item({ colocao_final: 5, numeros_sorteados: numeros(3) })]), modo)).toBe(false);
+      expect(deveRevelar(bilhete([item()], null), modo)).toBe(false);
+    }
+  });
   it('N, desconhecido, bilhete JB ou sem números não revelam', () => {
     expect(deveRevelar(inst, 'N')).toBe(false);
     expect(deveRevelar(inst, 'X' as never)).toBe(false);
@@ -149,17 +156,19 @@ describe('fases da carta', () => {
   });
 });
 
-describe('duracaoRolagem', () => {
-  it('cabe dentro da fase rolando mesmo com o atraso do último dígito (sem travar)', () => {
-    // Comum: rolando=700ms, stagger 120ms, 4º dígito (i=3) atrasa 360ms.
-    expect(duracaoRolagem(3, 0)).toBe(450);
-    expect(duracaoRolagem(3, 360)).toBe(300);
-    // 1º prêmio: rolando=1250ms, stagger 250ms, 4º dígito atrasa 750ms — cabe nos 450ms do plano.
-    expect(duracaoRolagem(1, 750)).toBe(450);
+describe('travasDosDigitos', () => {
+  const rolando = (posicao: number) => fasesDaCarta(posicao).find((f) => f.fase === 'rolando')!.ms;
+
+  it('da esquerda para a direita, 120 ms entre dígitos nas cartas comuns', () => {
+    expect(travasDosDigitos(3)).toEqual([300, 420, 540, 660]);
   });
 
-  it('nunca fica abaixo do piso, mesmo com atraso maior que a fase', () => {
-    expect(duracaoRolagem(3, 700)).toBe(150);
+  it('1º prêmio: 250 ms entre dígitos e suspense maior no último', () => {
+    expect(travasDosDigitos(1)).toEqual([300, 550, 800, 1210]);
+  });
+
+  it('todos travam antes de a fase acabar', () => {
+    for (const posicao of [1, 2, 3, 4, 5]) expect(Math.max(...travasDosDigitos(posicao))).toBeLessThan(rolando(posicao));
   });
 });
 
@@ -212,7 +221,10 @@ describe('somDaFase', () => {
     expect(somDaFase('bicho', carta)).toBeNull();
     expect(somDaFase('girando', carta)).toBe('giro');
     expect(somDaFase('rolando', carta)).toBe('tique');
-    expect(somDaFase('aberta', carta)).toBe('trava');
+    // O clack já saiu em cada dígito; o número sem rolagem não tem trava e soa ao abrir.
+    expect(somDaFase('aberta', carta)).toBeNull();
+    expect(somDaFase('rolando', { ...carta, numeroValido: false })).toBeNull();
+    expect(somDaFase('aberta', { ...carta, numeroValido: false })).toBe('trava');
     expect(somDaFase('aberta', { ...carta, premiada: true })).toBe('acerto');
     expect(somDaFase('suspense', { ...carta, posicao: 1 })).toBe('rufar');
     expect(somDaFase('aberta', { ...carta, posicao: 1 })).toBe('fanfarra');

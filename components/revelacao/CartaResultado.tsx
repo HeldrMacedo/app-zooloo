@@ -1,16 +1,16 @@
 import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
-import { EMOJI_BICHO, IMAGEM_BICHO, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
+import { IMAGEM_BICHO, IMAGEM_MOLDURA, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
 import {
-  duracaoRolagem,
   fasesDaCarta,
   partesDoNumero,
+  travasDosDigitos,
   voltasDaCarta,
   type CartaRevelacao,
   type Destaque,
   type FaseCarta,
 } from '@/utils/revelacaoInstantanea';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   BounceIn,
@@ -18,7 +18,6 @@ import Animated, {
   ZoomIn,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withSpring,
@@ -100,37 +99,49 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
     transform: [{ perspective: 800 }, { rotateY: `${rot.value + 180}deg` }],
   }));
 
-  const imagem = carta.grupo !== null ? IMAGEM_BICHO[carta.grupo] : undefined;
-  const emoji = carta.grupo !== null ? EMOJI_BICHO[carta.grupo] : undefined;
+  const [imagemFalhou, setImagemFalhou] = useState(false);
+  const imagem = carta.grupo !== null && !imagemFalhou ? IMAGEM_BICHO[carta.grupo] : undefined;
   const { antes, marcado } = partesDoNumero(carta.numero, destaque);
   const rolar = animada && fase === 'rolando' && carta.numeroValido;
+  const seloPequeno = pequena && aberta && carta.premiada;
   // Moldura dourada: premiada, e sempre no 1º prêmio aberto.
   const dourada = aberta && (carta.premiada || carta.posicao === 1);
 
   return (
     <Animated.View testID={`carta-${carta.posicao}`} style={[styles.carta, pequena && styles.pequena, cartaStyle]}>
       <Animated.View style={[styles.face, styles.verso, versoStyle]}>
-        {IMAGEM_VERSO ? <Image source={IMAGEM_VERSO} style={styles.imagem} /> : <Text style={styles.interrogacao}>?</Text>}
+        <Image source={IMAGEM_VERSO} style={styles.fundoCarta} />
       </Animated.View>
 
       <Animated.View
         testID={`carta-frente-${carta.posicao}`}
         style={[styles.face, styles.frente, dourada && styles.premiada, pequena && dourada && styles.premiadaPequena, frenteStyle]}
       >
-        <View style={styles.placa}>
+        <Image source={IMAGEM_MOLDURA} style={styles.fundoCarta} />
+        <View style={[styles.placa, pequena && styles.placaPequena]}>
           <Text style={[styles.placaTexto, pequena && styles.placaTextoPequena]}>{carta.posicao}º</Text>
         </View>
 
         {chegou(fase, 'bicho') && (
-          <Animated.View style={styles.bicho} entering={animada ? ZoomIn.duration(300) : undefined}>
+          <Animated.View
+            testID={`carta-bicho-${carta.posicao}`}
+            style={[styles.bicho, pequena && styles.bichoPequeno, seloPequeno && styles.bichoComSelo]}
+            entering={animada ? ZoomIn.duration(300) : undefined}
+          >
             {imagem ? (
-              <Image source={imagem} style={styles.imagem} resizeMode="contain" />
+              <Image
+                testID={`carta-bicho-imagem-${carta.posicao}`}
+                source={imagem}
+                style={styles.imagem}
+                resizeMode="contain"
+                onError={() => setImagemFalhou(true)}
+              />
             ) : (
               <Text
                 testID={`carta-bicho-texto-${carta.posicao}`}
                 style={[styles.bichoTexto, pequena && styles.bichoTextoPequeno]}
               >
-                {emoji ?? carta.grupo ?? '—'}
+                {carta.grupo ?? '—'}
               </Text>
             )}
           </Animated.View>
@@ -143,8 +154,8 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
                 <DigitoRolante
                   key={i}
                   digito={Number(d)}
-                  atraso={i * (carta.posicao === 1 ? 250 : 120)}
-                  posicao={carta.posicao}
+                  trava={travasDosDigitos(carta.posicao)[i]}
+                  suspense={carta.posicao === 1 && i === carta.numero.length - 1}
                 />
               ))}
             </View>
@@ -156,7 +167,7 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
           ))}
 
         {chegou(fase, 'bicho') && (
-          <Text style={[styles.grupo, pequena && styles.grupoPequeno]} numberOfLines={1}>
+          <Text style={[styles.grupo, pequena && styles.grupoPequeno, seloPequeno && styles.grupoComSelo]} numberOfLines={1}>
             {carta.grupo !== null ? `${carta.grupo} · ${carta.grupoDescricao ?? ''}` : (carta.grupoDescricao ?? '')}
           </Text>
         )}
@@ -175,16 +186,14 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
   );
 }
 
-/** Coluna 0–9 repetida três vezes que rola até o dígito sorteado. */
-function DigitoRolante({ digito, atraso, posicao }: { digito: number; atraso: number; posicao: number }) {
+/** Coluna 0–9 repetida três vezes que rola e para no dígito sorteado em `trava` ms. */
+function DigitoRolante({ digito, trava, suspense }: { digito: number; trava: number; suspense: boolean }) {
   const y = useSharedValue(0);
-  const duracao = duracaoRolagem(posicao, atraso);
   useEffect(() => {
-    y.value = withDelay(
-      atraso,
-      withTiming(-(20 + digito) * ALTURA_DIGITO, { duration: duracao, easing: Easing.out(Easing.back(1.2)) }),
-    );
-  }, [digito, atraso, duracao, y]);
+    // No suspense o dígito vai freando até o fim; os outros batem e voltam.
+    const easing = suspense ? Easing.out(Easing.cubic) : Easing.out(Easing.back(1.2));
+    y.value = withTiming(-(20 + digito) * ALTURA_DIGITO, { duration: trava, easing });
+  }, [digito, trava, suspense, y]);
   const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <View style={styles.janelaDigito}>
@@ -213,10 +222,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   verso: { backgroundColor: colors.revelacao.fundoEscuro },
-  frente: { backgroundColor: colors.revelacao.pergaminho, paddingVertical: 8 },
+  frente: { backgroundColor: colors.revelacao.pergaminho },
   premiada: { borderColor: colors.revelacao.dourado, borderWidth: 6 },
-  interrogacao: { fontSize: 72, color: colors.revelacao.ciano, fontFamily: fontFamily.bold },
-  imagem: { width: '80%', height: '45%' },
+  fundoCarta: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  imagem: { width: '100%', height: '100%' },
   placa: {
     position: 'absolute',
     top: 6,
@@ -224,9 +233,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 10,
   },
+  placaPequena: { top: 1 },
   placaTexto: { color: colors.revelacao.ciano, fontFamily: fontFamily.bold, fontSize: 16 },
   placaTextoPequena: { fontSize: 10 },
   bicho: { height: '45%', width: '100%', alignItems: 'center', justifyContent: 'center' },
+  // Margem = espaço da placa, que é absoluta.
+  bichoPequeno: { height: 30, marginTop: 14 },
+  bichoComSelo: { height: 24 },
   bichoTexto: { fontSize: 56, color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
   bichoTextoPequeno: { fontSize: 20 },
   digitos: { flexDirection: 'row' },
@@ -245,7 +258,9 @@ const styles = StyleSheet.create({
   numeroPequeno: { fontSize: 14 },
   marcado: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
   grupo: { marginTop: 4, color: colors.revelacao.textoCarta, fontFamily: fontFamily.medium, fontSize: 14 },
-  grupoPequeno: { fontSize: 9 },
+  grupoPequeno: { marginTop: 0, fontSize: 9 },
+  // Rodapé do selo, que é absoluto.
+  grupoComSelo: { marginBottom: 10 },
   selo: {
     position: 'absolute',
     bottom: 8,

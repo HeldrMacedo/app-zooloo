@@ -343,6 +343,27 @@ describe('PuleTermica — jogo instantâneo', () => {
     expect(getByText('Prêmio: R$ 4000,00')).toBeTruthy();
   });
 
+  it('falha de resultado: avisa e consulta uma vez por toque, sem anunciar derrota', async () => {
+    let responder: () => void = () => {};
+    const onConsultar = jest.fn(() => new Promise<void>((r) => { responder = r; }));
+    const falha = { ...inst, sorteios: [{ ...inst.sorteios[0], numeros_sorteados: [] }] };
+    const { getByText, getByTestId, queryByText, queryByTestId, rerender } = render(
+      <PuleTermica data={falha} onFechar={jest.fn()} onConsultarResultado={onConsultar} />,
+    );
+    expect(getByText('Falha ao receber o resultado. Consulte o bilhete.')).toBeTruthy();
+    expect(queryByText(/Não foi desta vez|parabéns|^Prêmio:/)).toBeNull();
+    fireEvent.press(getByTestId('pule-consultar-resultado'));
+    fireEvent.press(getByTestId('pule-consultar-resultado'));
+    expect(onConsultar).toHaveBeenCalledTimes(1);
+    await act(async () => responder());
+    fireEvent.press(getByTestId('pule-consultar-resultado'));
+    expect(onConsultar).toHaveBeenCalledTimes(2);
+    await act(async () => responder());
+
+    rerender(<PuleTermica data={inst} onFechar={jest.fn()} onConsultarResultado={onConsultar} />);
+    expect(queryByTestId('pule-consultar-resultado')).toBeNull();
+  });
+
   it('bilhete comum não mostra resultado JI', () => {
     const { queryByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
     expect(queryByText('Resultado JI:')).toBeNull();

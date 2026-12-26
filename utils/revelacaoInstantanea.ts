@@ -3,7 +3,7 @@ import type {
   ModoResultadoInstantaneo,
   SorteioDetalhe,
 } from '@/types/aposta';
-import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
+import { bilheteInstantaneo, falhaResultado } from '@/utils/jogoInstantaneo';
 
 /**
  * Revelação em cartas do resultado instantâneo. O app só encena o que o backend devolveu no
@@ -100,12 +100,12 @@ export const montarRoteiro = (bilhete: BilheteRegistroResponse): RoteiroRevelaca
 };
 
 /**
- * Revela só a venda instantânea com números, nos modos C e A. Não é um type predicate: o
+ * Revela só a venda instantânea com o resultado inteiro, nos modos C e A. Não é um type predicate: o
  * resultado também depende do `bilhete`, então "falso" não garante que `modo` não seja
  * `ModoRevelacao` — narrow `modo` à parte no call site (`modo === 'C' || modo === 'A'`).
  */
 export const deveRevelar = (bilhete: BilheteRegistroResponse, modo: ModoResultadoInstantaneo): boolean =>
-  (modo === 'C' || modo === 'A') && bilheteInstantaneo(bilhete) && montarRoteiro(bilhete).itens.length > 0;
+  (modo === 'C' || modo === 'A') && bilheteInstantaneo(bilhete) && !falhaResultado(bilhete);
 
 export type FaseCarta = 'suspense' | 'verso' | 'girando' | 'bicho' | 'rolando' | 'aberta';
 
@@ -130,16 +130,14 @@ const FASES_PRIMEIRO: { fase: FaseCarta; ms: number }[] = [
 export const fasesDaCarta = (posicao: number) => (posicao === 1 ? FASES_PRIMEIRO : FASES_COMUM);
 
 /**
- * Duração da rolagem de um dígito: cabe dentro da fase 'rolando' mesmo somando o atraso do
- * stagger entre dígitos, pra não travar ("snap") quando o `withTiming` ainda está em curso e o
- * timer já avançou de fase. Teto de 450ms (visual do plano); piso de 150ms pra nunca ficar
- * instantâneo demais.
+ * Quando cada dígito trava, em ms desde o início de 'rolando', da esquerda para a direita. Todos
+ * rolam desde o início; a trava e o som usam estes mesmos instantes. No 1º prêmio, o último dígito
+ * segue sozinho (suspense). Precisa caber na fase 'rolando'.
  */
-export const duracaoRolagem = (posicao: number, atraso: number): number => {
-  const rolando = fasesDaCarta(posicao).find((f) => f.fase === 'rolando')?.ms ?? 450;
-  const margem = 40;
-  return Math.max(150, Math.min(450, rolando - atraso - margem));
-};
+const TRAVAS_COMUM = [300, 420, 540, 660];
+const TRAVAS_PRIMEIRO = [300, 550, 800, 1210];
+
+export const travasDosDigitos = (posicao: number): number[] => (posicao === 1 ? TRAVAS_PRIMEIRO : TRAVAS_COMUM);
 
 export const voltasDaCarta = (posicao: number): number => (posicao === 1 ? 3 : 2);
 
@@ -194,7 +192,7 @@ export const proximoItem = (p: PassoRevelacao, roteiro: RoteiroRevelacao, modo: 
 
 export type Som = 'giro' | 'tique' | 'trava' | 'acerto' | 'rufar' | 'fanfarra' | 'vitoria' | 'neutro';
 
-/** Som ao entrar na fase. Carta premiada fecha com acerto (inclusive a do 1º). */
+/** Som ao entrar na fase; o clack de cada dígito sai em `travasDosDigitos`. Carta premiada fecha com acerto (inclusive a do 1º). */
 export const somDaFase = (fase: FaseCarta, carta: CartaRevelacao): Som | null => {
   switch (fase) {
     case 'suspense':
@@ -202,10 +200,11 @@ export const somDaFase = (fase: FaseCarta, carta: CartaRevelacao): Som | null =>
     case 'girando':
       return 'giro';
     case 'rolando':
-      return 'tique';
+      return carta.numeroValido ? 'tique' : null;
     case 'aberta':
       if (carta.premiada) return 'acerto';
-      return carta.posicao === 1 ? 'fanfarra' : 'trava';
+      if (carta.posicao === 1) return 'fanfarra';
+      return carta.numeroValido ? null : 'trava';
     default:
       return null;
   }

@@ -166,3 +166,44 @@ it('erro de render cai no onConcluir', () => {
   render(<RevelacaoInstantanea roteiro={quebrado} modo="C" onConcluir={onConcluir} />);
   expect(onConcluir).toHaveBeenCalledTimes(1);
 });
+
+describe('som por trava de dígito (A34)', () => {
+  const travas = () => mockTocar.mock.calls.filter(([som]) => som === 'trava').length;
+  const ateRolar = async () => {
+    const tela = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+    await act(async () => {});
+    for (const ms of [300, 900, 300]) act(() => jest.advanceTimersByTime(ms));
+    expect(mockTocar).toHaveBeenLastCalledWith('tique');
+    return tela;
+  };
+
+  it('um clack no instante em que cada dígito trava', async () => {
+    await ateRolar();
+    act(() => jest.advanceTimersByTime(299));
+    expect(travas()).toBe(0);
+    act(() => jest.advanceTimersByTime(1));
+    expect(travas()).toBe(1);
+    act(() => jest.advanceTimersByTime(120));
+    expect(travas()).toBe(2);
+    act(() => jest.advanceTimersByTime(240));
+    expect(travas()).toBe(4);
+  });
+
+  it('tocar na tela cancela os clacks que faltam', async () => {
+    const { getByTestId } = await ateRolar();
+    act(() => jest.advanceTimersByTime(300));
+    fireEvent.press(getByTestId('revelacao-toque'));
+    act(() => jest.advanceTimersByTime(399));
+    expect(travas()).toBe(1);
+    expect(getByTestId('carta-numero-2')).toHaveTextContent('1002');
+  });
+
+  it('sair no meio da rolagem não toca mais nada', async () => {
+    const { unmount } = await ateRolar();
+    act(() => jest.advanceTimersByTime(300));
+    unmount();
+    mockTocar.mockClear();
+    act(() => jest.advanceTimersByTime(10000));
+    expect(mockTocar).not.toHaveBeenCalled();
+  });
+});

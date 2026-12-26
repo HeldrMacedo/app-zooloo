@@ -171,7 +171,8 @@ Com "reduzir animações" ligado no sistema (`useReducedMotion` do Reanimated), 
 A revelação começa com o bilhete gravado e o carrinho limpo. Nenhuma falha dela bloqueia a venda:
 o destino é sempre o pule.
 
-- Item sem `numeros_sorteados`: fora do roteiro. Roteiro vazio: pule direto.
+- Item sem o resultado inteiro, ou bilhete sem `premio_total`: não revela nada, e o pule avisa a
+  falha (desde 2026-12-26; ver [fluxo-app](../product-specs/fluxo-app.md) § 5.1).
 - Número fora do formato esperado: mostrado como veio, sem rolagem.
 - `sorteado_colocacao` vazio, `'0'` ou inválido: nenhuma carta premiada. O fechamento usa só o
   `premio_total`.

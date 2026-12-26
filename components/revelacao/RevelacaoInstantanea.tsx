@@ -12,9 +12,9 @@ import {
 } from '@/components/revelacao/efeitos';
 import { useRevelacao } from '@/components/revelacao/useRevelacao';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
-import { somDaFase, type ModoRevelacao, type RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
+import { somDaFase, travasDosDigitos, type ModoRevelacao, type RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
 import LottieView from 'lottie-react-native';
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ImageBackground,
   Pressable,
@@ -22,9 +22,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  type ImageSourcePropType,
-  type StyleProp,
-  type ViewStyle,
 } from 'react-native';
 import ChuvaMoedas from '@/components/revelacao/ChuvaMoedas';
 import RaiosLuz from '@/components/revelacao/RaiosLuz';
@@ -42,9 +39,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-
-/** `ImageBackground` (com arte) ou `View` (sem arte): mesmas props de fundo usadas abaixo. */
-type FundoProps = { source?: ImageSourcePropType; style?: StyleProp<ViewStyle>; children?: ReactNode };
 
 type Props = { roteiro: RoteiroRevelacao; modo: ModoRevelacao; onConcluir: () => void };
 
@@ -93,6 +87,13 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
     if (som) tocar(som);
     if (fase === 'bicho') vibrar(false);
     if (fase === 'aberta' && cartaAtual.premiada) vibrar(true);
+  }, [fase, cartaAtual, tocar]);
+
+  // Um clack por dígito, no instante em que ele trava. Acelerar, pular ou sair cancela os que faltam.
+  useEffect(() => {
+    if (fase !== 'rolando' || !cartaAtual?.numeroValido) return;
+    const timers = travasDosDigitos(cartaAtual.posicao).map((ms) => setTimeout(() => tocar('trava'), ms));
+    return () => timers.forEach(clearTimeout);
   }, [fase, cartaAtual, tocar]);
 
   useEffect(() => {
@@ -193,15 +194,14 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
       </>
     );
 
-  const Fundo = (IMAGEM_FUNDO ? ImageBackground : View) as ComponentType<FundoProps>;
   return (
-    <Fundo source={IMAGEM_FUNDO ?? undefined} style={styles.fundo}>
+    <ImageBackground source={IMAGEM_FUNDO} style={styles.fundo}>
       {animada && !leve && <Vagalumes />}
       <TouchableOpacity testID="revelacao-pular" style={styles.pular} onPress={onConcluir}>
         <Text style={styles.pularTexto}>Pular</Text>
       </TouchableOpacity>
       {conteudo}
-    </Fundo>
+    </ImageBackground>
   );
 }
 

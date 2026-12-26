@@ -19,7 +19,7 @@ import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
 import type { CobrancaPix, MeioDisponivel } from '@/types/pagamento';
 import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
-import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
+import { ehJogoInstantaneo, falhaResultado, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
 import { repeticaoParaCarrinho } from '@/utils/repeticao';
 import {
   deveRevelar,
@@ -462,6 +462,34 @@ export default function PreviewScreen() {
     }
   };
 
+  const avisarCancelado = () =>
+    Alert.alert('Bilhete cancelado', 'Esta venda foi registrada e depois cancelada pela banca. Não há comprovante para entregar.');
+
+  /** Falha de resultado no pule: relê o bilhete já registrado. Nunca reenvia a venda. */
+  const consultarResultado = async () => {
+    const id = reciboData?.jb_id;
+    if (!id) return;
+    const sessaoAtiva = capturarSessao();
+    try {
+      const relido = await BilheteService.detalhe(id);
+      if (!sessaoAtiva() || !montada.current) return;
+      // O pule pode ter sido fechado com a consulta em voo.
+      const trocar = (novo: unknown) => setReciboData((atual: any) => (atual?.jb_id === id ? novo : atual));
+      if (relido.cancelado === 'S') {
+        trocar(null);
+        avisarCancelado();
+        return;
+      }
+      trocar(relido);
+      if (falhaResultado(relido)) {
+        Alert.alert('Resultado indisponível', 'A venda já está registrada. Não refaça a aposta: consulte de novo ou fale com a banca.');
+      }
+    } catch (e: any) {
+      if (!sessaoAtiva() || !montada.current) return;
+      Alert.alert('Não foi possível consultar', e?.message || 'Houve um erro.');
+    }
+  };
+
   const mostrarRecibo = (bilhete: unknown, daVenda: ApostaItem[]) => {
     // A venda já foi registrada no backend: o pule tem que aparecer e o carrinho tem que esvaziar
     // mesmo que o roteiro da revelação não dê pra montar (resposta malformada). Por isso isso vem
@@ -472,7 +500,7 @@ export default function PreviewScreen() {
     daVenda.forEach((i) => removerItem(i.id_interno));
     // A resposta se perdeu e o painel cancelou nesse meio-tempo: o pule não vale mais.
     if ((bilhete as BilheteRegistroResponse).cancelado === 'S') {
-      Alert.alert('Bilhete cancelado', 'Esta venda foi registrada e depois cancelada pela banca. Não há comprovante para entregar.');
+      avisarCancelado();
       return;
     }
     setReciboData(bilhete);
@@ -620,6 +648,7 @@ export default function PreviewScreen() {
                   router.dismissAll();
                 }}
                 onRepetir={repetirVenda}
+                onConsultarResultado={consultarResultado}
               />
             )}
           </Screen>

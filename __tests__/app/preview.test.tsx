@@ -45,7 +45,7 @@ jest.mock('@/services/apostaService', () => ({
   },
 }));
 
-jest.mock('@/services/bilheteService', () => ({ BilheteService: { itensParaRepetir: jest.fn() } }));
+jest.mock('@/services/bilheteService', () => ({ BilheteService: { itensParaRepetir: jest.fn(), detalhe: jest.fn() } }));
 
 jest.mock('@/services/pagamentoService', () => ({ PagamentoService: { listarMeios: jest.fn(), consultarPix: jest.fn() } }));
 
@@ -88,7 +88,7 @@ jest.mock('@/context/AppVersaoContext', () => ({ useAppVersao: () => mockAppVers
 jest.mock('@/components/PuleTermica', () => {
   const React = require('react');
   const { Text, TouchableOpacity } = require('react-native');
-  return ({ data, onFechar, onRepetir }: any) =>
+  return ({ data, onFechar, onRepetir, onConsultarResultado }: any) =>
     React.createElement(
       React.Fragment,
       null,
@@ -100,6 +100,7 @@ jest.mock('@/components/PuleTermica', () => {
       onRepetir
         ? React.createElement(TouchableOpacity, { testID: 'pule-repetir', onPress: onRepetir })
         : null,
+      React.createElement(TouchableOpacity, { testID: 'pule-consultar', onPress: onConsultarResultado }),
     );
 });
 
@@ -1347,6 +1348,64 @@ describe('PreviewScreen — jogo instantâneo', () => {
     expect(queryByTestId('revelacao')).toBeNull();
     expect(mockCarrinho.removerItem).toHaveBeenCalled();
     expect(Alert.alert).not.toHaveBeenCalledWith('Erro ao Registrar', expect.anything());
+  });
+
+  describe('falha de resultado (A29)', () => {
+    const detalheMock = BilheteService.detalhe as jest.Mock;
+    const FALHA = { ...BILHETE_INST, sorteios: [{ ...BILHETE_INST.sorteios[0], numeros_sorteados: [] }] };
+    const venderComFalha = async (modo = 'N') => {
+      svc.modoResultadoInstantaneo.mockReturnValue(modo);
+      svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: FALHA });
+      const tela = await vender();
+      await tela.findByText('PULE 80');
+      return tela;
+    };
+    const consultar = (tela: any) =>
+      act(async () => {
+        fireEvent.press(tela.getByTestId('pule-consultar'));
+      });
+
+    it.each(['N', 'C', 'A'])('modo %s: pule sem revelação, e consultar só relê o bilhete', async (modo) => {
+      const tela = await venderComFalha(modo);
+      expect(tela.queryByTestId('revelacao')).toBeNull();
+      detalheMock.mockResolvedValue({ ...BILHETE_INST, bilhete_numero: 80 });
+      await consultar(tela);
+      expect(BilheteService.detalhe).toHaveBeenCalledWith(80);
+      expect(tela.getByText('PULE 80')).toBeTruthy();
+      expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+      expect(svc.enviarVenda).not.toHaveBeenCalled();
+      expect(Alert.alert).not.toHaveBeenCalledWith('Resultado indisponível', expect.anything());
+    });
+
+    it('consulta que ainda falha ou dá erro avisa e mantém o pule', async () => {
+      const tela = await venderComFalha();
+      detalheMock.mockResolvedValueOnce(FALHA);
+      await consultar(tela);
+      expect(Alert.alert).toHaveBeenCalledWith('Resultado indisponível', expect.stringContaining('já está registrada'));
+      detalheMock.mockRejectedValueOnce(new Error('Sem conexão'));
+      await consultar(tela);
+      expect(Alert.alert).toHaveBeenCalledWith('Não foi possível consultar', 'Sem conexão');
+      expect(tela.getByText('PULE 80')).toBeTruthy();
+      expect(svc.iniciarVenda).toHaveBeenCalledTimes(1);
+    });
+
+    it('bilhete cancelado nesse meio-tempo não deixa comprovante', async () => {
+      const tela = await venderComFalha();
+      detalheMock.mockResolvedValueOnce({ ...BILHETE_INST, cancelado: 'S' });
+      await consultar(tela);
+      expect(Alert.alert).toHaveBeenCalledWith('Bilhete cancelado', expect.any(String));
+      expect(tela.queryByText('PULE 80')).toBeNull();
+    });
+
+    it('resposta depois de fechar o pule não o reabre', async () => {
+      const tela = await venderComFalha();
+      let responder: (b: unknown) => void = () => {};
+      detalheMock.mockReturnValueOnce(new Promise((r) => { responder = r; }));
+      await consultar(tela);
+      fireEvent.press(tela.getByTestId('pule'));
+      await act(async () => responder(BILHETE_INST));
+      expect(tela.queryByText('PULE 80')).toBeNull();
+    });
   });
 });
 

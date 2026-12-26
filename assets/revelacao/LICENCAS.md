@@ -19,4 +19,14 @@ Sons baixados em 2026-12-08, convertidos para mono 44,1 kHz 96 kbps. A
 sem atribuição; proíbe redistribuir o arquivo avulso (dentro do app pode).
 
 Vagalumes, raios de luz e moedas são desenhados em código (`components/revelacao/`), sem arquivo.
-O bicho da carta usa emoji do sistema (`EMOJI_BICHO`) até a arte das 25 cabeças chegar.
+
+## Imagens
+
+| Arquivo | Origem | Autor | Licença |
+|---|---|---|---|
+| `bichos/01.webp` a `bichos/25.webp` | Geradas por IA em 2026-12-26 (Codex, ferramenta de imagem da OpenAI), a partir de descrição em texto própria | Projeto | Arte própria; uso conforme os termos da OpenAI |
+| `moldura.webp`, `verso.webp`, `fundo-floresta.webp` | idem | Projeto | idem |
+
+O pedido proibiu imitar marca, artista ou personagem. A referência de estilo do design (Behance)
+não foi enviada ao gerador. Fundo removido e arquivos convertidos para WebP de até 300 KB.
+Se a imagem não carregar, a carta mostra o número do grupo em texto.

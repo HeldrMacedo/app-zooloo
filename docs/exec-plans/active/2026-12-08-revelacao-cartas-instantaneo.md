@@ -2227,8 +2227,8 @@ const SONS: Partial<Record<Som, number>> = {
 - [ ] **Step 3: APK** — dependências nativas novas:
   `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
 - [ ] **Step 4: smoke** — aplicar a migration no backend de teste, ligar o instantâneo e:
-  - [ ] modo `N`: pule direto, igual antes;
-  - [ ] modo `C` em celular: cartas abertas, navegação, fechamento, pule;
+  - [x] modo `N`: pule direto, igual antes;
+  - [x] modo `C` em celular: cartas abertas, navegação, fechamento, pule;
   - [ ] modo `A` em celular médio: fluido, ≤ 15 s por item, som no volume real, vibração;
   - [ ] modo `A` na CloudPOS: sem Lottie, sem travar;
   - [ ] "Pular" e voltar do Android em cada fase;
@@ -2264,3 +2264,8 @@ const SONS: Partial<Record<Som, number>> = {
   Entraram também: carta caindo com mola, bicho e selo com zoom, tela escura e placa descendo no
   1º prêmio, tranco na premiada, pulso das premiadas, pouso na faixa, moldura dourada no 1º,
   emoji do bicho. `npm run check` verde (822 testes). Faltam Steps 3–5 (APK, smoke, fechar).
+- 2026-12-26: smoke da Task 11 no Samsung A71 (Android 13, app debug) pelo plano
+  [2026-12-22-dt-instantaneos](../completed/2026-12-22-dt-instantaneos.md). OK: modos `N`, `C` e `A`, "Pular" e voltar no meio, venda com cinco
+  itens, venda premiada (simulada) e arte dos 25 bichos. Sons ouvidos e
+  aprovados pelo dono. Faltam: APK release, CloudPOS (o dono testa depois),
+  "reduzir animações" e pular ou voltar em cada uma das fases.

@@ -20,6 +20,7 @@ import {
   textoMilharBrinde,
   tituloPule,
 } from '@/utils/comprovante';
+import { falhaResultado } from '@/utils/jogoInstantaneo';
 import { conteudoQrPule, matrizQr } from '@/utils/qrCode';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -47,12 +48,15 @@ interface PuleTermicaProps {
   segundaVia?: boolean;
   /** Logo após a venda: devolve as apostas do bilhete ao carrinho ("Repetir"). */
   onRepetir?: () => void;
+  /** Instantâneo com falha de resultado: relê o bilhete já registrado (nunca reenvia a venda). */
+  onConsultarResultado?: () => Promise<void>;
 }
 
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
-export default function PuleTermica({ data, onFechar, segundaVia = false, onRepetir }: PuleTermicaProps) {
+export default function PuleTermica({ data, onFechar, segundaVia = false, onRepetir, onConsultarResultado }: PuleTermicaProps) {
   const [printing, setPrinting] = useState(false);
+  const [consultando, setConsultando] = useState(false);
   const ticketRef = useRef<View>(null);
   // QR só com o código de autorização: quem lê consulta o backend (utils/qrCode.ts).
   const qrConteudo = conteudoQrPule(data.string_autorizacao);
@@ -122,6 +126,15 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
       Alert.alert('Sucesso', 'Comprovante enviado para a impressora.');
     } finally {
       setPrinting(false);
+    }
+  };
+
+  const consultarResultado = async () => {
+    setConsultando(true);
+    try {
+      await onConsultarResultado?.();
+    } finally {
+      setConsultando(false);
     }
   };
 
@@ -198,7 +211,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
                   )}
                   <Text style={[styles.mono, styles.line]}>{coloc}</Text>
                   <Text style={[styles.mono, styles.valorText]}>{linhaValor(s)}</Text>
-                  {linhasResultadoJI(s).map((linha, i) => (
+                  {linhasResultadoJI(data, s).map((linha, i) => (
                     <Text key={linha} style={[styles.mono, i === 0 ? styles.lineBold : styles.line]}>
                       {linha}
                     </Text>
@@ -272,6 +285,18 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
         </View>
 
         <View style={styles.actionsContainer}>
+          {onConsultarResultado && falhaResultado(data) && (
+            <TouchableOpacity
+              onPress={consultarResultado}
+              style={[styles.repetirButton, consultando && styles.printButtonDisabled]}
+              activeOpacity={0.85}
+              disabled={consultando}
+              testID="pule-consultar-resultado"
+            >
+              <Ionicons name="refresh-outline" size={22} color={colors.gray[700]} />
+              <Text style={styles.repetirButtonText}>{consultando ? 'Consultando...' : 'Consultar resultado'}</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             onPress={handleImprimir}
             style={[styles.printButton, printing && styles.printButtonDisabled]}
