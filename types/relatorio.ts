@@ -30,6 +30,9 @@ export interface ResumoCaixaResponse {
   total_vendido: number;
   total_cancelado: number;
   total_liquido: number;
+  /** Pago no Pix, direto na conta da banca: fora do saldo. Ausente em fechamento antigo. */
+  total_pix?: number;
+  total_dinheiro?: number;
   /** `null` quando `exibe_comissao` não é `S`. */
   total_comissao: number | null;
   total_premios_pagos: number;

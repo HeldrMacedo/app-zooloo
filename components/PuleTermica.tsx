@@ -16,6 +16,7 @@ import {
   linhasResultadoJI,
   quebrarDezenas,
   linhaValor,
+  nomePagamento,
   textoMilharBrinde,
   tituloPule,
 } from '@/utils/comprovante';
@@ -267,7 +268,7 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
             {divisor()}
           </Text>
           <Text style={[styles.mono, styles.line]}>Pagamento:</Text>
-          <Text style={[styles.mono, styles.lineBold]}>Dinheiro</Text>
+          <Text style={[styles.mono, styles.lineBold]}>{nomePagamento(data)}</Text>
         </View>
 
         <View style={styles.actionsContainer}>

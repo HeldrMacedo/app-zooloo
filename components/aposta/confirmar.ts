@@ -22,10 +22,10 @@ export const confirmarRepeticao = (avisos: string[]): Promise<boolean> =>
   confirmar('Repetir bilhete', avisos.join('\n'), 'Incluir');
 
 /** Antes de gravar a venda. O total é a estimativa da tela; o oficial só existe na resposta (ADR-004). */
-export const confirmarVenda = (totalEstimado: number): Promise<boolean> =>
+export const confirmarVenda = (totalEstimado: number, pagamento: string): Promise<boolean> =>
   confirmar(
     'Enviar aposta',
-    `Total estimado: R$ ${totalEstimado.toFixed(2).replace('.', ',')}\n\n` +
+    `Total estimado: R$ ${totalEstimado.toFixed(2).replace('.', ',')}\nPagamento: ${pagamento}\n\n` +
       'Deseja enviar esta aposta? O valor oficial é o do comprovante.',
     'Enviar',
     'Cancelar',

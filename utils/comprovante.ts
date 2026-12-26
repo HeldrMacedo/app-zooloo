@@ -171,6 +171,10 @@ export interface OpcoesComprovante {
   colunas?: number;
 }
 
+/** Meio de pagamento no pule. Sem o campo (backend antigo), a venda era em dinheiro. */
+export const nomePagamento = (data: BilheteRegistroResponse): string =>
+  data.meio_pagamento === 'PIX' ? 'Pix' : 'Dinheiro';
+
 export function gerarLinhasComprovante(
   data: BilheteRegistroResponse,
   opcoes: OpcoesComprovante = {},
@@ -237,7 +241,7 @@ export function gerarLinhasComprovante(
   lines.push(`Bilhete: ${bilheteNo}`);
   lines.push(divisor(colunas));
   lines.push('Pagamento:');
-  lines.push('Dinheiro');
+  lines.push(nomePagamento(data));
 
   return lines.flatMap((l) => quebrarTexto(l, colunas));
 }

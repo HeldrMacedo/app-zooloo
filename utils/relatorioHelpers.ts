@@ -54,6 +54,7 @@ export function gerarLinhasRelatorio(
     linhas.push(...valor(`Bilhetes (${r.qtde_bilhetes})`, formatarMoeda(r.total_vendido)));
     linhas.push(...valor(`Cancelados (${r.qtde_cancelados})`, formatarMoeda(r.total_cancelado)));
     linhas.push(...valor('Líquido', formatarMoeda(r.total_liquido)));
+    if (r.total_pix) linhas.push(...valor('Pix (banca)', formatarMoeda(r.total_pix)));
     linhas.push(...valor('Prêmios pagos', formatarMoeda(r.total_premios_pagos)));
     if (exibeComissao) linhas.push(...valor('Comissão', comissao));
     linhas.push(divisor(colunas));

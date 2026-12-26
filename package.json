@@ -122,6 +122,24 @@
         "lines": 90,
         "statements": 90
       },
+      "./components/aposta/AguardandoPix.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/aposta/EscolherPagamento.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./services/pagamentoService.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
       "./components/aposta/GradeDezenas.tsx": {
         "branches": 90,
         "functions": 90,

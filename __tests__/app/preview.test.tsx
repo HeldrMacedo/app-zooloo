@@ -6,8 +6,9 @@ import { Alert, Modal } from 'react-native';
 import PreviewScreen from '../../app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
 import { BilheteService } from '@/services/bilheteService';
+import { PagamentoService } from '@/services/pagamentoService';
 import AuthService from '@/services/auth';
-import { carregarVendaPendente, codigosIlegiveis } from '@/services/vendaPendente';
+import { carregarVendaPendente, codigosIlegiveis, limparVendaPendente } from '@/services/vendaPendente';
 
 const HOJE = '2026-11-15';
 
@@ -46,7 +47,15 @@ jest.mock('@/services/apostaService', () => ({
 
 jest.mock('@/services/bilheteService', () => ({ BilheteService: { itensParaRepetir: jest.fn() } }));
 
-jest.mock('@/services/vendaPendente', () => ({ carregarVendaPendente: jest.fn(), codigosIlegiveis: jest.fn() }));
+jest.mock('@/services/pagamentoService', () => ({ PagamentoService: { listarMeios: jest.fn(), consultarPix: jest.fn() } }));
+
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })) }));
+
+jest.mock('@/services/vendaPendente', () => ({
+  carregarVendaPendente: jest.fn(),
+  codigosIlegiveis: jest.fn(),
+  limparVendaPendente: jest.fn(async () => {}),
+}));
 
 jest.mock('@/services/auth', () => ({
   __esModule: true,
@@ -144,6 +153,9 @@ const EXT_B = { sorteio_id: 12, extracao_id: 2, descricao: '', descricao_mobile:
 
 const svc = ApostaService as jest.Mocked<typeof ApostaService>;
 
+const DINHEIRO = { codigo: 'DINHEIRO', descricao: 'Dinheiro', valor_minimo: null };
+const PIX = { codigo: 'PIX', descricao: 'Pix', valor_minimo: 1 };
+
 function renderPreview() {
   return render(<PreviewScreen />);
 }
@@ -161,6 +173,7 @@ beforeEach(() => {
   svc.listarDatasSorteio.mockResolvedValue([HOJE, '2026-11-17']);
   svc.listarExtracoes.mockResolvedValue([EXT_A, EXT_B]);
   svc.validarBilhete.mockResolvedValue(null);
+  PagamentoService.listarMeios.mockResolvedValue([DINHEIRO]);
   svc.modoResultadoInstantaneo.mockReturnValue('N');
   // O vendedor confirma o total; os testes do diálogo trocam esta resposta.
   jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botoes) => {
@@ -469,12 +482,15 @@ describe('PreviewScreen — confirmar', () => {
               rateado: true,
             },
           ],
+          meio_pagamento: 'DINHEIRO',
         },
       },
       [ITEM],
       10,
     );
-    expect(svc.validarBilhete).toHaveBeenCalledWith(svc.iniciarVenda.mock.calls[0][0]);
+    // A pré-validação roda antes da escolha do pagamento.
+    const { meio_pagamento: _meio, ...semMeio } = svc.iniciarVenda.mock.calls[0][0].data;
+    expect(svc.validarBilhete).toHaveBeenCalledWith({ data: semMeio });
     expect(mockCarrinho.removerItem).toHaveBeenCalled();
     expect(await findByText('PULE 99')).toBeTruthy();
 
@@ -1171,7 +1187,10 @@ describe('PreviewScreen — jogo instantâneo', () => {
       { modalidade_id: 22, palpites: ['2545', '6545'], colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 0.5, rateado: false },
       { modalidade_id: 39, palpites: ['85', '94'], colocacao_inicial: 1, colocacao_final: 5, valor_palpite: 0.5, rateado: false },
     ]);
-    expect(svc.validarBilhete).toHaveBeenCalledWith(payload);
+    // A pré-validação roda antes da escolha do pagamento.
+    const { meio_pagamento, ...semMeio } = payload.data;
+    expect(meio_pagamento).toBe('DINHEIRO');
+    expect(svc.validarBilhete).toHaveBeenCalledWith({ data: semMeio });
     expect(svc.iniciarVenda.mock.calls[0][1]).toEqual([MILHAR_INST, DEZENA_INST]);
     expect(await findByText('PULE 77')).toBeTruthy();
     expect(mockCarrinho.removerItem).toHaveBeenCalled();
@@ -1934,9 +1953,161 @@ describe('PreviewScreen — carrinho vazio e cargas lentas (A30, A38)', () => {
 
   it('venda pendente pode ser resolvida enquanto as datas carregam', async () => {
     svc.listarDatasSorteio.mockImplementation(pendurada);
-    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'k1', itens: [ITEM], payload: {} });
+    (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'k1', itens: [ITEM], payload: { data: {} } });
     const tela = renderPreview();
 
     expect(await tela.findByTestId('reenviar-venda')).not.toBeDisabled();
+  });
+});
+
+describe('meio de pagamento', () => {
+  const vendaPix = {
+    chave: 'v-pix-00000001',
+    dono: { banca: 'b', vendedor_id: 1, terminal_id: 7 },
+    payload: { data: { terminal_id: 7, jogos: [], chave_idempotencia: 'v-pix-00000001', meio_pagamento: 'PIX' } },
+    itens: [ITEM],
+    em: 1,
+    totalEstimado: 10,
+  };
+  const cobranca = {
+    chave_idempotencia: vendaPix.chave, situacao: 'aguardando', valor: 10, url: 'https://checkout.infinitepay.io/x',
+    segundos_restantes: 300, motivo: null,
+  };
+  const pronto = async (tela: any) => {
+    await waitFor(() => tela.getByTestId('extracao-11-check'));
+    await waitFor(() => expect(tela.getByTestId('confirmar-aposta').props.accessibilityState?.disabled).toBeFalsy());
+    await act(async () => { fireEvent.press(tela.getByTestId('confirmar-aposta')); });
+  };
+
+  it('um meio só: pula o modal e informa qual será usado', async () => {
+    svc.iniciarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 5 } });
+    const tela = renderPreview();
+    await pronto(tela);
+    await waitFor(() => expect(svc.iniciarVenda).toHaveBeenCalled());
+    expect(svc.iniciarVenda.mock.calls[0][0].data.meio_pagamento).toBe('DINHEIRO');
+    expect(Alert.alert.mock.calls[0][1]).toContain('Pagamento: Dinheiro');
+    expect(tela.queryByTestId('pagar-DINHEIRO')).toBeNull();
+  });
+
+  it('nenhum meio liberado, ou total abaixo do mínimo do único: bloqueia a venda', async () => {
+    PagamentoService.listarMeios.mockResolvedValue([]);
+    const tela = renderPreview();
+    await pronto(tela);
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Venda bloqueada', expect.stringContaining('Nenhum meio')));
+
+    PagamentoService.listarMeios.mockResolvedValue([{ ...PIX, valor_minimo: 50 }]);
+    await act(async () => { fireEvent.press(tela.getByTestId('confirmar-aposta')); });
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Venda bloqueada', expect.stringContaining('mínimo')));
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+
+  it('falha ao ler os meios não vende', async () => {
+    PagamentoService.listarMeios.mockRejectedValue(new Error('sem rede'));
+    const tela = renderPreview();
+    await pronto(tela);
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Erro ao Registrar', 'sem rede'));
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+
+  it('dois meios: voltar não vende; Pix abre a espera e o bilhete pago mostra o pule', async () => {
+    PagamentoService.listarMeios.mockResolvedValue([DINHEIRO, PIX]);
+    svc.iniciarVenda.mockResolvedValue({ status: 'aguardando-pix', venda: vendaPix, cobranca });
+    PagamentoService.consultarPix.mockResolvedValue({ ...cobranca, situacao: 'paga', bilhete: { jb_id: 77 } });
+    const tela = renderPreview();
+    await pronto(tela);
+    const voltar = await tela.findByTestId('pagar-cancelar');
+    await act(async () => { fireEvent.press(voltar); });
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+    expect(tela.queryByTestId('pagar-PIX')).toBeNull();
+
+    // Tecla voltar do Android no modal.
+    await act(async () => { fireEvent.press(tela.getByTestId('confirmar-aposta')); });
+    await tela.findByTestId('pagar-PIX');
+    await act(async () => { tela.UNSAFE_getAllByType(Modal).find((m: any) => m.props.visible).props.onRequestClose(); });
+    expect(tela.queryByTestId('pagar-PIX')).toBeNull();
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+
+    await act(async () => { fireEvent.press(tela.getByTestId('confirmar-aposta')); });
+    const pagarPix = await tela.findByTestId('pagar-PIX');
+    await act(async () => { fireEvent.press(pagarPix); });
+    expect(svc.iniciarVenda.mock.calls[0][0].data.meio_pagamento).toBe('PIX');
+    expect(await tela.findByTestId('pix-situacao')).toBeTruthy();
+    expect(await tela.findByText('PULE 77')).toBeTruthy();
+    expect(mockCarrinho.removerItem).toHaveBeenCalledWith('a1');
+    expect(limparVendaPendente).toHaveBeenCalledWith(vendaPix);
+  });
+
+  it('sair da tela durante a escolha ou a consulta dos meios solta a trava da venda', async () => {
+    let responder;
+    PagamentoService.listarMeios.mockReturnValueOnce(new Promise((r) => { responder = r; }));
+    const consultando = renderPreview();
+    await pronto(consultando);
+    consultando.unmount();
+    await act(async () => { responder([DINHEIRO, PIX]); });
+
+    PagamentoService.listarMeios.mockResolvedValue([DINHEIRO, PIX]);
+    const escolhendo = renderPreview();
+    await pronto(escolhendo);
+    await escolhendo.findByTestId('pagar-PIX');
+    escolhendo.unmount();
+
+    const tela = renderPreview();
+    await pronto(tela);
+    const voltar = await tela.findByTestId('pagar-cancelar');
+    await act(async () => { fireEvent.press(voltar); });
+    expect(Alert.alert).not.toHaveBeenCalledWith('Aguarde', expect.any(String));
+    expect(svc.iniciarVenda).not.toHaveBeenCalled();
+  });
+
+  it('o mínimo do Pix usa o total do servidor, não a estimativa', async () => {
+    PagamentoService.listarMeios.mockResolvedValue([DINHEIRO, PIX]);
+    mockCarrinho.getTotalEstimado.mockReturnValue(0.99);
+    svc.validarBilhete.mockResolvedValue({ valido: true, total_bilhete: 1, erro_geral: null, erros: [] });
+    const tela = renderPreview();
+    await pronto(tela);
+    expect(await tela.findByTestId('pagar-PIX')).toBeTruthy();
+    await act(async () => { fireEvent.press(tela.getByTestId('pagar-cancelar')); });
+  });
+
+  it('bilhete cancelado pela banca antes da resposta não vira pule', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(vendaPix);
+    svc.enviarVenda.mockResolvedValue({ status: 'confirmada', bilhete: { jb_id: 77, cancelado: 'S' } });
+    const tela = renderPreview();
+    const continuar = await tela.findByTestId('reenviar-venda');
+    await act(async () => { fireEvent.press(continuar); });
+    expect(Alert.alert).toHaveBeenCalledWith('Bilhete cancelado', expect.any(String));
+    expect(tela.queryByText('PULE 77')).toBeNull();
+    expect(mockCarrinho.removerItem).toHaveBeenCalledWith('a1');
+  });
+
+  it('Pix pendente ao abrir a tela: continua a cobrança e cancelar devolve as apostas', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(vendaPix);
+    svc.enviarVenda.mockResolvedValue({
+      status: 'aguardando-pix', venda: vendaPix, cobranca: { ...cobranca, situacao: 'estorno', url: null, motivo: 'Pago com cartão' },
+    });
+    svc.resolverPendente.mockResolvedValue({ status: 'nao-registrada', venda: vendaPix });
+    mockCarrinho.restaurarItens.mockReturnValue(true);
+    const tela = renderPreview();
+    expect(await tela.findByText('Pix em aberto')).toBeTruthy();
+    expect(tela.queryByTestId('verificar-venda')).toBeNull();
+    await act(async () => { fireEvent.press(tela.getByTestId('reenviar-venda')); });
+    expect((await tela.findByTestId('pix-motivo')).props.children).toContain('Pago com cartão');
+    await act(async () => { fireEvent.press(tela.getByTestId('cancelar-pix')); });
+    await waitFor(() => expect(tela.queryByTestId('pix-situacao')).toBeNull());
+    expect(mockCarrinho.restaurarItens).toHaveBeenCalledWith([ITEM]);
+    expect(Alert.alert).toHaveBeenCalledWith('Venda não registrada', expect.stringContaining('Pix foi encerrada'));
+  });
+
+  it('fechar a espera mantém a venda pendente', async () => {
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(vendaPix);
+    svc.enviarVenda.mockResolvedValue({ status: 'aguardando-pix', venda: vendaPix, cobranca });
+    PagamentoService.consultarPix.mockResolvedValue(cobranca);
+    const tela = renderPreview();
+    const continuar = await tela.findByTestId('reenviar-venda');
+    await act(async () => { fireEvent.press(continuar); });
+    await tela.findByTestId('pix-situacao');
+    await act(async () => { tela.UNSAFE_getAllByType(Modal).find((m: any) => m.props.visible).props.onRequestClose(); });
+    expect(tela.queryByTestId('pix-situacao')).toBeNull();
+    expect(tela.getByText('Pix em aberto')).toBeTruthy();
   });
 });

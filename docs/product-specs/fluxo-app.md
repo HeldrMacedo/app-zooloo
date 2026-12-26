@@ -236,7 +236,9 @@ Reúne **todas as apostas** adicionadas (de qualquer jogo). O vendedor:
   primeira compatível. Item que entra depois (ex.: "Repetir") desmarca as extrações incompatíveis
   de todas as datas, com aviso.
 - Vê o **valor total estimado** localmente para UX (calculado multiplicando pelo número de extrações se não for rateado). Cartela de dezenas não tem rateio entre extrações. A venda enviada guarda essa estimativa (R$ 10 em três extrações: R$ 30 sem rateio, R$ 10 rateado) para identificar a pendência; ela nunca vai para o comprovante.
-- **Confirma o total**: depois da pré-validação, "Total estimado: R$ X. Deseja enviar esta aposta?".
+- **Escolhe o pagamento**: depois da pré-validação, o modal "Como o apostador vai pagar?" lista os meios liberados pela
+  banca (Dinheiro, Pix). Pix some abaixo de R$ 1,00. Sem nenhum meio, a venda é bloqueada com aviso. Com um meio só não há
+  modal: o **diálogo do total** diz qual será usado: "Total estimado: R$ X. Pagamento: Dinheiro. Deseja enviar esta aposta?".
   Cancelar ou fechar não gera venda nem chave e mantém o carrinho. O diálogo fica dentro da trava da
   confirmação: toque duplo não abre outro. Se o servidor gravar outro total, vale o do comprovante.
 - **Finaliza** (enviando para o backend, que recalcula oficialmente). Antes de gerar a venda, o
@@ -259,6 +261,13 @@ marcadas que não estão mais abertas saem da seleção. O vendedor confere e te
 mostra a orientação do servidor (inclusive a do item e a da cartela sem faixa possível), mantém o
 carrinho e não emite comprovante. O app não tem limite comercial próprio: a grade de colocações é
 1–10 e os limites são os do servidor.
+
+**Pix:** a tela "Aguardando pagamento" mostra o valor do servidor, a contagem de 5 minutos e abre o checkout da
+InfinitePay no navegador do aparelho. O vendedor escolhe Pix e mostra o QR ao apostador. O app consulta o backend a cada
+3 a 10 s, e na hora quando volta do navegador; com o bilhete emitido, mostra o pule. Passado o prazo, mostra "Pagamento
+expirado" e continua consultando, porque a confirmação atrasada ainda vale. **Cancelar venda** pede confirmação e devolve as
+apostas ao carrinho. Pago sem bilhete (cartão, sorteio encerrado) mostra o motivo e avisa que a banca fará o estorno. Fechar
+a tela ou o app não perde a venda: o Preview mostra o cartão "Pix em aberto", com **Continuar**.
 
 Sem resposta (sem conexão, tempo esgotado, 5xx), a venda **não** é vendida offline
 ([ADR-001](../design-docs/adr/ADR-001-venda-sem-offline.md)): fica **pendente** e o carrinho é

@@ -25,6 +25,7 @@ sempre no envelope
 | `AppVersaoRestService` | `info` (público, sem Bearer) | `services/appVersao.ts` |
 | `ResultadoRestService` | `recentes` | `services/resultadoService.ts` |
 | `PremioRestService` | `situacao`, `pagar` | `services/premioService.ts` |
+| `PagamentoRestService` | `meios`, `status` | `services/pagamentoService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -280,6 +281,20 @@ Limites (CR-13, decidido em 2026-12-21): valem os do servidor (limite por palpit
 `qtd_max_palpites`, colocação até `premiacao_maxima`/`qtd_premios`). Não há mínimo/máximo de
 colocações por jogo: o app não cria parâmetro nem limite próprio e mantém a grade 1–10.
 
+### `PagamentoRestService::meios` e `status` (Pix na venda)
+
+Desde 2026-12-26. O app nunca fala com a InfinitePay: só abre a `url` que o backend devolve.
+
+- `meios` → `{ meios: [{ codigo: 'DINHEIRO' | 'PIX', descricao, valor_minimo }] }`, só os liberados para o vendedor.
+- `registrar` recebe `data.meio_pagamento`. Com `PIX` responde `{ aguardando_pagamento: true, cobranca }`, sem bilhete;
+  a pendência continua gravada e o reenvio da mesma chave devolve a mesma cobrança (ou o bilhete, se já saiu).
+- `status` com `{ chave_idempotencia, vendedor_esperado }` → `cobranca` + `bilhete`. `situacao`: `aguardando`, `expirada`,
+  `confirmando`, `paga`, `cancelada` ou `estorno`. `expirada` ainda pode virar `paga`: o app continua consultando.
+- Cancelar é o `resolverPendencia`. 422 `O pagamento já foi recebido...` mantém a pendência.
+- `detalhe` traz `meio_pagamento`, impresso no pule. Sem o campo (backend antigo) = dinheiro.
+
+Publicar o backend antes do app: sem `meios`, o app novo não vende.
+
 ### `ModalidadeRestService::listar`
 
 Além dos campos de `cad_modalidade` e `int_jogo` (`sigla`/`abreviacao`, `digitos`/`tamanho_max`,
@@ -319,7 +334,7 @@ Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
 vão `data_inicio`/`data_fim` (`AAAA-MM-DD`; o backend aceita até 93 dias, o app até 31). Escopa pelo vendedor do token.
 Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
 `total_comissao` (**`null`** quando `exibe_comissao <> 'S'`), `total_premios_pagos` (só o que o próprio vendedor pagou),
-`saldo_liquido` — o saldo **não** desconta a comissão),
+`total_pix` e `total_dinheiro` (ausentes em fechamento antigo), `saldo_liquido` — só dinheiro, e **não** desconta a comissão),
 `exibe_comissao` (`S`/`N`), `por_extracao[]` (com `extracao_id`) e `por_modalidade[]` (com
 `modalidade_id`). Contrato completo no backend: `docs/references/api-contract.md`.
 

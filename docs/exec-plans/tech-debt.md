@@ -105,3 +105,9 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 - [ ] [A55](completed/2026-12-22-dt-coleta.md) Conferir o papel do recibo de coleta: via original, 2ª via e falta de papel. Matar o
       app com lançamento em andamento e reenviar foi feito no Galaxy A71 em 2026-12-26, sem impressora.
+
+## Pix na venda
+
+- [ ] [A73](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) Venda real no Pix de R$ 1,00 com estorno, quando houver chave e URL HTTPS
+      (B96 no backend). Conferir se o checkout e o QR ficam legíveis na maquineta e se há navegador instalado nela. Até
+      agora só aposta instantânea foi vendida no Pix em aparelho; repetir com Jogo do Bicho.

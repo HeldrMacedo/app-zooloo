@@ -108,6 +108,11 @@ describe('gerarLinhasComprovante', () => {
     ]);
   });
 
+  it('venda no Pix mostra Pix no pagamento', () => {
+    const linhas = gerarLinhasComprovante({ ...bilhete([sorteio()]), meio_pagamento: 'PIX' });
+    expect(linhas.slice(-2)).toEqual(['Pagamento:', 'Pix']);
+  });
+
   it('bilhete com 2 sorteios de extrações e datas diferentes mostra as duas', () => {
     const linhas = gerarLinhasComprovante(
       bilhete([

@@ -44,7 +44,6 @@ Review de 15/12 — A1, A2, A3 e A4 concluídos.
 Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Planos restantes,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
-- [2026-11-26-meio-pagamento-pix-infinitepay](active/2026-11-26-meio-pagamento-pix-infinitepay.md) — modal Pix (InfinitePay) ou dinheiro, meios ativados no backend
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — bloqueado até definir solicitação pré-login no backend
 - [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping e atualização
   - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico)
@@ -59,6 +58,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-11-26-meio-pagamento-pix-infinitepay](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) — venda em dinheiro ou
+  Pix (testado em aparelho em 2026-12-26 com a InfinitePay simulada; falta a venda real, A73)
 - [2026-12-22-dt-coleta](completed/2026-12-22-dt-coleta.md) — A50 a A53/A43/A55: um diálogo por vez, tipo fixado no lote, motivo da
   falha de impressão e reenvio sem duplicar (testado em aparelho em 2026-12-26; falta conferir o papel)
 - [2026-12-22-dt-repeticao](completed/2026-12-22-dt-repeticao.md) — A46: "Repetir" devolve Por Cada, valor digitado e a
