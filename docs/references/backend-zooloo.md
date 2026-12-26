@@ -356,6 +356,9 @@ vendedor."). O perfil é lido no login. Ao abrir ou voltar ao app, `AuthService.
 Carteira (2026-12-05): os pontos são os vendedores das áreas do gerente (um gerente pode ter várias
 áreas; cada área tem no máximo um gerente). O campo `outras_areas` do login continua vindo, mas não
 tem mais efeito no backend; `area_id` é a área principal (a menor). O app não precisa mudar.
+Ponto inativo (2026-12-26): continua na carteira, e aceita lançamento, enquanto tiver saldo ou lançamento
+na data consultada. `pontos[]` traz `ativo` (boolean), que o app ainda não lê. O ponto pode ter início e saldo
+inicial próprios, cadastrados no painel; já vêm somados em `saldo_atual`. O app não precisa mudar.
 
 - `saldos` → `saldo_desde` (início da coleta, `cfg_parametros.coleta_data_inicio`, ou `null`) +
   `pontos[]` (`saldo_dia`, `acertado_dia`, `saldo_atual`, `tipo_sugerido`) + `totais`. `saldo_atual`
