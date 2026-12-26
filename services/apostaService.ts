@@ -21,12 +21,15 @@ import {
   PalpiteCotado,
   RespostaPendencia,
 } from '@/types/aposta';
+import type { AguardandoPagamentoResponse, CobrancaPix } from '@/types/pagamento';
 import { gerarChave } from '@/utils/coletaHelpers';
 import { FILTRO_BANCA_INSTANTANEO } from '@/utils/jogoInstantaneo';
 
 /** Resultado de um envio de venda (ADR-001). */
 export type ResultadoVenda =
   | { status: 'confirmada'; bilhete: BilheteRegistroResponse }
+  /** Pix: a cobrança existe e o bilhete sai quando for paga. A venda fica pendente até lá. */
+  | { status: 'aguardando-pix'; venda: VendaPendente; cobranca: CobrancaPix }
   /** Sem resposta definitiva: a venda pode ter sido gravada. Fica pendente até reenviar ou checar. */
   | { status: 'pendente'; venda: VendaPendente; mensagem: string }
   /** O servidor recusou (4xx) e nada foi gravado. */
@@ -201,8 +204,10 @@ export class ApostaService {
    * Registra um bilhete JB no backend.
    * Chama a API `BilheteRestService::registrar`.
    */
-  static async registrarBilhete(payload: BilheteRegistroPayload): Promise<BilheteRegistroResponse> {
-    return apiCall<BilheteRegistroResponse>(
+  static async registrarBilhete(
+    payload: BilheteRegistroPayload,
+  ): Promise<BilheteRegistroResponse | AguardandoPagamentoResponse> {
+    return apiCall<BilheteRegistroResponse | AguardandoPagamentoResponse>(
       {
         class: 'BilheteRestService',
         method: 'registrar',
@@ -284,6 +289,9 @@ export class ApostaService {
       const bilhete = await ApostaService.registrarBilhete({
         data: { ...venda.payload.data, vendedor_esperado: venda.dono.vendedor_id },
       });
+      if (bilhete && 'aguardando_pagamento' in bilhete) {
+        return { status: 'aguardando-pix', venda, cobranca: bilhete.cobranca };
+      }
       // Sucesso sem comprovante não prova nada: a chave fica para reenviar.
       if (!bilhete?.jb_id) return { status: 'pendente', venda, mensagem: AVISO_VENDA_PENDENTE };
       await limparVendaPendente(venda);

@@ -1,10 +1,10 @@
 ---
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-26
 fase: Fase 4
-status: a-fazer
+status: concluido
 branch: feat/meio-pagamento-pix
-tags: [tarefa, status/a-fazer, venda, financeiro]
+tags: [tarefa, status/concluido, venda, financeiro]
 ---
 
 # Meio de pagamento na venda: Pix (InfinitePay) ou dinheiro
@@ -19,6 +19,7 @@ No legado o equivalente é `MeioPagamentoActivity` + `pagamentopixqrcode/` +
 
 Lido em 2026-11-26. Conferir de novo antes de implementar.
 
+- Meu handle: helder-macedo
 - Só dois endpoints: `POST https://api.checkout.infinitepay.io/links` (cria link de checkout)
   e `POST .../payment_check` (consulta). Não há cancelar, estornar nem buscar link por `order_nsu`.
 - Autenticação por `handle` (InfiniteTag sem `$`) no body, ou `X-Api-Key: inchk_...`.
@@ -59,6 +60,24 @@ Lido em 2026-11-26. Conferir de novo antes de implementar.
   - se `payment_check` voltar com `capture_method` diferente de `"pix"` (vendedor tocou em
     cartão por engano), o backend **não ativa o bilhete**: cancela e marca "pago com cartão —
     estornar", mesmo tratamento do pagamento fora da hora-limite.
+
+## Decisões na implementação (2026-12-26)
+
+Valem no lugar do que o resto do plano disser de diferente. Desenho final na ADR-003 do backend
+(`../zooloo/docs/design-docs/adr/ADR-003-pix-bilhete-so-depois-de-pago.md`).
+
+- A venda no Pix fica em tabela própria. O bilhete só entra em `mov_jb` depois de pago, com as regras conferidas de novo.
+- Confirmação depois dos 5 minutos ainda emite se o sorteio estiver aberto; depois da hora-limite, cancela e estorna.
+- Pix conta como venda e gera comissão, mas sai do valor a recolher do vendedor. O dia não fecha com Pix em aberto.
+- Cancelar bilhete pago no Pix segue as regras atuais e vai para a lista de estorno. Instantâneo aceita Pix.
+- O Pix nasce bloqueado na banca. App antigo, sem o campo, vende em dinheiro.
+
+Divergências do plano:
+
+- `order_nsu` é um identificador aleatório, não o id do bilhete (que ainda não existe) nem a chave do app.
+- Não há reserva nem liberação de limites: o sistema só tem limite por aposta e por bilhete, nenhum acumulado.
+- Não há job de expiração: "expirada" é calculada pela data. O agendamento opcional só reemite bilhete pago que falhou.
+- O webhook consulta e emite antes de responder, em vez de enfileirar. Repetir o aviso não duplica nada.
 
 ## Consequências para o desenho
 
@@ -114,37 +133,38 @@ Lido em 2026-11-26. Conferir de novo antes de implementar.
 
 ## Critérios de Aceite
 
-- [ ] Admin bloqueia Pix/Dinheiro por banca, área ou vendedor; o modal do app reflete isso
+- [x] Admin bloqueia Pix/Dinheiro por banca, área ou vendedor; o modal do app reflete isso
       sem nova versão do app (bloqueio em qualquer nível esconde o meio).
-- [ ] Link Pix expira em 5 minutos; app mostra contagem regressiva e "pagamento expirado".
-- [ ] Pagamento por cartão ou após a hora-limite cancela o bilhete e aparece no admin para estorno.
-- [ ] Dinheiro: venda igual à de hoje, com meio registrado no bilhete.
-- [ ] Pix: bilhete só vira válido (e o pule só é emitido) após `payment_check` com `paid: true`.
-- [ ] Webhook falso (payload forjado) não ativa bilhete.
-- [ ] Reserva não paga expira e libera os limites; app mostra "pagamento expirado".
-- [ ] Repetir o `registrar` Pix (timeout/retry) não cria dois links nem dois bilhetes.
-- [ ] Credenciais da InfinitePay nunca aparecem no app nem no repositório.
-- [ ] Teste real de ponta a ponta (compra de R$ 1,00 + estorno) registrado no log deste plano.
-- [ ] ADR do fluxo "bilhete aguardando pagamento"; [[backend-zooloo]], [[fluxo-app]] e
+- [x] Link Pix expira em 5 minutos; app mostra contagem regressiva e "pagamento expirado".
+- [x] Pagamento por cartão ou após a hora-limite cancela o bilhete e aparece no admin para estorno.
+- [x] Dinheiro: venda igual à de hoje, com meio registrado no bilhete.
+- [x] Pix: bilhete só vira válido (e o pule só é emitido) após `payment_check` com `paid: true`.
+- [x] Webhook falso (payload forjado) não ativa bilhete.
+- [x] Reserva não paga expira e libera os limites; app mostra "pagamento expirado".
+- [x] Repetir o `registrar` Pix (timeout/retry) não cria dois links nem dois bilhetes.
+- [x] Credenciais da InfinitePay nunca aparecem no app nem no repositório.
+- [ ] Teste real de ponta a ponta (compra de R$ 1,00 + estorno) registrado no log deste plano. **NÃO TESTADO**: faltam
+      chave, URL HTTPS pública e autorização. Pendente em A73 (app) e B96 (backend).
+- [x] ADR do fluxo "bilhete aguardando pagamento"; [[backend-zooloo]], [[fluxo-app]] e
       [[app-base-legado]] (se necessário) atualizados.
-- [ ] `npm run check` verde
+- [x] `npm run check` verde
 
 ## Subtarefas
 
 1. [x] Validar com o negócio: bloqueio por banca/área/vendedor, prazo de 5 min, cancelar +
        estorno manual após hora-limite, somente Pix.
 1.1 [ ] (Opcional) Perguntar ao suporte InfinitePay se há link só-Pix; eliminaria a rede de segurança do cartão.
-2. [ ] ADR: bilhete aguardando pagamento × registrar só após pagar.
-3. [ ] Backend: modelo de meios de pagamento + tela admin + endpoint de listagem.
-4. [ ] Backend: cliente InfinitePay (`/links`, `/payment_check`) com testes; descobrir o campo da URL.
-5. [ ] Backend: `registrar` com `meio_pagamento`, estado "aguardando pagamento", webhook,
+2. [x] ADR: bilhete aguardando pagamento × registrar só após pagar.
+3. [x] Backend: modelo de meios de pagamento + tela admin + endpoint de listagem.
+4. [x] Backend: cliente InfinitePay (`/links`, `/payment_check`) com testes. O campo da URL só se confirma no teste real (B96).
+5. [x] Backend: `registrar` com `meio_pagamento`, estado "aguardando pagamento", webhook,
        endpoint de status e job de expiração.
-6. [ ] App: `services/pagamentoService.ts` (listar meios, status) via `apiCall` + testes.
-7. [ ] App: modal de meio de pagamento no `preview.tsx` (tokens de cor, alvo de toque grande).
-8. [ ] App: tela "Aguardando pagamento" com prazo, "Abrir Pix" (`expo-web-browser`), cancelar e polling.
-9. [ ] App: pule com meio de pagamento (`utils/comprovante.ts`).
+6. [x] App: `services/pagamentoService.ts` (listar meios, status) via `apiCall` + testes.
+7. [x] App: modal de meio de pagamento no `preview.tsx` (tokens de cor, alvo de toque grande).
+8. [x] App: tela "Aguardando pagamento" com prazo, "Abrir Pix" (`expo-web-browser`), cancelar e polling.
+9. [x] App: pule com meio de pagamento (`utils/comprovante.ts`).
 10. [ ] Teste real com valor mínimo + estorno; registrar resultado.
-11. [ ] Docs.
+11. [x] Docs.
 
 ## Referências
 
@@ -165,3 +185,9 @@ Lido em 2026-11-26. Conferir de novo antes de implementar.
 - 2026-11-26: quem abre o checkout é o vendedor, na maquineta, e escolhe Pix; o apostador só
   lê o QR Pix. Removidos o QR do link e o compartilhamento do link. Checagem de cartão no
   backend mantida só como rede de segurança.
+- 2026-12-26: backend e app implementados. No backend, os testes foram escritos depois do código, fora da ordem prevista.
+  Três rodadas de revisão do Codex: 14 apontamentos, 11 corrigidos e 3 descartados (limpeza da pendência no reenvio, igual à
+  venda em dinheiro; coluna Total do Geral Financeiro, que é o resultado da banca; webhook síncrono, em B96).
+- 2026-12-26: testado no Galaxy A71 e no painel com a InfinitePay **simulada** no servidor: nenhum meio, só dinheiro, escolha,
+  checkout no navegador, contagem, app encerrado e retomado, pago (pule "Pix"), pago com cartão, expirado, cancelado, caixa,
+  lista de estorno e relatórios. Só com aposta instantânea: o banco de dev não tinha sorteio aberto.

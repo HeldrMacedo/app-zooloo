@@ -586,6 +586,15 @@ describe('ApostaService', () => {
       });
     });
 
+    it('Pix: a cobrança mantém a venda pendente com a mesma chave', async () => {
+      const cobranca = { situacao: 'aguardando', valor: 1, url: null, segundos_restantes: 300, motivo: null };
+      (apiCall as jest.Mock).mockResolvedValueOnce({ aguardando_pagamento: true, cobranca });
+
+      const r = await ApostaService.iniciarVenda(payload, itens);
+
+      expect(r).toEqual({ status: 'aguardando-pix', venda: await carregarVendaPendente(), cobranca });
+    });
+
     it('401 (sessão caiu) mantém a pendência: nada prova que a tentativa anterior não gravou', async () => {
       (apiCall as jest.Mock).mockRejectedValueOnce(new ApiError(401, 'Token revogado'));
 

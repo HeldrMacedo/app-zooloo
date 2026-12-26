@@ -1,5 +1,7 @@
 import { colors } from '@/assets/styles/colors';
 import PuleTermica from '@/components/PuleTermica';
+import AguardandoPix from '@/components/aposta/AguardandoPix';
+import EscolherPagamento from '@/components/aposta/EscolherPagamento';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { confirmarRepeticao, confirmarVenda } from '@/components/aposta/confirmar';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
@@ -11,8 +13,10 @@ import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
 import { BilheteService } from '@/services/bilheteService';
-import { VendaPendente, carregarVendaPendente, codigosIlegiveis } from '@/services/vendaPendente';
+import { PagamentoService } from '@/services/pagamentoService';
+import { VendaPendente, carregarVendaPendente, codigosIlegiveis, limparVendaPendente } from '@/services/vendaPendente';
 import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
+import type { CobrancaPix, MeioDisponivel } from '@/types/pagamento';
 import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
@@ -112,6 +116,13 @@ export default function PreviewScreen() {
   const [errosItens, setErrosItens] = useState<Record<string, string[]>>({});
   // Venda enviada sem resposta definitiva (ADR-001). Enquanto existir, não se começa outra.
   const [pendente, setPendente] = useState<VendaPendente | null>(null);
+  // Cobrança Pix em tela. Fechada, a venda segue em `pendente` e volta por "Continuar".
+  const [pix, setPix] = useState<{ venda: VendaPendente; cobranca: CobrancaPix } | null>(null);
+  const [escolha, setEscolha] = useState<{
+    meios: MeioDisponivel[];
+    total: number;
+    resolver: (meio: MeioDisponivel | null) => void;
+  } | null>(null);
 
   // Nova venda só depois de saber que não há pendência: falha na leitura não libera.
   const [cargaPendencia, setCargaPendencia] = useState<'carregando' | 'ok' | 'erro'>('carregando');
@@ -295,6 +306,40 @@ export default function PreviewScreen() {
     return ratear ? subTotal : subTotal * qtde;
   };
 
+  const desistirDaEscolha = useRef<(() => void) | null>(null);
+
+  /** Confirma a venda e devolve o meio de pagamento, ou `null` se o vendedor voltou ou não há meio. */
+  const escolherPagamento = async (
+    total: number,
+    totalOficial: number,
+    sessaoAtiva: () => boolean,
+  ): Promise<MeioDisponivel | null> => {
+    const liberados = await PagamentoService.listarMeios();
+    if (!sessaoAtiva()) return null;
+    const meios = liberados.filter((m) => m.valor_minimo === null || totalOficial >= m.valor_minimo);
+    if (meios.length === 0) {
+      Alert.alert(
+        'Venda bloqueada',
+        liberados.length === 0
+          ? 'Nenhum meio de pagamento está liberado para você. Fale com a banca.'
+          : `O total está abaixo do mínimo para pagar com ${liberados[0].descricao}.`,
+      );
+      return null;
+    }
+    if (meios.length === 1) return (await confirmarVenda(total, meios[0].descricao)) ? meios[0] : null;
+    // Tela fechada durante a consulta: o modal nunca apareceria e a trava da venda ficaria presa.
+    if (!montada.current) return null;
+    return new Promise((resolver) => {
+      const concluir = (meio: MeioDisponivel | null) => {
+        desistirDaEscolha.current = null;
+        setEscolha(null);
+        resolver(meio);
+      };
+      desistirDaEscolha.current = () => concluir(null);
+      setEscolha({ meios, total, resolver: concluir });
+    });
+  };
+
   const handleConfirmar = async () => {
     if (itens.length === 0) {
       Alert.alert('Erro', 'O carrinho está vazio.');
@@ -361,9 +406,14 @@ export default function PreviewScreen() {
 
       // Dentro da trava da confirmação: um segundo toque não abre outra venda. Cancelar não gera chave.
       const totalEstimado = calcularTotalFinal();
-      if (!(await confirmarVenda(totalEstimado)) || !sessaoAtiva()) return;
+      const meio = await escolherPagamento(totalEstimado, validacao?.total_bilhete ?? totalEstimado, sessaoAtiva);
+      if (!meio || !sessaoAtiva()) return;
 
-      const resultado = await ApostaService.iniciarVenda(payload, itens, totalEstimado);
+      const resultado = await ApostaService.iniciarVenda(
+        { data: { ...payload.data, meio_pagamento: meio.codigo } },
+        itens,
+        totalEstimado,
+      );
       if (!sessaoAtiva()) return;
       await tratarResultado(resultado, itens);
     } catch (e: any) {
@@ -381,6 +431,7 @@ export default function PreviewScreen() {
     montada.current = true;
     return () => {
       montada.current = false;
+      desistirDaEscolha.current?.();
     };
   }, []);
 
@@ -416,9 +467,15 @@ export default function PreviewScreen() {
     // mesmo que o roteiro da revelação não dê pra montar (resposta malformada). Por isso isso vem
     // antes do try/catch, que só protege o calculo da revelação (cosmético).
     setPendente(null);
-    setReciboData(bilhete);
+    setPix(null);
     // Sai só o que foi vendido: o carrinho pode ter mudado com o envio em voo.
     daVenda.forEach((i) => removerItem(i.id_interno));
+    // A resposta se perdeu e o painel cancelou nesse meio-tempo: o pule não vale mais.
+    if ((bilhete as BilheteRegistroResponse).cancelado === 'S') {
+      Alert.alert('Bilhete cancelado', 'Esta venda foi registrada e depois cancelada pela banca. Não há comprovante para entregar.');
+      return;
+    }
+    setReciboData(bilhete);
     // Sem tela para o comprovante: avisa, senão o vendedor refaria a venda.
     if (!montada.current) {
       Alert.alert('Venda registrada', 'O bilhete foi registrado. O comprovante está em Bilhetes.');
@@ -440,6 +497,9 @@ export default function PreviewScreen() {
   const tratarResultado = async (r: ResultadoVenda, daVenda: ApostaItem[]) => {
     if (r.status === 'confirmada') {
       mostrarRecibo(r.bilhete, daVenda);
+    } else if (r.status === 'aguardando-pix') {
+      setPendente(r.venda);
+      setPix({ venda: r.venda, cobranca: r.cobranca });
     } else if (r.status === 'pendente') {
       setPendente(r.venda);
       Alert.alert('Venda não confirmada', r.mensagem);
@@ -507,11 +567,13 @@ export default function PreviewScreen() {
         mostrarRecibo(r.bilhete, pendente.itens);
       } else if (r.status === 'nao-registrada') {
         setPendente(null);
+        setPix(null);
+        const motivo = pendentePix ? 'Esta venda no Pix foi encerrada' : 'O servidor não recebeu esta venda';
         Alert.alert(
           'Venda não registrada',
           restaurarItens(r.venda.itens)
-            ? 'O servidor não recebeu esta venda. As apostas continuam no carrinho.'
-            : 'O servidor não recebeu esta venda, e as apostas dela não cabem no carrinho atual ' +
+            ? `${motivo}. As apostas continuam no carrinho.`
+            : `${motivo}, e as apostas dela não cabem no carrinho atual ` +
                 `(outro jogo ou limite de ${LIMITE_ITENS_CARRINHO}). Refaça as apostas.`,
         );
       } else {
@@ -519,6 +581,8 @@ export default function PreviewScreen() {
       }
     });
   };
+
+  const pendentePix = pendente?.payload.data.meio_pagamento === 'PIX';
 
   const confirmDisabled =
     registrando ||
@@ -617,12 +681,15 @@ export default function PreviewScreen() {
           <View style={styles.pendenteCard} testID="venda-pendente">
             <View style={styles.pendenteTituloRow}>
               <Ionicons name="cloud-offline-outline" size={22} color={colors.danger.DEFAULT} />
-              <Text style={styles.pendenteTitulo}>Venda não confirmada</Text>
+              <Text style={styles.pendenteTitulo}>{pendentePix ? 'Pix em aberto' : 'Venda não confirmada'}</Text>
             </View>
             <Text style={styles.pendenteTexto}>
-              {`A última venda${textoEstimativa(pendente)} ficou sem ` +
-                'resposta do servidor e pode ter sido registrada. Reenviar não duplica o bilhete. ' +
-                'Nova venda só depois de resolver esta.'}
+              {pendentePix
+                ? `A última venda${textoEstimativa(pendente)} é no Pix e ainda não terminou. Continue para ver o ` +
+                  'pagamento ou cancele. Nova venda só depois de resolver esta.'
+                : `A última venda${textoEstimativa(pendente)} ficou sem ` +
+                  'resposta do servidor e pode ter sido registrada. Reenviar não duplica o bilhete. ' +
+                  'Nova venda só depois de resolver esta.'}
             </Text>
             <View style={styles.pendenteBotoes}>
               <TouchableOpacity
@@ -631,16 +698,18 @@ export default function PreviewScreen() {
                 disabled={registrando}
                 style={[styles.pendenteBotao, styles.buttonGreen]}
               >
-                <Text style={styles.pendenteBotaoTexto}>Reenviar</Text>
+                <Text style={styles.pendenteBotaoTexto}>{pendentePix ? 'Continuar' : 'Reenviar'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                testID="verificar-venda"
-                onPress={handleVerificarPendente}
-                disabled={registrando}
-                style={[styles.pendenteBotao, styles.pendenteBotaoSecundario]}
-              >
-                <Text style={styles.pendenteBotaoSecundarioTexto}>Verificar e descartar</Text>
-              </TouchableOpacity>
+              {!pendentePix && (
+                <TouchableOpacity
+                  testID="verificar-venda"
+                  onPress={handleVerificarPendente}
+                  disabled={registrando}
+                  style={[styles.pendenteBotao, styles.pendenteBotaoSecundario]}
+                >
+                  <Text style={styles.pendenteBotaoSecundarioTexto}>Verificar e descartar</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         )}
@@ -864,6 +933,21 @@ export default function PreviewScreen() {
         onSelecionar={handleSelecionarData}
         onFechar={() => setSeletorAberto(false)}
       />
+      {escolha && <EscolherPagamento meios={escolha.meios} total={escolha.total} onEscolher={escolha.resolver} />}
+      {pix && (
+        <AguardandoPix
+          venda={pix.venda}
+          inicial={pix.cobranca}
+          ocupado={registrando}
+          onPaga={(bilhete) => {
+            mostrarRecibo(bilhete, pix.venda.itens);
+            // Só com o comprovante em tela. Se falhar, reenviar a chave devolve o mesmo bilhete.
+            limparVendaPendente(pix.venda).catch(() => {});
+          }}
+          onDescartar={handleVerificarPendente}
+          onFechar={() => setPix(null)}
+        />
+      )}
     </Screen>
   );
 }

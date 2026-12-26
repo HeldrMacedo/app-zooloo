@@ -1,3 +1,4 @@
+import type { MeioPagamento } from '@/types/pagamento';
 import type { NumeroSorteado } from '@/types/resultado';
 
 export interface PalpiteCotado {
@@ -97,6 +98,8 @@ export interface BilheteRegistroPayload {
     chave_idempotencia?: string;
     /** Dono da venda, posto no envio: outro vendedor autenticado recebe 409 e nada é gravado nele. */
     vendedor_esperado?: number;
+    /** Ausente (venda pendente antiga) = dinheiro. */
+    meio_pagamento?: MeioPagamento;
     nome_cliente?: string;
     fone_cliente?: string;
     jogos: JogoPayload[];
@@ -152,6 +155,9 @@ export interface BilheteRegistroResponse {
   sorteios?: SorteioDetalhe[];
   /** Soma dos prêmios dos itens (`sorteado_valor`), calculada pelo backend. */
   premio_total?: number;
+  /** Ausente em backend antigo = dinheiro. */
+  meio_pagamento?: MeioPagamento;
+  cancelado?: 'S' | 'N';
   /** Ausente em backend antigo e em venda pendente gravada antes da atualização. */
   pule?: PuleParametros | null;
   /** Só no `registrar`: `true` = a chave já tinha bilhete gravado (nada novo foi criado). */

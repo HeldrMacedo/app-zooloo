@@ -81,6 +81,7 @@ beforeEach(async () => {
     if (method === 'abertos') return EXTRACOES;
     // Total diferente do registrar: o comprovante não pode sair da pré-validação.
     if (method === 'validar') return { valido: true, total_bilhete: 9.98, erro_geral: null, erros: [] };
+    if (method === 'meios') return { meios: [{ codigo: 'DINHEIRO', descricao: 'Dinheiro', valor_minimo: null }] };
     if (method === 'registrar') return registrar();
     throw new Error(`chamada inesperada: ${method}`);
   });
@@ -128,7 +129,7 @@ describe('valor oficial × estimativa (ADR-004)', () => {
     await confirmarRateadoEmTres();
 
     const envio = (apiCall as jest.Mock).mock.calls.map(([c]) => c).find((c) => c.method === 'registrar');
-    expect(Object.keys(envio.data).sort()).toEqual(['chave_idempotencia', 'jogos', 'terminal_id', 'vendedor_esperado']);
+    expect(Object.keys(envio.data).sort()).toEqual(['chave_idempotencia', 'jogos', 'meio_pagamento', 'terminal_id', 'vendedor_esperado']);
     // toEqual recusa campo a mais: total, prêmio ou comissão no jogo quebra o teste.
     expect(envio.data.jogos).toEqual([
       {

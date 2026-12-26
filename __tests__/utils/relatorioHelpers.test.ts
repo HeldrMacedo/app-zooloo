@@ -58,6 +58,12 @@ describe('gerarLinhasRelatorio', () => {
     expect(texto).toContain('MARIA');
   });
 
+  it.each(['caixa', 'fechamento'] as const)('%s mostra o Pix quando houve', (tipo) => {
+    expect(gerarLinhasRelatorio(tipo, { ...resumo, total_pix: 40 }).join('\n')).toMatch(/^Pix \(banca\) +R\$ 40,00$/m);
+    expect(gerarLinhasRelatorio(tipo, { ...resumo, total_pix: 0 }).join('\n')).not.toContain('Pix');
+    expect(gerarLinhasRelatorio(tipo, resumo).join('\n')).not.toContain('Pix');
+  });
+
   it('caixa omite comissão quando exibe_comissao = N', () => {
     const texto = gerarLinhasRelatorio('caixa', { ...resumo, exibe_comissao: 'N' }).join('\n');
     expect(texto).not.toContain('R$ 30,50');
