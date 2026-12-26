@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { confirmar as perguntar } from '@/components/aposta/confirmar';
 import { Screen } from '@/components/ui/screen';
 import { ColetaService } from '@/services/coletaService';
 import { reimprimirRecibo } from '@/services/coletaRecibos';
@@ -25,10 +26,10 @@ export default function LancamentosScreen() {
   const [atualizando, setAtualizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requisicao = useRef(0);
-  // Trava síncrona contra toque duplo em excluir/reimprimir.
+  // Trava síncrona contra toque duplo em excluir (desde o diálogo) e reimprimir.
   const ocupadoRef = useRef(false);
 
-  const carregar = useCallback(async (puxado = false) => {
+  const carregar = useCallback(async ({ puxado = false, aviso = '' } = {}) => {
     const id = ++requisicao.current;
     if (puxado) setAtualizando(true);
     else setLoading(true);
@@ -37,7 +38,7 @@ export default function LancamentosScreen() {
       const r = await ColetaService.lancamentos();
       if (id === requisicao.current) setDados(r);
     } catch (e) {
-      if (id === requisicao.current) setError(e instanceof Error ? e.message : 'Erro ao carregar os lançamentos.');
+      if (id === requisicao.current) setError(aviso + (e instanceof Error ? e.message : 'Erro ao carregar os lançamentos.'));
     } finally {
       if (id === requisicao.current) {
         setLoading(false);
@@ -65,25 +66,26 @@ export default function LancamentosScreen() {
   const reimprimir = (l: LancamentoColeta) =>
     comTrava(async () => {
       // Via original se a do lançamento não chegou a sair; 2ª via nos demais casos.
-      const ok = await reimprimirRecibo(l);
-      if (!ok) Alert.alert('Impressão', 'Não foi possível imprimir. Verifique a impressora em Ajustes.');
+      const { resultado, segundaVia } = await reimprimirRecibo(l);
+      if (!resultado.ok) {
+        const via = segundaVia ? 'A 2ª via não foi impressa.' : 'A via original ainda não foi impressa.';
+        Alert.alert('Impressão', `${via} ${resultado.mensagem}\n\nO lançamento continua registrado.`);
+      }
     });
 
   const excluir = (l: LancamentoColeta) =>
     comTrava(async () => {
+      if (!(await perguntar('Confirmação', 'Confirma a exclusão do item selecionado?', 'Excluir', 'Cancelar'))) return;
       try {
         await ColetaService.excluir(l.lancamento_id);
-        await carregar();
       } catch (e) {
         Alert.alert('Exclusão', e instanceof Error ? e.message : 'Não foi possível excluir.');
+        return;
       }
+      // Sai da lista já: se a recarga falhar, não sobra um item excluído para excluir de novo.
+      setDados((d) => d && { ...d, lancamentos: d.lancamentos.filter((x) => x.lancamento_id !== l.lancamento_id) });
+      await carregar({ aviso: 'Lançamento excluído. ' });
     });
-
-  const confirmarExclusao = (l: LancamentoColeta) =>
-    Alert.alert('Confirmação', 'Confirma a exclusão do item selecionado?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: () => excluir(l) },
-    ]);
 
   return (
     <Screen safe="withHeader" contentStyle={styles.content}>
@@ -101,6 +103,14 @@ export default function LancamentosScreen() {
         </View>
       ) : dados ? (
         <>
+          {error ? (
+            <View style={styles.aviso} accessibilityRole="alert">
+              <Text style={styles.avisoTexto}>{`${error}\nA lista e os totais podem estar desatualizados.`}</Text>
+              <TouchableOpacity onPress={() => carregar()} accessibilityRole="button">
+                <Text style={styles.acaoTexto}>Atualizar</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           <View style={styles.resumo}>
             <Text style={styles.resumoLinha}>{`Coletas: ${formatarMoeda(dados.totais.coleta)}`}</Text>
             <Text style={styles.resumoLinha}>{`Pagamentos: ${formatarMoeda(dados.totais.pagamento)}`}</Text>
@@ -108,7 +118,7 @@ export default function LancamentosScreen() {
           <FlatList
             data={dados.lancamentos}
             keyExtractor={(l) => String(l.lancamento_id)}
-            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar(true)} />}
+            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar({ puxado: true })} />}
             ListEmptyComponent={<Text style={styles.vazio}>Nenhum lançamento hoje.</Text>}
             renderItem={({ item }) => (
               <View style={styles.card}>
@@ -130,7 +140,7 @@ export default function LancamentosScreen() {
                   </TouchableOpacity>
                   {item.permite_exclusao ? (
                     <TouchableOpacity
-                      onPress={() => confirmarExclusao(item)}
+                      onPress={() => excluir(item)}
                       accessibilityRole="button"
                       accessibilityLabel={`Excluir ${item.vendedor_nome}`}
                       style={styles.acao}
@@ -155,6 +165,8 @@ const styles = StyleSheet.create({
   texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
   botao: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, backgroundColor: colors.blue[600] },
   botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
+  aviso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, backgroundColor: colors.yellow[50], marginBottom: 8 },
+  avisoTexto: { flex: 1, fontSize: 14, color: colors.gray[800] },
   resumo: { padding: 12, borderRadius: 10, backgroundColor: colors.blue[50], gap: 2, marginBottom: 8 },
   resumoLinha: { fontSize: 14, color: colors.gray[700] },
   vazio: { textAlign: 'center', marginTop: 32, color: colors.gray[500], fontSize: 15 },

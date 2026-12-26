@@ -73,8 +73,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
       e `libjni_cloudpos_sdkconstant`.
 - [ ] [A42](active/2026-12-22-dt-pos.md) Fonte da interna (`FONTE` em `CloudPosPrinter.kt`) escolhida sem aparelho: conferir se as
       47 colunas de `COLUNAS_CUPOM` cabem numa linha.
-- [ ] [A43](active/2026-12-22-dt-coleta.md) Coleta (`coletaRecibos`) ainda usa `printReceipt` (só `boolean`): a tela não mostra o
-      motivo da falha da impressora.
 
 ## Impressora Bluetooth
 
@@ -105,10 +103,5 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Coleta
 
-- [ ] [A50](active/2026-12-22-dt-coleta.md) Alerta de confirmação pode empilhar com toque duplo rápido (lançamento individual e excluir):
-      a trava síncrona impede lançar duas vezes, mas o segundo `Alert` aparece.
-- [ ] [A51](active/2026-12-22-dt-coleta.md) No lote, o tipo da linha (padrão = `tipo_sugerido`) pode mudar se o saldo mudar no refresh de
-      foco antes de o coletor confirmar (a confirmação mostra o tipo de cada linha).
-- [ ] [A52](active/2026-12-22-dt-coleta.md) Falha na recarga depois de excluir em "Lançamentos do dia" fica silenciosa.
-- [ ] [A53](active/2026-12-22-dt-coleta.md) `accessibilityLabel` do botão de tipo no lote não diz o tipo atual.
-- [ ] [A55](active/2026-12-22-dt-coleta.md) Validar em aparelho: impressora, matar o app com lançamento em andamento e reenviar.
+- [ ] [A55](completed/2026-12-22-dt-coleta.md) Conferir o papel do recibo de coleta: via original, 2ª via e falta de papel. Matar o
+      app com lançamento em andamento e reenviar foi feito no Galaxy A71 em 2026-12-26, sem impressora.

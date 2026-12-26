@@ -355,7 +355,8 @@ vendedor."). O perfil é lido no login. Ao abrir ou voltar ao app, `AuthService.
 `lancamentos` sem parâmetros e trata o 422 como perfil revogado; perfil novo só aparece no próximo login.
 Carteira (2026-12-05): os pontos são os vendedores das áreas do gerente (um gerente pode ter várias
 áreas; cada área tem no máximo um gerente). O campo `outras_areas` do login continua vindo, mas não
-tem mais efeito no backend; `area_id` é a área principal (a menor). O app não precisa mudar.
+tem mais efeito no backend; `area_id` é a área principal (a menor). O app não lê `outras_areas` e aceita o login
+sem ele (2026-12-26): o backend pode retirá-lo (B08).
 Ponto inativo (2026-12-26): continua na carteira, e aceita lançamento, enquanto tiver saldo ou lançamento
 na data consultada. `pontos[]` traz `ativo` (boolean), que o app ainda não lê. O ponto pode ter início e saldo
 inicial próprios, cadastrados no painel; já vêm somados em `saldo_atual`. O app não precisa mudar.
@@ -369,16 +370,17 @@ inicial próprios, cadastrados no painel; já vêm somados em `saldo_atual`. O a
   Idempotente por `chave` (única por coletor, sem prazo no backend). O app guarda a chave por
   ponto + tipo + valor (`services/coletaChaves.ts`, AsyncStorage, 24 h) até a resposta de sucesso:
   reenviar após falha de rede, inclusive depois de reiniciar o app ou só mudar a observação, não
-  duplica. Recusa 4xx libera a chave (nada foi gravado); falha de conexão/5xx mantém e avisa que o
-  lançamento pode ter sido gravado. Devolve o recibo de cada item (`repetido: true` = já existia; a
+  duplica. Recusa 4xx libera as chaves que só aquele envio usou e a do lançamento citado na mensagem
+  (`lançamento N`, posição no lote: o app depende desse texto); a de um item já enviado antes fica, porque
+  ele pode estar gravado. Falha de conexão/5xx mantém e avisa que o lançamento pode ter sido gravado. Devolve o recibo de cada item (`repetido: true` = já existia; a
   tela avisa). Reenvio de chave de lançamento excluído = 422; reenvio de ponto que saiu da carteira
   devolve o original com `saldo_atual: null`.
 - `excluir` → só o próprio coletor, só no dia. A chave fica consumida no backend.
 
 Telas: `app/coleta/index.tsx` (saldos), `lancamento.tsx` (individual + recibo impresso; recebe só o `vendedor_id` e lê nome e tipo sugerido de `saldos`), `lote.tsx`,
 `lancamentos.tsx` (do dia: reimprimir, excluir). Recibo: `utils/coletaHelpers.ts`
-(`gerarLinhasRecibo`) e `services/coletaRecibos.ts` (impressão; se a via original não saiu, a
-primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo/docs/references/api-contract.md`.
+(`gerarLinhasRecibo`) e `services/coletaRecibos.ts` (impressão, com o motivo da falha; se a via original não
+saiu, inclusive porque o app morreu, a primeira reimpressão sai sem a marca de 2ª via). Contrato completo: `../zooloo/docs/references/api-contract.md`.
 
 ## Resultados (`ResultadoRestService::recentes`)
 

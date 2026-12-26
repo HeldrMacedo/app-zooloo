@@ -26,7 +26,6 @@ Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01�
 
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
-- **P1** [Confirmação, atualização e recibos da coleta](active/2026-12-22-dt-coleta.md) — A50, A52, A51, A53, A43, A55
 - **P1** [Falha de resultado e acabamento da revelação](active/2026-12-22-dt-instantaneos.md) — A29, A31, A32, A33, A34
 - **P2** [Homologação de impressão, relatórios e pós-venda](active/2026-12-22-dt-pos.md) — A42, A44, A45, A47, A48, A41
 - **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
@@ -60,6 +59,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-coleta](completed/2026-12-22-dt-coleta.md) — A50 a A53/A43/A55: um diálogo por vez, tipo fixado no lote, motivo da
+  falha de impressão e reenvio sem duplicar (testado em aparelho em 2026-12-26; falta conferir o papel)
 - [2026-12-22-dt-repeticao](completed/2026-12-22-dt-repeticao.md) — A46: "Repetir" devolve Por Cada, valor digitado e a
   chave "Ratear"; bilhete antigo mantém a conversão, com aviso.
 - [2026-12-22-dt-carrinho](completed/2026-12-22-dt-carrinho.md) — A39/A30/A38: limite de 150 no mesmo ciclo, carrinho

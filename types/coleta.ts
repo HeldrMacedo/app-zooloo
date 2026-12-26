@@ -74,5 +74,6 @@ export interface ColetorPayload {
   coletor_id: number;
   nome: string;
   area_id: number | null;
-  outras_areas: string;
+  /** Sem uso; vai sair do login (B08 do backend). */
+  outras_areas?: string;
 }

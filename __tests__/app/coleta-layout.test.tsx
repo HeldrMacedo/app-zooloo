@@ -22,8 +22,11 @@ describe('ColetaLayout (guarda do perfil)', () => {
     expect(queryByText('pilha-coleta')).toBeNull();
   });
 
-  it('coletor entra nas telas', () => {
-    useAuth.mockReturnValue({ coletor: { coletor_id: 1, nome: 'João', area_id: 1, outras_areas: 'N' }, isLoading: false });
+  it.each([
+    ['com outras_areas', { coletor_id: 1, nome: 'João', area_id: 1, outras_areas: 'N' }],
+    ['sem outras_areas (B08)', { coletor_id: 1, nome: 'João', area_id: 1 }],
+  ])('coletor entra nas telas: %s', (_nome, coletor) => {
+    useAuth.mockReturnValue({ coletor, isLoading: false });
     const { getByText, queryByText } = render(<ColetaLayout />);
     expect(getByText('pilha-coleta')).toBeTruthy();
     expect(queryByText(/redirect:/)).toBeNull();

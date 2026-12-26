@@ -30,7 +30,7 @@ describe('coletaChaves', () => {
     expect(await c.chaveDaTentativa('1|coleta|1000')).toBe(a);
     expect(await c.chaveDaTentativa('1|coleta|1200')).not.toBe(a);
 
-    await c.liberarChaves(['1|coleta|1000']);
+    await c.liberarChaves([a]);
     expect(await c.chaveDaTentativa('1|coleta|1000')).not.toBe(a);
   });
 
@@ -59,5 +59,26 @@ describe('coletaChaves', () => {
     expect(c.podeTerSidoGravado(new Error('qualquer'))).toBe(true);
     expect(c.podeTerSidoGravado(new c.ApiError(422, 'regra'))).toBe(false);
     expect(c.podeTerSidoGravado(new c.ApiError(401, 'sessão'))).toBe(false);
+  });
+
+  it('resposta atrasada de um envio antigo não libera a chave de um lançamento novo igual', async () => {
+    const k1 = await c.chaveDaTentativa('A');
+    expect(await c.chaveDaTentativa('A')).toBe(k1); // mesmo lançamento enviado de outra tela
+    await c.liberarChaves([k1]);
+    const k2 = await c.chaveDaTentativa('A');
+    await c.liberarChaves([k1]);
+    expect(await c.chaveDaTentativa('A')).toBe(k2);
+  });
+
+  it('recusa libera a chave nova e a citada; a reusada por outro envio fica', async () => {
+    const nova = await c.chaveDaTentativa('nova');
+    const reusada = await c.chaveDaTentativa('reusada');
+    const citada = await c.chaveDaTentativa('citada');
+    await c.chaveDaTentativa('reusada'); // envio individual enquanto o lote espera
+    await c.chaveDaTentativa('citada');
+    await c.liberarRecusadas([nova, reusada, citada], 'Ponto do lançamento 3 não encontrado na sua carteira');
+    expect(await c.chaveDaTentativa('nova')).not.toBe(nova);
+    expect(await c.chaveDaTentativa('reusada')).toBe(reusada);
+    expect(await c.chaveDaTentativa('citada')).not.toBe(citada);
   });
 });

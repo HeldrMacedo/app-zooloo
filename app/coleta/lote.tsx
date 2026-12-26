@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { confirmar as perguntar } from '@/components/aposta/confirmar';
 import { Screen } from '@/components/ui/screen';
 import { ColetaService } from '@/services/coletaService';
 import {
@@ -6,9 +7,10 @@ import {
   AVISO_TALVEZ_GRAVADO,
   chaveDaTentativa,
   liberarChaves,
+  liberarRecusadas,
   podeTerSidoGravado,
 } from '@/services/coletaChaves';
-import { imprimirPrimeiraVia } from '@/services/coletaRecibos';
+import { imprimirPrimeirasVias, registrarPendentes } from '@/services/coletaRecibos';
 import type { NovoLancamento, SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { parseValor, rotuloSaldo, rotuloTipo } from '@/utils/coletaHelpers';
@@ -48,7 +50,7 @@ export default function LoteScreen() {
   const [valores, setValores] = useState<Record<number, string>>({});
   const [tipos, setTipos] = useState<Record<number, TipoLancamento>>({});
   const [ocupado, setOcupado] = useState(false);
-  // Trava síncrona contra toque duplo.
+  // Trava síncrona, do primeiro toque até o fim (ou até desistir): um diálogo e um envio só.
   const ocupadoRef = useRef(false);
   const requisicao = useRef(0);
 
@@ -73,20 +75,27 @@ export default function LoteScreen() {
   );
 
   const tipoDe = (p: SaldoPonto) => tipos[p.vendedor_id] ?? tipoPadrao(p);
+  /** Tipo que o saldo indica, quando a linha está com o outro. */
+  const divergencia = (p: SaldoPonto) => (p.tipo_sugerido && p.tipo_sugerido !== tipoDe(p) ? rotuloTipo(p.tipo_sugerido) : null);
+  // Digitar o valor fixa o tipo que está na tela: um saldo novo não troca coleta por pagamento.
+  const digitarValor = (p: SaldoPonto, texto: string) => {
+    setValores((v) => ({ ...v, [p.vendedor_id]: texto }));
+    setTipos((t) => ({ ...t, [p.vendedor_id]: t[p.vendedor_id] ?? tipoPadrao(p) }));
+  };
   const preenchidos = pontos.filter((p) => (valores[p.vendedor_id] ?? '').trim() !== '');
 
   const enviar = async (itens: ItemLote[]) => {
-    if (ocupadoRef.current) return;
-    ocupadoRef.current = true;
     setOcupado(true);
-    const assinaturas = itens.map((i) => i.assinatura);
+    const chaves: string[] = [];
     try {
       let recibos;
       try {
         const lote: NovoLancamento[] = [];
         // Uma chave por item, persistida antes do envio; reenviar o mesmo lote reaproveita todas.
         for (const { nome: _nome, assinatura, ...item } of itens) {
-          lote.push({ ...item, chave: await chaveDaTentativa(assinatura) });
+          const chave = await chaveDaTentativa(assinatura);
+          chaves.push(chave);
+          lote.push({ ...item, chave });
         }
         recibos = (await ColetaService.lancar(lote))?.lancamentos ?? [];
       } catch (e) {
@@ -94,18 +103,16 @@ export default function LoteScreen() {
         if (podeTerSidoGravado(e)) {
           Alert.alert('Lote', `${msg}\n\n${AVISO_TALVEZ_GRAVADO}`);
         } else {
-          // Lote é tudo ou nada: recusado = nada gravado.
-          await liberarChaves(assinaturas);
+          // Lote é tudo ou nada: recusado = nada gravado neste envio.
+          await liberarRecusadas(chaves, msg);
           Alert.alert('Lote', msg);
         }
         return;
       }
-      await liberarChaves(assinaturas);
+      await registrarPendentes(recibos); // antes de soltar as chaves: o app pode morrer aqui
+      await liberarChaves(chaves);
 
-      let semImpressao = 0;
-      for (const recibo of recibos) {
-        if (!(await imprimirPrimeiraVia(recibo))) semImpressao += 1;
-      }
+      const falhas = (await imprimirPrimeirasVias(recibos)).flatMap((r) => (r.ok ? [] : [r.mensagem]));
       const repetidos = recibos.filter((r) => r.repetido).length;
       setValores({});
       setTipos({});
@@ -117,19 +124,21 @@ export default function LoteScreen() {
             ? [`${repetidos} já estava${repetidos > 1 ? 'm' : ''} registrado${repetidos > 1 ? 's' : ''}; nada foi gravado de novo.`]
             : []),
           ...(recibos.length < itens.length ? ['O servidor não devolveu todos os recibos: confira em Lançamentos do dia.'] : []),
-          ...(semImpressao > 0
-            ? [`${semImpressao} recibo${semImpressao > 1 ? 's' : ''} sem impressão: reimprima em Lançamentos do dia.`]
+          ...(falhas.length > 0
+            ? [
+                `${falhas.length} recibo${falhas.length > 1 ? 's' : ''} sem impressão: reimprima em Lançamentos do dia.`,
+                ...new Set(falhas),
+              ]
             : []),
         ].join('\n'),
       );
       carregar();
     } finally {
-      ocupadoRef.current = false;
       setOcupado(false);
     }
   };
 
-  const confirmar = () => {
+  const enviarSeConfirmar = async () => {
     if (preenchidos.length === 0) {
       Alert.alert('Lote', 'Informe o valor de ao menos um ponto.');
       return;
@@ -139,6 +148,7 @@ export default function LoteScreen() {
       return;
     }
     const itens: ItemLote[] = [];
+    const linhas: string[] = [];
     for (const p of preenchidos) {
       const valor = parseValor(valores[p.vendedor_id]);
       if (valor === null) {
@@ -147,17 +157,24 @@ export default function LoteScreen() {
       }
       const tipo = tipoDe(p);
       itens.push({ vendedor_id: p.vendedor_id, tipo, valor, nome: p.nome, assinatura: assinaturaLancamento(p.vendedor_id, tipo, valor) });
+      // Lista tipo e valor de cada ponto: é a última chance de ver um valor digitado errado.
+      const indicado = divergencia(p);
+      linhas.push(
+        `${itens.length}. ${p.nome}: ${rotuloTipo(tipo)} ${formatarMoeda(valor)}${indicado ? ` (o saldo indica ${indicado})` : ''}`,
+      );
     }
-    // Lista tipo e valor de cada ponto: é a última chance de ver um valor digitado errado.
-    const linhas = itens.map((l, i) => `${i + 1}. ${l.nome}: ${rotuloTipo(l.tipo)} ${formatarMoeda(l.valor)}`);
-    Alert.alert(
-      'Confirmação',
-      [`Lançar ${itens.length} lançamento${itens.length > 1 ? 's' : ''}?`, ...linhas].join('\n'),
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Lançar', onPress: () => enviar(itens) },
-      ],
-    );
+    const texto = [`Lançar ${itens.length} lançamento${itens.length > 1 ? 's' : ''}?`, ...linhas].join('\n');
+    if (await perguntar('Confirmação', texto, 'Lançar', 'Cancelar')) await enviar(itens);
+  };
+
+  const confirmar = async () => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
+    try {
+      await enviarSeConfirmar();
+    } finally {
+      ocupadoRef.current = false;
+    }
   };
 
   return (
@@ -187,6 +204,7 @@ export default function LoteScreen() {
                 <View style={styles.linhaInfo}>
                   <Text style={styles.nome}>{item.nome}</Text>
                   <Text style={styles.detalhe}>{rotuloSaldo(item.saldo_atual)}</Text>
+                  {divergencia(item) ? <Text style={styles.divergencia}>{`O saldo indica ${divergencia(item)}`}</Text> : null}
                 </View>
                 <TouchableOpacity
                   style={[styles.tipo, tipoDe(item) === 'pagamento' && styles.tipoPagamento]}
@@ -194,14 +212,14 @@ export default function LoteScreen() {
                     setTipos((t) => ({ ...t, [item.vendedor_id]: tipoDe(item) === 'coleta' ? 'pagamento' : 'coleta' }))
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`Tipo ${item.nome}`}
+                  accessibilityLabel={`Tipo ${item.nome}: ${rotuloTipo(tipoDe(item))}${divergencia(item) ? `. O saldo indica ${divergencia(item)}` : ''}`}
                 >
                   <Text style={styles.tipoTexto}>{rotuloTipo(tipoDe(item))}</Text>
                 </TouchableOpacity>
                 <TextInput
                   style={styles.input}
                   value={valores[item.vendedor_id] ?? ''}
-                  onChangeText={(t) => setValores((v) => ({ ...v, [item.vendedor_id]: t }))}
+                  onChangeText={(t) => digitarValor(item, t)}
                   placeholder="0,00"
                   keyboardType="decimal-pad"
                   accessibilityLabel={`Valor ${item.nome}`}
@@ -247,6 +265,7 @@ const styles = StyleSheet.create({
   linhaInfo: { flex: 1, gap: 2 },
   nome: { fontSize: 15, fontWeight: '600', color: colors.gray[900] },
   detalhe: { fontSize: 12, color: colors.gray[500] },
+  divergencia: { fontSize: 12, fontWeight: '600', color: colors.red[500] },
   tipo: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.blue[600] },
   tipoPagamento: { backgroundColor: colors.green[700] },
   tipoTexto: { color: colors.white, fontSize: 12, fontWeight: '600' },

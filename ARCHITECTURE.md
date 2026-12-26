@@ -76,7 +76,7 @@ const dados = await apiCall<Tipo>({ class: 'XxxRestService', method: 'listar', d
 
 `PrinterService.imprimir(lines, { backend?, qr? })` devolve `{ ok: true }` ou
 `{ ok: false, motivo: 'sem-impressora' | 'sem-papel' | 'erro', mensagem }`. A tela mostra a
-`mensagem`. `printReceipt` é o mesmo caminho só com `boolean` (coleta). O backend sai da escolha
+`mensagem`. `printReceipt` é o mesmo caminho só com `boolean` (nenhuma tela usa). O backend sai da escolha
 em Ajustes (`getPreferenciaImpressora`, AsyncStorage), ou de `options.backend`:
 
 - `'auto'` (padrão): impressora interna se o aparelho é maquineta CloudPOS, senão Bluetooth. Se

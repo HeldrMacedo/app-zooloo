@@ -9,10 +9,19 @@ import { limparChavesPendentes } from '@/services/coletaChaves';
 import { ApiError } from '@/services/apiClient';
 
 jest.mock('@/services/coletaService', () => ({ ColetaService: { saldos: jest.fn(), lancar: jest.fn() } }));
-jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
+jest.mock('@/services/PrinterService', () => ({
+  MSG_FALHA_IMPRESSAO: 'Falha ao imprimir.',
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
+}));
 jest.mock('expo-router', () => {
   const React = require('react');
-  return { router: { push: jest.fn() }, useFocusEffect: (cb) => React.useEffect(cb, [cb]) };
+  return {
+    router: { push: jest.fn() },
+    useFocusEffect: (cb) => {
+      global.focarTela = cb;
+      React.useEffect(cb, [cb]);
+    },
+  };
 });
 jest.mock('@expo/vector-icons', () => {
   const React = require('react');
@@ -61,7 +70,7 @@ describe('LoteScreen (coleta)', () => {
     ColetaService.lancar.mockResolvedValue({
       lancamentos: [recibo(1, 1, 'Maria', 'coleta', 50), recibo(2, 2, 'José', 'pagamento', 10)],
     });
-    PrinterService.printReceipt.mockResolvedValue(true);
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
 
@@ -102,7 +111,7 @@ describe('LoteScreen (coleta)', () => {
     fireEvent.press(api.getByText('Lançar 2'));
     apertar('Lançar');
 
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(ColetaService.saldos).toHaveBeenCalledTimes(2));
     expect(api.getByLabelText('Valor Maria').props.value).toBe('');
     expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Lote registrado');
@@ -111,7 +120,7 @@ describe('LoteScreen (coleta)', () => {
   it('tocar no tipo da linha alterna coleta/pagamento', async () => {
     const api = render(<LoteScreen />);
     await api.findByText('Maria');
-    fireEvent.press(api.getByLabelText('Tipo Maria'));
+    fireEvent.press(api.getByLabelText('Tipo Maria: Coleta'));
     fireEvent.changeText(api.getByLabelText('Valor Maria'), '5');
     fireEvent.press(api.getByText('Lançar 1'));
     apertar('Lançar');
@@ -155,7 +164,7 @@ describe('LoteScreen (coleta)', () => {
   });
 
   it('falha em alguma impressão avisa quantos recibos faltam reimprimir', async () => {
-    PrinterService.printReceipt.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    PrinterService.imprimir.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, motivo: 'sem-papel', mensagem: 'Impressora sem papel.' });
     const api = render(<LoteScreen />);
     await preencher(api);
     fireEvent.press(api.getByText('Lançar 2'));
@@ -163,6 +172,7 @@ describe('LoteScreen (coleta)', () => {
     await waitFor(() => expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Lote registrado'));
     expect(Alert.alert.mock.calls.at(-1)[1]).toContain('1 recibo');
     expect(Alert.alert.mock.calls.at(-1)[1]).toContain('reimprima');
+    expect(Alert.alert.mock.calls.at(-1)[1]).toContain('Impressora sem papel.');
   });
 
   it('recusa do servidor cita o ponto da posição e libera as chaves', async () => {
@@ -194,4 +204,94 @@ describe('LoteScreen (coleta)', () => {
     expect(Alert.alert.mock.calls.at(-1)[1]).toContain('1 já estava registrado');
   });
 
+  it('dois toques abrem um diálogo só; cancelar e dispensar liberam (A50)', async () => {
+    const api = render(<LoteScreen />);
+    await preencher(api);
+    fireEvent.press(api.getByText('Lançar 2'));
+    fireEvent.press(api.getByText('Lançar 2'));
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    await act(async () => Alert.alert.mock.calls.at(-1)[2][0].onPress());
+
+    fireEvent.press(api.getByText('Lançar 2'));
+    expect(Alert.alert).toHaveBeenCalledTimes(2);
+    await act(async () => Alert.alert.mock.calls.at(-1)[3].onDismiss());
+
+    fireEvent.press(api.getByText('Lançar 2'));
+    expect(Alert.alert).toHaveBeenCalledTimes(3);
+    expect(ColetaService.lancar).not.toHaveBeenCalled();
+  });
+
+  describe('saldo e ordem mudam ao voltar para a tela (A51, A53)', () => {
+    const voltarComSaldosNovos = async (api) => {
+      ColetaService.saldos.mockResolvedValue({
+        ...saldos,
+        pontos: [ponto(3, 'Ana', -5), ponto(2, 'José', 40), ponto(1, 'Maria', -20)],
+      });
+      await act(async () => global.focarTela());
+      await api.findByText('Deve R$ 40,00');
+    };
+
+    it('linha com valor mantém o tipo: rótulo, aviso, confirmação e envio concordam', async () => {
+      const api = render(<LoteScreen />);
+      await preencher(api);
+      await voltarComSaldosNovos(api);
+
+      expect(api.getByLabelText('Tipo Maria: Coleta. O saldo indica Pagamento')).toBeTruthy();
+      expect(api.getByLabelText('Tipo José: Pagamento. O saldo indica Coleta')).toBeTruthy();
+      expect(api.getAllByText(/^O saldo indica/)).toHaveLength(2);
+
+      fireEvent.press(api.getByText('Lançar 2'));
+      expect(Alert.alert.mock.calls.at(-1)[1]).toBe(
+        'Lançar 2 lançamentos?\n1. José: Pagamento R$ 10,00 (o saldo indica Coleta)\n' +
+          '2. Maria: Coleta R$ 50,00 (o saldo indica Pagamento)',
+      );
+      apertar('Lançar');
+      await waitFor(() => expect(ColetaService.lancar).toHaveBeenCalled());
+      expect(ColetaService.lancar.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ vendedor_id: 2, tipo: 'pagamento', valor: 10 }),
+        expect.objectContaining({ vendedor_id: 1, tipo: 'coleta', valor: 50 }),
+      ]);
+    });
+
+    it('linha sem valor e sem escolha segue a sugestão nova, sem aviso', async () => {
+      const api = render(<LoteScreen />);
+      await api.findByText('Maria');
+      await voltarComSaldosNovos(api);
+      expect(api.getByLabelText('Tipo Maria: Pagamento')).toBeTruthy();
+      expect(api.queryByText(/^O saldo indica/)).toBeNull();
+    });
+
+    it('trocar o tipo depois do aviso atualiza o rótulo e some com a divergência', async () => {
+      const api = render(<LoteScreen />);
+      await preencher(api);
+      await voltarComSaldosNovos(api);
+      fireEvent.press(api.getByLabelText(/^Tipo Maria/));
+      expect(api.getByLabelText('Tipo Maria: Pagamento')).toBeTruthy();
+    });
+  });
+
+  it('item que pode já estar gravado mantém a chave quando o reenvio é recusado por causa de outro (A55)', async () => {
+    const api = render(<LoteScreen />);
+    await api.findByText('Maria');
+    const enviarLote = async (botao) => {
+      fireEvent.press(api.getByText(botao));
+      await act(async () => apertar('Lançar'));
+    };
+    const chaves = (n) => ColetaService.lancar.mock.calls[n][0].map((i) => i.chave);
+
+    // Maria: gravada no servidor, resposta perdida.
+    ColetaService.lancar.mockRejectedValueOnce(new ApiError(0, 'Tempo de conexão esgotado.'));
+    fireEvent.changeText(api.getByLabelText('Valor Maria'), '50');
+    await enviarLote('Lançar 1');
+
+    // Reenvio com o José junto: o servidor recusa o lote por causa dele.
+    ColetaService.lancar.mockRejectedValueOnce(new ApiError(422, 'Ponto do lançamento 2 não encontrado na sua carteira'));
+    fireEvent.changeText(api.getByLabelText('Valor José'), '10');
+    await enviarLote('Lançar 2');
+
+    await enviarLote('Lançar 2');
+    expect(chaves(1)[0]).toBe(chaves(0)[0]);
+    expect(chaves(2)[0]).toBe(chaves(0)[0]);
+    expect(chaves(2)[1]).not.toBe(chaves(1)[1]);
+  });
 });

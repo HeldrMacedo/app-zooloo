@@ -1,4 +1,5 @@
 import { colors } from '@/assets/styles/colors';
+import { confirmar as perguntar } from '@/components/aposta/confirmar';
 import { Screen } from '@/components/ui/screen';
 import { ColetaService } from '@/services/coletaService';
 import {
@@ -6,9 +7,10 @@ import {
   AVISO_TALVEZ_GRAVADO,
   chaveDaTentativa,
   liberarChaves,
+  liberarRecusadas,
   podeTerSidoGravado,
 } from '@/services/coletaChaves';
-import { imprimirPrimeiraVia } from '@/services/coletaRecibos';
+import { imprimirPrimeirasVias, registrarPendentes } from '@/services/coletaRecibos';
 import type { SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { avisoTipoContrario, parseValor, rotuloTipo } from '@/utils/coletaHelpers';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
@@ -88,7 +90,7 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
   const [observacao, setObservacao] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const valorLido = parseValor(valorTexto);
-  // Trava síncrona: dois toques antes do re-render não lançam duas vezes.
+  // Trava síncrona, do primeiro toque até o fim (ou até desistir): um diálogo e um lançamento só.
   const ocupadoRef = useRef(false);
   // A resposta pode chegar depois de sair ou trocar de ponto: aí não há mais esta tela para fechar.
   const montado = useRef(true);
@@ -102,16 +104,13 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
     if (montado.current) router.back();
   };
   const lancar = async (valor: number) => {
-    if (ocupadoRef.current) return;
-    ocupadoRef.current = true;
     setOcupado(true);
-    const assinatura = assinaturaLancamento(vendedorId, tipo, valor);
     const voltar = [{ text: 'OK', onPress: fechar }];
     try {
       const obs = observacao.trim();
       let recibo;
+      const chave = await chaveDaTentativa(assinaturaLancamento(vendedorId, tipo, valor));
       try {
-        const chave = await chaveDaTentativa(assinatura);
         const r = await ColetaService.lancar([
           { chave, vendedor_id: vendedorId, tipo, valor, ...(obs ? { observacao: obs } : {}) },
         ]);
@@ -122,22 +121,25 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
           // Mantém a chave: tentar de novo com o mesmo ponto, tipo e valor não duplica.
           Alert.alert('Lançamento', `${msg}\n\n${AVISO_TALVEZ_GRAVADO}`);
         } else {
-          // Recusado pelo servidor (nada gravado): a próxima tentativa é um lançamento novo.
-          await liberarChaves([assinatura]);
+          // Recusado pelo servidor: a próxima tentativa é um lançamento novo.
+          await liberarRecusadas([chave], msg);
           Alert.alert('Lançamento', msg);
         }
         return;
       }
-      await liberarChaves([assinatura]);
+      if (recibo) await registrarPendentes([recibo]); // antes de soltar a chave: o app pode morrer aqui
+      await liberarChaves([chave]);
+      // Gravado: um toque enquanto a tela fecha não pode virar outro lançamento.
+      setValorTexto('');
 
       if (!recibo) {
         Alert.alert('Lançamento registrado', 'O servidor não devolveu o recibo. Confira e reimprima em Lançamentos do dia.', voltar);
         return;
       }
-      const impresso = await imprimirPrimeiraVia(recibo);
+      const [impressao] = await imprimirPrimeirasVias([recibo]);
       const avisos = [
         ...(recibo.repetido ? ['Este lançamento já estava registrado; nada foi gravado de novo.'] : []),
-        ...(impresso ? [] : ['Não foi possível imprimir o recibo. Reimprima em Lançamentos do dia.']),
+        ...(impressao.ok ? [] : [`O recibo não foi impresso. ${impressao.mensagem}\n\nReimprima em Lançamentos do dia.`]),
       ];
       if (avisos.length === 0) {
         fechar();
@@ -145,26 +147,29 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
         Alert.alert(recibo.repetido ? 'Já registrado' : 'Lançamento registrado', avisos.join('\n\n'), voltar);
       }
     } finally {
-      ocupadoRef.current = false;
       setOcupado(false);
     }
   };
 
-  const confirmar = () => {
+  const lancarSeConfirmar = async () => {
     const valor = parseValor(valorTexto);
     if (valor === null) {
       Alert.alert('Valor inválido', 'Informe um valor maior que zero, com até duas casas (ex.: 10,50).');
       return;
     }
     const aviso = avisoTipoContrario(sugerido, tipo);
-    if (aviso) {
-      Alert.alert('Confirmação', aviso, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Confirmar', onPress: () => lancar(valor) },
-      ]);
-      return;
+    if (aviso && !(await perguntar('Confirmação', aviso, 'Confirmar', 'Cancelar'))) return;
+    await lancar(valor);
+  };
+
+  const confirmar = async () => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
+    try {
+      await lancarSeConfirmar();
+    } finally {
+      ocupadoRef.current = false;
     }
-    lancar(valor);
   };
 
   return (

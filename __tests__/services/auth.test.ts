@@ -208,8 +208,10 @@ describe('AuthService.login — coletor', () => {
     }),
   });
 
-  it('persiste o perfil de coletor e o expõe em getStoredColetor', async () => {
-    const coletor = { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' };
+  it.each([
+    ['com outras_areas (backend atual)', { coletor_id: 4, nome: 'João', area_id: 1, outras_areas: 'N' }],
+    ['sem outras_areas (B08)', { coletor_id: 4, nome: 'João', area_id: 1 }],
+  ])('persiste o perfil de coletor e o expõe em getStoredColetor: %s', async (_nome, coletor) => {
     (global.fetch as jest.Mock).mockResolvedValueOnce(resposta({ coletor }));
     await AuthService.login({ login: 'col', password: 'x' });
     expect(await getColetor()).toEqual(coletor);

@@ -1,7 +1,7 @@
 # Nota de qualidade por área
 
 Nota de A (sólido, testado, documentado) a D (frágil ou sem teste). Revise ao fechar um
-exec-plan que mexe na área. Última revisão: 2026-12-25.
+exec-plan que mexe na área. Última revisão: 2026-12-26.
 
 | Área | Nota | Por quê | Próximo passo |
 |---|---|---|---|
@@ -13,6 +13,6 @@ exec-plan que mexe na área. Última revisão: 2026-12-25.
 | Impressão interna (CloudPOS) | C | SDK oficial integrado, erros tratados e testados no JS; nunca rodou numa maquineta (smoke CloudPOS pendente) | Smoke na maquineta ([[2026-11-26-impressora-cloudpos]]) |
 | Bilhetes / cancelamento / prêmio | B | Lista, detalhe, 2ª via, cancelamento, leitor de QR e pagamento entregues com testes | Conferir a 2ª via do prêmio na térmica |
 | Caixa / relatórios / fechamento | B+ | Caixa, movimento, comissão, resultados e fechamento entregues com testes; comissão segue a permissão devolvida pelo servidor na última consulta (tela conferida em aparelho em 2026-12-22) | Conferir a impressão na térmica |
-| Coleta | B | Saldos, lançamento, lote e lançamentos do dia entregues com testes | Validar em aparelho com impressora |
+| Coleta | B+ | Saldos, lançamento, lote e lançamentos do dia com testes; reenvio sem duplicar, inclusive com o app morto no meio, conferido em aparelho em 2026-12-26 | Conferir o recibo no papel (A55) |
 | Design system | C | Tokens existem; hex ainda em componentes | Regra de lint + corrigir |
 | Base de conhecimento | B | Reorganizada em 2026-10-05; `docs:check`; limite dos valores (ADR-004) e navegação (ADR-005) registrados | Agente de doc-gardening |

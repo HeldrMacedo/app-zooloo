@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import LancamentosScreen from '../../app/coleta/lancamentos';
 import { ColetaService } from '@/services/coletaService';
 import { PrinterService } from '@/services/PrinterService';
@@ -9,7 +9,10 @@ import { PrinterService } from '@/services/PrinterService';
 jest.mock('@/services/coletaService', () => ({
   ColetaService: { lancamentos: jest.fn(), excluir: jest.fn() },
 }));
-jest.mock('@/services/PrinterService', () => ({ PrinterService: { printReceipt: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) } }));
+jest.mock('@/services/PrinterService', () => ({
+  MSG_FALHA_IMPRESSAO: 'Falha ao imprimir.',
+  PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
+}));
 jest.mock('expo-router', () => {
   const React = require('react');
   return { router: { push: jest.fn() }, useFocusEffect: (cb) => React.useEffect(cb, [cb]) };
@@ -47,7 +50,7 @@ describe('LancamentosScreen (coleta)', () => {
     jest.clearAllMocks();
     ColetaService.lancamentos.mockResolvedValue(resposta);
     ColetaService.excluir.mockResolvedValue({ excluido: true, lancamento_id: 1 });
-    PrinterService.printReceipt.mockResolvedValue(true);
+    PrinterService.imprimir.mockResolvedValue({ ok: true });
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
 
@@ -96,18 +99,18 @@ describe('LancamentosScreen (coleta)', () => {
     const { findByText, getByLabelText } = render(<LancamentosScreen />);
     await findByText('Maria');
     fireEvent.press(getByLabelText('Reimprimir Maria'));
-    await waitFor(() => expect(PrinterService.printReceipt).toHaveBeenCalledTimes(1));
-    const texto = PrinterService.printReceipt.mock.calls[0][0].join('\n');
+    await waitFor(() => expect(PrinterService.imprimir).toHaveBeenCalledTimes(1));
+    const texto = PrinterService.imprimir.mock.calls[0][0].join('\n');
     expect(texto).toContain('2ª VIA');
     expect(texto).toContain('RECIBO DE COLETA');
   });
 
   it('falha na impressão avisa', async () => {
-    PrinterService.printReceipt.mockResolvedValue(false);
+    PrinterService.imprimir.mockResolvedValue({ ok: false, motivo: 'sem-papel', mensagem: 'Impressora sem papel.' });
     const { findByText, getByLabelText } = render(<LancamentosScreen />);
     await findByText('Maria');
     fireEvent.press(getByLabelText('Reimprimir Maria'));
-    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('impressora')));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Impressão', expect.stringContaining('Impressora sem papel.')));
   });
 
   it('dia sem lançamentos e erro de carga', async () => {
@@ -123,5 +126,55 @@ describe('LancamentosScreen (coleta)', () => {
     ColetaService.lancamentos.mockRejectedValueOnce(new Error('Acesso restrito ao coletor.'));
     const erro = render(<LancamentosScreen />);
     expect(await erro.findByText('Acesso restrito ao coletor.')).toBeTruthy();
+  });
+
+  it('dois toques em Excluir abrem um diálogo só; cancelar e dispensar liberam (A50)', async () => {
+    const { findByText, getByLabelText } = render(<LancamentosScreen />);
+    await findByText('Maria');
+    fireEvent.press(getByLabelText('Excluir Maria'));
+    fireEvent.press(getByLabelText('Excluir Maria'));
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    await act(async () => apertar('Cancelar'));
+
+    fireEvent.press(getByLabelText('Excluir Maria'));
+    expect(Alert.alert).toHaveBeenCalledTimes(2);
+    await act(async () => Alert.alert.mock.calls.at(-1)[3].onDismiss());
+
+    fireEvent.press(getByLabelText('Excluir Maria'));
+    expect(Alert.alert).toHaveBeenCalledTimes(3);
+    expect(ColetaService.excluir).not.toHaveBeenCalled();
+  });
+
+  it('excluiu mas a recarga falhou: avisa, tira o item e consulta de novo sem repetir a exclusão (A52)', async () => {
+    const { findByText, getByLabelText, getByText, queryByText } = render(<LancamentosScreen />);
+    await findByText('Maria');
+    ColetaService.lancamentos.mockRejectedValueOnce(new Error('Sem conexão'));
+    fireEvent.press(getByLabelText('Excluir Maria'));
+    await act(async () => apertar('Excluir'));
+
+    expect(getByText(/^Lançamento excluído\..*Sem conexão/)).toBeTruthy();
+    expect(queryByText('Maria')).toBeNull();
+    expect(Alert.alert).toHaveBeenCalledTimes(1); // só a confirmação: a exclusão não falhou
+
+    ColetaService.lancamentos.mockResolvedValue({
+      ...resposta,
+      lancamentos: [resposta.lancamentos[1]],
+      totais: { quantidade: 1, coleta: 0, pagamento: 10 },
+    });
+    fireEvent.press(getByText('Atualizar'));
+    await findByText('Coletas: R$ 0,00');
+    expect(queryByText(/Sem conexão/)).toBeNull();
+    expect(ColetaService.excluir).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha ao reimprimir diz qual via não saiu', async () => {
+    PrinterService.imprimir.mockResolvedValue({ ok: false, motivo: 'sem-impressora', mensagem: 'Nenhuma impressora.' });
+    const { findByText, getByLabelText } = render(<LancamentosScreen />);
+    await findByText('Maria');
+    fireEvent.press(getByLabelText('Reimprimir Maria'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    const [, msg] = Alert.alert.mock.calls.at(-1);
+    expect(msg).toContain('Nenhuma impressora.');
+    expect(msg).toContain('2ª via');
   });
 });
