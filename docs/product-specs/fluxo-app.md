@@ -212,6 +212,14 @@ premiadas (`sorteado_colocacao`) com selo, fechamento "Parabéns!" com o `premio
 desta vez!", e só então o pule. `A` anima (giro, rolagem, efeito no 1º, som e vibração); `C` mostra
 as cartas abertas. "Pular" e o voltar do Android vão direto ao pule. Maquineta POS sem Lottie;
 "reduzir animações" vira `C`. Reimpressão e detalhe não revelam.
+
+**Falha de resultado** (`falhaResultado`, `utils/jogoInstantaneo.ts`): se um item voltar sem os
+números (ausentes, vazios, malformados, com posição faltando ou sem chegar à colocação apostada) ou
+o bilhete sem `premio_total`, nada é revelado em nenhum modo. O pule (tela e impressão) e o detalhe
+mostram "Falha ao receber o resultado. Consulte o bilhete.", sem frase de derrota ou vitória nem
+valor de prêmio; no detalhe, o selo de premiado e "Pagar prêmio" do item instantâneo somem até a consulta
+dar certo. "Consultar resultado" relê o bilhete por `detalhe`; nunca reenvia a venda. A
+resposta não traz `qtd_premios`: número faltando além da colocação apostada não é percebido.
 Spec: [[2026-12-08-revelacao-cartas-instantaneo]].
 
 ---

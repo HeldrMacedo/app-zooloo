@@ -613,6 +613,36 @@ describe('BilheteDetalheScreen', () => {
       expect(getByText('Reimprimir')).toBeTruthy();
     });
 
+    it('falha de resultado: avisa e consultar relê sem contar reimpressão', async () => {
+      const falha = instantaneo();
+      falha.sorteios[0].numeros_sorteados = [];
+      BilheteService.detalhe.mockResolvedValueOnce(falha).mockResolvedValueOnce(instantaneo());
+      const { findByText, getByTestId, queryByText } = render(<BilheteDetalheScreen />);
+      expect(await findByText('Falha ao receber o resultado. Consulte o bilhete.')).toBeTruthy();
+      fireEvent.press(getByTestId('consultar-resultado'));
+      expect(await findByText('Resultado JI:')).toBeTruthy();
+      expect(queryByText(/Falha ao receber/)).toBeNull();
+      expect(BilheteService.detalhe).toHaveBeenLastCalledWith(10);
+    });
+
+    it('falha de resultado: não anuncia prêmio nem oferece pagar; volta ao consultar', async () => {
+      const premiado = () => {
+        const b = instantaneo();
+        Object.assign(b.sorteios[0], { sorteado: 'S', sorteado_valor: 4000, sorteado_pago: 'N' });
+        return b;
+      };
+      const falha = premiado();
+      falha.sorteios[0].numeros_sorteados = [];
+      BilheteService.detalhe.mockResolvedValueOnce(falha).mockResolvedValueOnce(premiado());
+      const { findByText, getByTestId, queryByText, queryByTestId } = render(<BilheteDetalheScreen />);
+      await findByText('Falha ao receber o resultado. Consulte o bilhete.');
+      expect(queryByText(/PREMIADO/)).toBeNull();
+      expect(queryByTestId('botao-pagar-premio')).toBeNull();
+      fireEvent.press(getByTestId('consultar-resultado'));
+      expect(await findByText(/PREMIADO/)).toBeTruthy();
+      expect(getByTestId('botao-pagar-premio')).toBeTruthy();
+    });
+
     it('mostra os números sorteados de cada item', async () => {
       BilheteService.detalhe.mockResolvedValueOnce(instantaneo());
       const { findByText, getByText } = render(<BilheteDetalheScreen />);

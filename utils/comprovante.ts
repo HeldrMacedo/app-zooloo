@@ -1,6 +1,6 @@
 import type { BilheteRegistroResponse, SorteioDetalhe } from '@/types/aposta';
 import { formatarDataBR } from '@/utils/datasSorteio';
-import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
+import { bilheteInstantaneo, falhaResultado } from '@/utils/jogoInstantaneo';
 
 /**
  * Largura util do cupom na impressora interna e na tela, em colunas de fonte monoespacada.
@@ -119,9 +119,9 @@ export function cabecalhoPule(data: BilheteRegistroResponse): string {
 }
 
 /** "Resultado JI:" + "1 - 8219 05" por prêmio do item instantâneo. Números e grupos vêm do backend. */
-export function linhasResultadoJI(s: SorteioDetalhe): string[] {
-  const numeros = s.instantanea ? (s.numeros_sorteados ?? []) : [];
-  if (numeros.length === 0) return [];
+export function linhasResultadoJI(data: BilheteRegistroResponse, s: SorteioDetalhe): string[] {
+  if (!s.instantanea || falhaResultado(data)) return [];
+  const numeros = s.numeros_sorteados ?? [];
   return [
     'Resultado JI:',
     ...numeros.map((n) =>
@@ -130,10 +130,13 @@ export function linhasResultadoJI(s: SorteioDetalhe): string[] {
   ];
 }
 
-/** Frase e prêmio do bilhete instantâneo (`premio_total` calculado pelo backend). */
+export const FALHA_RESULTADO = 'Falha ao receber o resultado. Consulte o bilhete.';
+
+/** Frase e prêmio do bilhete instantâneo (`premio_total` calculado pelo backend), ou o aviso de falha. */
 export function linhasPremioJI(data: BilheteRegistroResponse): string[] {
   if (!bilheteInstantaneo(data)) return [];
-  const premio = data.premio_total ?? 0;
+  if (falhaResultado(data)) return [FALHA_RESULTADO];
+  const premio = Number(data.premio_total);
   return [premio > 0 ? 'parabéns !' : 'Não foi desta vez! Tente a sorte novamente!', `Prêmio: ${reais(premio)}`];
 }
 
@@ -219,7 +222,7 @@ export function gerarLinhasComprovante(
 
       lines.push(coloc);
       lines.push(linhaValor(s));
-      lines.push(...linhasResultadoJI(s));
+      lines.push(...linhasResultadoJI(data, s));
     });
   } else {
     lines.push('APOSTA REGISTRADA');

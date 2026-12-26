@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { colors } from '@/assets/styles/colors';
 import CartaResultado from '@/components/revelacao/CartaResultado';
@@ -19,15 +19,24 @@ it('aberta mostra posição, número, grupo e selo da premiada', () => {
   expect(getByTestId('carta-premiada-1')).toBeTruthy();
 });
 
-it('sem premiação não tem selo; sem imagem cai no texto do grupo', () => {
-  const { queryByTestId, getByTestId } = render(
+it('sem premiação não tem selo', () => {
+  const { queryByTestId } = render(
     <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />,
   );
   expect(queryByTestId('carta-premiada-1')).toBeNull();
-  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('🐘');
 });
 
-it('grupo sem emoji mostra o número; sem grupo, traço', () => {
+it('mostra a imagem do bicho; se ela não carregar, o número do grupo (nunca um quadrado)', () => {
+  const { getByTestId, queryByTestId } = render(
+    <CartaResultado carta={carta} destaque="milhar" fase="aberta" animada={false} leve />,
+  );
+  expect(queryByTestId('carta-bicho-texto-1')).toBeNull();
+  fireEvent(getByTestId('carta-bicho-imagem-1'), 'error');
+  expect(queryByTestId('carta-bicho-imagem-1')).toBeNull();
+  expect(getByTestId('carta-bicho-texto-1')).toHaveTextContent('12');
+});
+
+it('grupo sem imagem mostra o número; sem grupo, traço', () => {
   const { getByTestId, rerender } = render(
     <CartaResultado carta={{ ...carta, grupo: 99 }} destaque="milhar" fase="aberta" animada={false} leve />,
   );
@@ -87,9 +96,30 @@ it('a parte não apostada fica num cinza apagado; a marcada, na cor cheia (sem o
 
 it('carta pequena usa fontes menores pra não cortar bicho, placa e grupo', () => {
   const { getByTestId, getByText } = render(
-    <CartaResultado carta={carta} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
+    <CartaResultado carta={{ ...carta, grupo: 99 }} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
   );
   expect(getByTestId('carta-bicho-texto-1')).toHaveStyle({ fontSize: 20 });
   expect(getByText('1º')).toHaveStyle({ fontSize: 10 });
-  expect(getByText('12 · Elefante')).toHaveStyle({ fontSize: 9 });
+  expect(getByText('99 · Elefante')).toHaveStyle({ fontSize: 9 });
+});
+
+it('carta pequena reserva o espaço da placa: o bicho não fica por baixo dela', () => {
+  const { getByTestId } = render(
+    <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
+  );
+  expect(getByTestId('carta-bicho-1')).toHaveStyle({ height: 30, marginTop: 14 });
+  // Padding na frente encolhe a moldura (altura em %) e deixa uma faixa clara embaixo.
+  expect(getByTestId('carta-frente-1')).not.toHaveStyle({ paddingTop: expect.anything() });
+});
+
+it('carta pequena premiada reserva o rodapé do selo: ele não cobre o grupo', () => {
+  const { getByTestId, getByText, rerender } = render(
+    <CartaResultado carta={carta} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
+  );
+  expect(getByText('12 · Elefante')).toHaveStyle({ marginBottom: 10 });
+  expect(getByTestId('carta-bicho-1')).toHaveStyle({ height: 24 });
+  rerender(
+    <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve={false} pequena />,
+  );
+  expect(getByTestId('carta-bicho-1')).toHaveStyle({ height: 30 });
 });

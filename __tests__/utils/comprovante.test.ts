@@ -5,6 +5,7 @@ import {
   divisorApostas,
   gerarLinhasComprovante,
   linhaSorteio,
+  FALHA_RESULTADO,
   linhasPremioJI,
   linhasResultadoJI,
   quebrarDezenas,
@@ -283,10 +284,13 @@ describe('jogo instantâneo no pule', () => {
       ...over,
     });
 
+  const resultado = (item: any, outros: any[] = [], premio_total: any = 0) =>
+    linhasResultadoJI({ ...bilhete([item, ...outros]), premio_total } as any, item);
+
   it('linhasResultadoJI: "posicao - numero grupo" só no item instantâneo', () => {
-    expect(linhasResultadoJI(inst() as any)).toEqual(['Resultado JI:', '1 - 8219 05', '2 - 4500 25', '3 - 0937 10']);
-    expect(linhasResultadoJI(sorteio() as any)).toEqual([]);
-    expect(linhasResultadoJI(inst({ numeros_sorteados: [] }) as any)).toEqual([]);
+    expect(resultado(inst())).toEqual(['Resultado JI:', '1 - 8219 05', '2 - 4500 25', '3 - 0937 10']);
+    expect(resultado(sorteio())).toEqual([]);
+    expect(resultado(inst({ numeros_sorteados: [] }))).toEqual([]);
   });
 
   it('linhasPremioJI: frase conforme o prêmio do backend', () => {
@@ -296,6 +300,30 @@ describe('jogo instantâneo no pule', () => {
     ]);
     expect(linhasPremioJI({ ...bilhete([inst()]), premio_total: 4000 })).toEqual(['parabéns !', 'Prêmio: R$ 4000,00']);
     expect(linhasPremioJI(bilhete([sorteio()]))).toEqual([]);
+  });
+
+  it('falha de resultado: avisa sem frase de derrota, de vitória nem valor de prêmio', () => {
+    const parcial = inst({ colocao_final: 5 });
+    for (const [item, premio_total] of [
+      [inst({ numeros_sorteados: [] }), 0],
+      [inst({ numeros_sorteados: undefined }), 4000],
+      [inst({ numeros_sorteados: [null] }), 0],
+      [parcial, 0],
+      [inst(), undefined],
+    ] as const) {
+      const b = { ...bilhete([item]), premio_total } as any;
+      expect(linhasPremioJI(b)).toEqual([FALHA_RESULTADO]);
+      const texto = gerarLinhasComprovante(b, { colunas: 32 }).join(' ');
+      expect(texto).toContain('Falha ao receber o resultado.');
+      expect(texto).not.toMatch(/Não foi desta vez|parabéns|Prêmio:/);
+    }
+    // Números incompletos não são impressos como resultado.
+    expect(resultado(parcial)).toEqual([]);
+    // Uma falha basta: nem os números que chegaram inteiros aparecem.
+    expect(resultado(inst(), [parcial])).toEqual([]);
+    expect(resultado(inst(), [], null)).toEqual([]);
+    const misto = { ...bilhete([inst(), parcial]), premio_total: 4000 } as any;
+    expect(gerarLinhasComprovante(misto, { colunas: 32 }).join(' ')).not.toContain('Resultado JI:');
   });
 
   it('cabeçalho com o número do bilhete e "Instantâneo"', () => {
@@ -313,7 +341,9 @@ describe('jogo instantâneo no pule', () => {
       palpites: ['85', '94'],
       colocao_final: 5,
       total_sorteio: 5,
-      numeros_sorteados: [{ posicao: 1, numero: '1185', grupo: 22, grupo_descricao: 'TIGRE' }],
+      numeros_sorteados: ['1185', '2204', '3310', '4421', '5532'].map((numero, i) => ({
+        posicao: i + 1, numero, grupo: 22, grupo_descricao: 'TIGRE',
+      })),
     });
     const linhas = gerarLinhasComprovante({ ...bilhete([inst(), dezena]), total_bilhete: 6, premio_total: 0 });
 
@@ -339,7 +369,9 @@ describe('jogo instantâneo no pule', () => {
       '3 - 0937 10',
     ]);
     const dez = linhas.indexOf('DINST 1 ao 5');
-    expect(linhas.slice(dez, dez + 4)).toEqual(['DINST 1 ao 5', 'R$ 5,00', 'Resultado JI:', '1 - 1185 22']);
+    expect(linhas.slice(dez, dez + 8)).toEqual([
+      'DINST 1 ao 5', 'R$ 5,00', 'Resultado JI:', '1 - 1185 22', '2 - 2204 22', '3 - 3310 22', '4 - 4421 22', '5 - 5532 22',
+    ]);
     const total = linhas.indexOf('Total:');
     expect(linhas.slice(total, total + 6)).toEqual([
       'Total:',

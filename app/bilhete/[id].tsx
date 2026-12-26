@@ -7,8 +7,8 @@ import { useCarrinho } from '@/context/CarrinhoContext';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
-import { linhaSorteio, linhasResultadoJI, linhaValor } from '@/utils/comprovante';
-import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
+import { FALHA_RESULTADO, linhaSorteio, linhasResultadoJI, linhaValor } from '@/utils/comprovante';
+import { bilheteInstantaneo, falhaResultado } from '@/utils/jogoInstantaneo';
 import { temPremioAPagar } from '@/utils/premioHelpers';
 import { repeticaoParaCarrinho } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
@@ -223,6 +223,9 @@ export default function BilheteDetalheScreen() {
   }
 
   const cancelado = bilhete.cancelado === 'S';
+  const falha = falhaResultado(bilhete);
+  // Na falha, prêmio de item instantâneo não aparece nem por selo nem pelo atalho de pagar.
+  const comSituacao = (bilhete.sorteios ?? []).filter((s) => !(falha && s.instantanea));
   // Só `N` esconde: sem permissões salvas a ação aparece e o backend decide.
   const podeReimprimir = permissoes?.pode_reimprimir !== 'N';
   const podePagar = permissoes?.pode_pagar !== 'N';
@@ -254,19 +257,34 @@ export default function BilheteDetalheScreen() {
                 : `${s.colocao_inicial}º ao ${s.colocao_final}º prêmio`}
             </Text>
             <Text style={styles.itemValor}>{linhaValor(s)}</Text>
-            {linhasResultadoJI(s).map((linha, n) => (
+            {linhasResultadoJI(bilhete, s).map((linha, n) => (
               <Text key={linha} style={n === 0 ? styles.itemMod : styles.itemPalpites}>
                 {linha}
               </Text>
             ))}
             {/* Situação e valor do prêmio vêm prontos do backend (`mov_jb_sorteio`). */}
-            {s.sorteado === 'S' ? (
+            {s.sorteado === 'S' && comSituacao.includes(s) ? (
               <Text style={styles.premiado}>
                 {s.sorteado_pago === 'S' ? 'PAGO' : 'PREMIADO'}: {formatarMoeda(s.sorteado_valor ?? 0)}
               </Text>
             ) : null}
           </View>
         ))}
+
+        {falha ? (
+          <View style={styles.acoes}>
+            <Text style={styles.erroAcao}>{FALHA_RESULTADO}</Text>
+            <TouchableOpacity
+              style={[styles.botao, styles.botaoSecundario]}
+              onPress={carregar}
+              activeOpacity={0.85}
+              testID="consultar-resultado"
+            >
+              <Ionicons name="refresh-outline" size={20} color={colors.gray[700]} />
+              <Text style={styles.botaoSecundarioTexto}>Consultar resultado</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total</Text>
@@ -275,7 +293,7 @@ export default function BilheteDetalheScreen() {
 
         {acaoErro ? <Text style={styles.erroAcao}>{acaoErro}</Text> : null}
 
-        {podePagar && temPremioAPagar(bilhete) ? (
+        {podePagar && temPremioAPagar({ ...bilhete, sorteios: comSituacao }) ? (
           <View style={styles.acoes}>
             <TouchableOpacity
               style={[styles.botao, styles.botaoPrimario]}
