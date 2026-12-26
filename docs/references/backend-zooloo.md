@@ -234,15 +234,21 @@ com o A15, subir `app_versao_minima` no painel.
 
 ### `BilheteRestService::repetir` (botão "Repetir aposta")
 
-- Body `{ bilhete_id }`, bilhete do vendedor (pode estar cancelado). Devolve
-  `{ jb_id, itens: [{ modalidade_id, filtro_banca, palpites, colocacao_inicial, colocacao_final,
-  valor_palpite, rateado }], ignorados, avisos }`. Os itens não trazem `sorteio_id`: o vendedor escolhe
-  data e extrações de novo no Preview.
-- O backend não guarda se o item era rateado. O item volta `rateado: true` com o valor que cobra
-  o mesmo total da venda original (`valor_palpite` pode ter fração de centavo; não arredondar).
-  A cópia do item em outra extração não multiplica o carrinho; itens legítimos repetidos voltam
-  repetidos. `avisos: string[]` é mostrado antes de incluir no carrinho (`confirmarRepeticao`);
-  backend antigo sem o campo = sem avisos.
+- Body `{ bilhete_id, formato: 2 }`, bilhete do vendedor (pode estar cancelado). Devolve
+  `{ jb_id, ratear_extracoes, itens: [{ modalidade_id, filtro_banca, palpites, colocacao_inicial,
+  colocacao_final, valor_palpite, rateado, valor_por_extracao }], ignorados, avisos }`. Os itens não trazem
+  `sorteio_id`: o vendedor escolhe data e extrações de novo no Preview.
+- Desde 2026-12-25 `valor_palpite` e `rateado` são os digitados na venda. O app estima "por cada" como
+  valor × colocações × palpites (duque e terno: sem multiplicar a colocação).
+- `ratear_extracoes: true`: `valor_palpite` é o valor a dividir. Carrinho vazio: a chave "Ratear" volta ligada.
+  Carrinho com apostas: o item entra com `valor_por_extracao` e `rateado: true`, sem mexer na chave,
+  e o app mostra também `avisos_sem_divisao` (`repeticaoParaCarrinho`).
+- Bilhete anterior a 2026-12-25, ou backend que não conhece `formato`: `rateado: true` com o valor que cobra
+  o mesmo total (`valor_palpite` pode ter fração de centavo; não arredondar). Sem `formato`, o backend responde
+  sempre assim, para o APK antigo.
+- A cópia do item em outra extração não multiplica o carrinho; itens legítimos repetidos voltam repetidos.
+  `avisos: string[]` é mostrado antes de incluir no carrinho (`confirmarRepeticao`); backend antigo sem o
+  campo = sem avisos.
 - Item de modalidade inativa fica de fora (`ignorados`). `BilheteService.itensParaRepetir` busca
   as modalidades de cada `filtro_banca` e também descarta o item cuja modalidade não está mais na
   lista ou que tem número com cotação 0. O vendedor vê o aviso de `avisoIgnorados` (`utils/repeticao.ts`).

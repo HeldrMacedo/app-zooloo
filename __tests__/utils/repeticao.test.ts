@@ -1,5 +1,5 @@
 import type { ItemRepeticao, Modalidade } from '../../types/aposta';
-import { avisoIgnorados, avisosDaRepeticao, montarItensRepeticao } from '../../utils/repeticao';
+import { avisoIgnorados, avisosDaRepeticao, montarItensRepeticao, repeticaoParaCarrinho } from '../../utils/repeticao';
 
 const milhar: Modalidade = { id: 2, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true };
 const quina: Modalidade = { id: 30, nome: 'Quininha 13', sigla: 'Q13', digitos: 2, ativa: true, qtd_dezenas: 13 };
@@ -96,5 +96,60 @@ describe('avisosDaRepeticao', () => {
   it('junta o que ficou de fora com os avisos de histórico', () => {
     expect(avisosDaRepeticao({ itens: [], ignorados: 0, avisos: [] })).toEqual([]);
     expect(avisosDaRepeticao({ itens: [], ignorados: 1, avisos: ['aviso A'] })).toEqual([avisoIgnorados(1), 'aviso A']);
+  });
+});
+
+describe('montarItensRepeticao — por cada (formato 2)', () => {
+  const total = (extra: Partial<ItemRepeticao>, modalidade = milhar) =>
+    montarItensRepeticao([item({ modalidade_id: modalidade.id, ...extra })], [modalidade]).itens[0];
+
+  it('estima valor × colocações × palpites; por todos não multiplica a colocação', () => {
+    expect(total({ valor_palpite: 2, rateado: false })).toMatchObject({ total_item: 20, bitT_rateado: false });
+    expect(total({ valor_palpite: 2, rateado: true })).toMatchObject({ total_item: 4, bitT_rateado: true });
+    expect(total({ valor_palpite: 2, rateado: false, colocacao_final: 1 }).total_item).toBe(4);
+  });
+
+  it('duque e terno: o intervalo é a janela do jogo e não multiplica', () => {
+    const terno: Modalidade = { ...milhar, id: 9, sigla: 'TG', qtd_colocacao_premio: 3 };
+    expect(total({ valor_palpite: 2, rateado: false, palpites: ['01x02x03'] }, terno).total_item).toBe(2);
+  });
+
+  it('cartela é cobrada uma vez', () => {
+    expect(total({ valor_palpite: 5, filtro_banca: 2, rateado: true, colocacao_final: 3 }, quina).total_item).toBe(5);
+  });
+
+  it('itens iguais e independentes não se fundem', () => {
+    const igual = item({ rateado: false });
+    expect(montarItensRepeticao([igual, igual], [milhar]).itens).toHaveLength(2);
+  });
+});
+
+describe('repeticaoParaCarrinho', () => {
+  const dividido = montarItensRepeticao(
+    [item({ valor_palpite: 10, valor_por_extracao: 3.33, palpites: ['1234'] })], [milhar], 0, ['Aviso do servidor'], true, ['Limite sem divisão'],
+  );
+
+  it('carrinho vazio: valor digitado e chave ligada', () => {
+    const r = repeticaoParaCarrinho(dividido, true);
+    expect([r.itens[0].valor_palpite, r.ratear]).toEqual([10, true]);
+    expect(r.avisos).toEqual([expect.stringContaining('"Ratear" volta ligada'), 'Aviso do servidor']);
+  });
+
+  it('carrinho com apostas: valor de uma extração, chave como está', () => {
+    const r = repeticaoParaCarrinho(dividido, false);
+    expect([r.itens[0].valor_palpite, r.itens[0].bitT_rateado, r.ratear]).toEqual([3.33, true, false]);
+    expect(r.avisos).toEqual([expect.stringContaining('valor de uma extração'), 'Aviso do servidor', 'Limite sem divisão']);
+  });
+
+  it('bilhete sem divisão ou backend anterior: igual com o carrinho vazio ou não, sem aviso novo', () => {
+    const comum = montarItensRepeticao([item()], [milhar]);
+    for (const vazio of [true, false]) {
+      expect(repeticaoParaCarrinho(comum, vazio)).toEqual({ itens: comum.itens, ratear: false, avisos: [] });
+    }
+  });
+
+  it('nenhuma aposta disponível: só o motivo, sem falar da divisão', () => {
+    const nada = montarItensRepeticao([item({ valor_por_extracao: 3.33 })], [], 0, [], true);
+    expect(repeticaoParaCarrinho(nada, true)).toMatchObject({ itens: [], ratear: false, avisos: [expect.stringContaining('não foi repetida')] });
   });
 });

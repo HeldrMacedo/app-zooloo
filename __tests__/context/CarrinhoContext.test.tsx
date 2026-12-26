@@ -407,3 +407,47 @@ describe('CarrinhoContext — ciclo por sessão', () => {
     expect(ativa()).toBe(false);
   });
 });
+
+describe('CarrinhoContext — chave Ratear', () => {
+  const item = {
+    modalidade: { id: 2, nome: 'MILHAR', sigla: 'M', digitos: 4 },
+    palpites: ['1234'], colocacao_inicial: 1, colocacao_final: 1, valor_palpite: 10, total_item: 10, bitT_rateado: true,
+  };
+  const montar = () =>
+    renderHook(() => useCarrinho(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => <CarrinhoProvider>{children}</CarrinhoProvider>,
+    }).result;
+
+  it('repetição dividida liga a chave no carrinho vazio e ela segue com o carrinho', () => {
+    const r = montar();
+    act(() => r.current.adicionarItens([item], true));
+    expect(r.current.ratearExtracoes).toBe(true);
+    act(() => r.current.adicionarItem(item));
+    expect(r.current.ratearExtracoes).toBe(true);
+  });
+
+  it('carrinho novo começa com a chave desligada', () => {
+    const r = montar();
+    act(() => r.current.adicionarItens([item], true));
+    act(() => r.current.limparCarrinho());
+    act(() => r.current.adicionarItem(item));
+    expect(r.current.ratearExtracoes).toBe(false);
+  });
+
+  it('repetição dividida não entra em carrinho que já tem apostas', () => {
+    const r = montar();
+    act(() => r.current.adicionarItem(item));
+    act(() => {
+      expect(() => r.current.adicionarItens([item], true)).toThrow('O carrinho mudou. Repita de novo.');
+    });
+    expect([r.current.itens.length, r.current.ratearExtracoes]).toEqual([1, false]);
+  });
+
+  it('a chave ligada pelo vendedor não muda ao incluir uma repetição sem divisão', () => {
+    const r = montar();
+    act(() => r.current.adicionarItem(item));
+    act(() => r.current.setRatearExtracoes(true));
+    act(() => r.current.adicionarItens([item], false));
+    expect([r.current.itens.length, r.current.ratearExtracoes]).toEqual([2, true]);
+  });
+});

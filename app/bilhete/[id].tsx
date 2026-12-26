@@ -10,7 +10,7 @@ import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
 import { linhaSorteio, linhasResultadoJI, linhaValor } from '@/utils/comprovante';
 import { bilheteInstantaneo } from '@/utils/jogoInstantaneo';
 import { temPremioAPagar } from '@/utils/premioHelpers';
-import { avisosDaRepeticao } from '@/utils/repeticao';
+import { repeticaoParaCarrinho } from '@/utils/repeticao';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,7 +46,7 @@ export default function BilheteDetalheScreen() {
   const [segundaVia, setSegundaVia] = useState<BilheteDetalheResponse | null>(null);
 
   const { permissoes } = useAuth();
-  const { adicionarItens, capturarSessao } = useCarrinho();
+  const { itens, adicionarItens, capturarSessao } = useCarrinho();
   const [repetindo, setRepetindo] = useState(false);
 
   const [cancelando, setCancelando] = useState(false);
@@ -150,14 +150,14 @@ export default function BilheteDetalheScreen() {
     try {
       const repeticao = await BilheteService.itensParaRepetir(bilheteId);
       if (!sessaoAtiva() || !montada.current) return;
-      const avisos = avisosDaRepeticao(repeticao);
-      if (repeticao.itens.length === 0) {
+      const { itens: repetidos, ratear, avisos } = repeticaoParaCarrinho(repeticao, itens.length === 0);
+      if (repetidos.length === 0) {
         setAcaoErro(avisos.join('\n') || 'O bilhete não tem apostas para repetir.');
         return;
       }
       if (avisos.length > 0 && !(await confirmarRepeticao(avisos))) return;
       if (!sessaoAtiva() || !montada.current) return;
-      adicionarItens(repeticao.itens);
+      adicionarItens(repetidos, ratear);
       router.push('/aposta/preview');
     } catch (e) {
       setAcaoErro(mensagem(e, 'Não foi possível repetir o bilhete.'));

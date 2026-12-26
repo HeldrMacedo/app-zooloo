@@ -26,7 +26,7 @@ describe('BilheteService', () => {
 
       const r = await BilheteService.itensParaRepetir(10);
 
-      expect(apiCall).toHaveBeenCalledWith({ class: 'BilheteRestService', method: 'repetir', bilhete_id: 10 });
+      expect(apiCall).toHaveBeenCalledWith({ class: 'BilheteRestService', method: 'repetir', bilhete_id: 10, formato: 2 });
       expect(listar).toHaveBeenCalledWith(1);
       expect(r.ignorados).toBe(1);
       expect(r.avisos).toEqual(['O valor por palpite mudou.']);
@@ -40,6 +40,18 @@ describe('BilheteService', () => {
   it('itensParaRepetir: backend anterior sem avisos devolve lista vazia', async () => {
     (apiCall as jest.Mock).mockResolvedValueOnce({ jb_id: 10, itens: [], ignorados: 0 });
     await expect(BilheteService.itensParaRepetir(10)).resolves.toEqual({ itens: [], ignorados: 0, avisos: [] });
+  });
+
+  it('itensParaRepetir: bilhete dividido traz também os itens com o valor de uma extração', async () => {
+    (apiCall as jest.Mock).mockResolvedValueOnce({
+      jb_id: 10, ignorados: 0, avisos: [], ratear_extracoes: true,
+      itens: [{ modalidade_id: 2, filtro_banca: 1, palpites: ['1234'], colocacao_inicial: 1, colocacao_final: 5, valor_palpite: 1, rateado: false, valor_por_extracao: 1.66 }],
+    });
+    const listar = jest.spyOn(ApostaService, 'listarModalidades').mockResolvedValueOnce([{ id: 2, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true }]);
+    const r = await BilheteService.itensParaRepetir(10);
+    expect(r.itens[0]).toMatchObject({ valor_palpite: 1, bitT_rateado: false, total_item: 5 });
+    expect(r.semDivisao?.[0]).toMatchObject({ valor_palpite: 1.66, bitT_rateado: true, total_item: 1.66 });
+    listar.mockRestore();
   });
 
   describe('porAutorizacao', () => {

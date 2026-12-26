@@ -84,11 +84,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 ## Pós-venda (bilhetes)
 
 - [ ] [A45](active/2026-12-22-dt-pos.md) Validar em aparelho: calendário de período, chips em tela estreita e 2ª via do prêmio na térmica.
-- [ ] [A46](active/2026-12-22-dt-repeticao.md) **"Repetir aposta" não preserva "Por Cada":** `mov_jb_sorteio` não guarda se o item era
-      rateado nem o valor digitado, então `BilheteRestService::repetir` devolve todo item como
-      rateado com o valor que cobra o mesmo total. O rateio entre extrações da venda original
-      também se perde (o item volta com o valor de uma extração). Resolver exige gravar
-      `rateado`/`valor_digitado` no `registrar` (migration no backend).
 
 ## Relatórios
 

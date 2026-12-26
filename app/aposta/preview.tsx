@@ -16,7 +16,7 @@ import { ApostaItem, BilheteRegistroResponse, Extracao } from '@/types/aposta';
 import { extracaoAceitaItens, getHojeLocalDate, montarJogosPayload } from '@/utils/apostaHelpers';
 import { ehJogoDezenas } from '@/utils/cartelaDezenas';
 import { ehJogoInstantaneo, montarJogosInstantaneos } from '@/utils/jogoInstantaneo';
-import { avisosDaRepeticao } from '@/utils/repeticao';
+import { repeticaoParaCarrinho } from '@/utils/repeticao';
 import {
   deveRevelar,
   montarRoteiro,
@@ -55,8 +55,16 @@ type SorteioSelecionado = Pick<Extracao, 'sorteio_id' | 'descricao' | 'premiacao
 let confirmacaoEmCurso: (() => boolean) | null = null;
 
 export default function PreviewScreen() {
-  const { itens, adicionarItens, removerItem, restaurarItens, getTotalEstimado, capturarSessao } =
-    useCarrinho();
+  const {
+    itens,
+    adicionarItens,
+    removerItem,
+    restaurarItens,
+    getTotalEstimado,
+    ratearExtracoes,
+    setRatearExtracoes,
+    capturarSessao,
+  } = useCarrinho();
   // Um jogo por carrinho: datas e extrações são só as desse jogo. Vazio (`null`) não tem jogo nem sorteios.
   const jogo = itens.length > 0 ? jogoDoItem(itens[0]) : null;
   // A cartela de dezenas é cobrada inteira em cada extração.
@@ -85,7 +93,6 @@ export default function PreviewScreen() {
   useEffect(() => {
     itensRef.current = itens;
   }, [itens]);
-  const [ratearExtracoes, setRatearExtracoes] = useState(false);
   const ratear = podeRatear && ratearExtracoes;
   // Venda em curso (envio, reenvio ou verificação). A carga dos sorteios é outra coisa.
   const [registrando, setRegistrando] = useState(false);
@@ -388,14 +395,14 @@ export default function PreviewScreen() {
     try {
       const repeticao = await BilheteService.itensParaRepetir(reciboData.jb_id);
       if (!sessaoAtiva() || !montada.current) return;
-      const avisos = avisosDaRepeticao(repeticao);
-      if (repeticao.itens.length === 0) {
+      const { itens: repetidos, ratear: dividir, avisos } = repeticaoParaCarrinho(repeticao, itens.length === 0);
+      if (repetidos.length === 0) {
         Alert.alert('Repetir bilhete', avisos.join('\n') || 'O bilhete não tem apostas para repetir.');
         return;
       }
       if (avisos.length > 0 && !(await confirmarRepeticao(avisos))) return;
       if (!sessaoAtiva() || !montada.current) return;
-      adicionarItens(repeticao.itens);
+      adicionarItens(repetidos, dividir);
       setReciboData(null);
     } catch (e: any) {
       Alert.alert('Não foi possível repetir', e?.message || 'Houve um erro.');

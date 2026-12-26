@@ -226,8 +226,8 @@ export interface BilheteDetalheResponse extends BilheteRegistroResponse {
 }
 
 /**
- * Item de `BilheteRestService::repetir`: o jogo como volta ao carrinho. Sempre `rateado`, com
- * `valor_palpite` que cobra o mesmo da venda original (o bilhete não guarda o valor digitado).
+ * Item de `BilheteRestService::repetir` (formato 2): a aposta como foi digitada. Bilhete antigo, sem esses
+ * dados, volta `rateado` com o `valor_palpite` que cobra o mesmo da venda original.
  */
 export interface ItemRepeticao {
   modalidade_id: number;
@@ -237,10 +237,16 @@ export interface ItemRepeticao {
   colocacao_final: number;
   valor_palpite: number;
   rateado: boolean;
+  /** Só com `ratear_extracoes`: valor por palpite de uma extração, para vender como `rateado` sem dividir. */
+  valor_por_extracao?: number | null;
 }
 
 export interface BilheteRepeticaoResponse {
   jb_id: number;
+  /** Todos os itens foram divididos entre as mesmas extrações: `valor_palpite` é o valor a dividir. */
+  ratear_extracoes?: boolean;
+  /** Limites de hoje sobre `valor_por_extracao`: mostrar quando a divisão não cabe no carrinho. */
+  avisos_sem_divisao?: string[];
   /** Ocorrências do bilhete: a cópia em outra extração não conta, itens iguais legítimos sim. */
   itens: ItemRepeticao[];
   /** Itens de modalidade inativa que ficaram de fora. */

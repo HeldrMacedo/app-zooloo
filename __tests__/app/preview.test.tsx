@@ -64,7 +64,10 @@ const mockCarrinho = {
 };
 jest.mock('@/context/CarrinhoContext', () => ({
   ...jest.requireActual('@/context/CarrinhoContext'),
-  useCarrinho: () => mockCarrinho,
+  useCarrinho: () => {
+    const [ratearExtracoes, setRatearExtracoes] = require('react').useState(false);
+    return { ...mockCarrinho, ratearExtracoes, setRatearExtracoes };
+  },
 }));
 
 const mockAuth = { terminal: { terminal_id: 7 } as any };
@@ -541,7 +544,7 @@ describe('PreviewScreen — confirmar', () => {
     });
 
     expect(BilheteService.itensParaRepetir).toHaveBeenCalledWith(99);
-    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos);
+    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos, false);
     expect(queryByText('PULE 99')).toBeNull();
     expect(router.dismissAll).not.toHaveBeenCalled();
   });
@@ -1430,7 +1433,7 @@ describe('PreviewScreen — repetir do comprovante com avisos (CR-09/10)', () =>
 
     await act(async () => botoes.find((b) => b.text === 'Incluir').onPress());
 
-    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos);
+    expect(mockCarrinho.adicionarItens).toHaveBeenCalledWith(repetidos, false);
     expect(tela.queryByText('PULE 99')).toBeNull();
   });
 

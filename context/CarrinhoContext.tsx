@@ -11,8 +11,11 @@ interface CarrinhoContextData {
   /** `filtro_banca` das apostas no carrinho (um jogo por carrinho), ou `null` se vazio. */
   jogo: number | null;
   adicionarItem: (item: Omit<ApostaItem, 'id_interno'>) => void;
-  /** Lote: adiciona todos ou nenhum (limite de 150 e mesmo jogo). */
-  adicionarItens: (itens: Omit<ApostaItem, 'id_interno'>[]) => void;
+  /**
+   * Lote: adiciona todos ou nenhum (limite de 150 e mesmo jogo). `ratear` liga a chave e só vale no
+   * carrinho vazio.
+   */
+  adicionarItens: (itens: Omit<ApostaItem, 'id_interno'>[], ratear?: boolean) => void;
   removerItem: (id_interno: string) => void;
   limparCarrinho: () => void;
   /**
@@ -21,6 +24,9 @@ interface CarrinhoContextData {
    */
   restaurarItens: (itens: ApostaItem[]) => boolean;
   getTotalEstimado: () => number;
+  /** Dividir o valor entre as extrações escolhidas. Carrinho que recebe a primeira aposta começa desligado. */
+  ratearExtracoes: boolean;
+  setRatearExtracoes: (ratear: boolean) => void;
   itensQuantidade: number;
   /** Chamar antes de um `await`; a função devolvida diz se a sessão de então ainda é a atual. */
   capturarSessao: () => () => boolean;
@@ -37,11 +43,11 @@ interface ProviderProps {
 }
 
 export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => {
-  const [estado, setEstado] = useState({ sessao, geracao: 0, itens: [] as ApostaItem[] });
+  const [estado, setEstado] = useState({ sessao, geracao: 0, itens: [] as ApostaItem[], ratearExtracoes: false });
   if (estado.sessao !== sessao) {
-    setEstado({ sessao, geracao: estado.geracao + 1, itens: [] });
+    setEstado({ sessao, geracao: estado.geracao + 1, itens: [], ratearExtracoes: false });
   }
-  const { itens, geracao } = estado;
+  const { itens, geracao, ratearExtracoes } = estado;
 
   // Carrinho de agora, gravado junto com o estado: a conferência não espera o próximo desenho.
   const atual = useRef({ geracao, itens });
@@ -60,12 +66,15 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
     atual.current = { geracao, itens: novos };
     setEstado((e) => (e.geracao === geracao ? { ...e, itens: novos } : e));
   };
+  const setRatearExtracoes = (ratear: boolean) =>
+    setEstado((e) => (e.geracao === geracao ? { ...e, ratearExtracoes: ratear } : e));
   const jogo = itens.length > 0 ? jogoDoItem(itens[0]) : null;
 
-  const adicionarItens = (novos: Omit<ApostaItem, 'id_interno'>[]) => {
+  const adicionarItens = (novos: Omit<ApostaItem, 'id_interno'>[], ratear = false) => {
     if (novos.length === 0) return;
     const atuais = lerItens();
     if (!atuais) return;
+    if (ratear && atuais.length > 0) throw new Error('O carrinho mudou. Repita de novo.');
     const cabem = LIMITE_ITENS_CARRINHO - atuais.length;
     if (novos.length > cabem) {
       throw new Error(
@@ -81,6 +90,7 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
     }
     const comId: ApostaItem[] = novos.map((n) => ({ ...n, id_interno: novoId() }));
     gravarItens([...atuais, ...comId]);
+    if (atuais.length === 0) setRatearExtracoes(ratear);
   };
 
   const adicionarItem = (item: Omit<ApostaItem, 'id_interno'>) => adicionarItens([item]);
@@ -125,6 +135,8 @@ export const CarrinhoProvider = ({ children, sessao = null }: ProviderProps) => 
         limparCarrinho,
         restaurarItens,
         getTotalEstimado,
+        ratearExtracoes,
+        setRatearExtracoes,
         itensQuantidade: itens.length,
         capturarSessao,
       }}

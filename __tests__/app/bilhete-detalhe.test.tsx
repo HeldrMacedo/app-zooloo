@@ -14,8 +14,9 @@ jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 
 const mockAdicionarItens = jest.fn();
 let mockSessaoAtiva = true;
+let mockItens = [];
 jest.mock('@/context/CarrinhoContext', () => ({
-  useCarrinho: () => ({ adicionarItens: mockAdicionarItens, capturarSessao: () => () => mockSessaoAtiva }),
+  useCarrinho: () => ({ itens: mockItens, adicionarItens: mockAdicionarItens, capturarSessao: () => () => mockSessaoAtiva }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -172,7 +173,7 @@ describe('BilheteDetalheScreen', () => {
 
       await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/preview'));
       expect(BilheteService.itensParaRepetir).toHaveBeenCalledWith(10);
-      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho]);
+      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho], false);
       expect(Alert.alert).not.toHaveBeenCalled();
     });
 
@@ -202,7 +203,7 @@ describe('BilheteDetalheScreen', () => {
 
       await confirmarAlert('Incluir');
 
-      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho]);
+      expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho], false);
       expect(router.push).toHaveBeenCalledWith('/aposta/preview');
     });
 
@@ -234,6 +235,29 @@ describe('BilheteDetalheScreen', () => {
 
       expect(await tela.findByText('Cabe só mais 1 aposta no carrinho (limite de 150).')).toBeTruthy();
       expect(tela.router.push).not.toHaveBeenCalled();
+    });
+
+    describe('bilhete dividido entre extrações', () => {
+      const parte = { ...itemCarrinho, valor_palpite: 0.33 };
+      const dividido = { itens: [itemCarrinho], semDivisao: [parte], ignorados: 0, avisos: [] };
+      afterEach(() => {
+        mockItens = [];
+      });
+
+      it('carrinho vazio: valor digitado com a chave ligada, depois do aviso', async () => {
+        await abrirRevisao(dividido);
+        expect(Alert.alert.mock.calls.at(-1)[1]).toContain('"Ratear" volta ligada');
+        await confirmarAlert('Incluir');
+        expect(mockAdicionarItens).toHaveBeenCalledWith([itemCarrinho], true);
+      });
+
+      it('carrinho com apostas: valor de uma extração, sem ligar a chave', async () => {
+        mockItens = [{ ...itemCarrinho, id_interno: 'x' }];
+        await abrirRevisao(dividido);
+        expect(Alert.alert.mock.calls.at(-1)[1]).toContain('valor de uma extração');
+        await confirmarAlert('Incluir');
+        expect(mockAdicionarItens).toHaveBeenCalledWith([parte], false);
+      });
     });
 
     it('dois toques antes de redesenhar fazem uma só repetição', async () => {

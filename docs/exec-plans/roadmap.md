@@ -12,7 +12,7 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
-- [ ] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica
+- [x] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica ✅ 2026-12-25
 - [ ] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica
 - [ ] P1 — Falha de resultado e acabamento da revelação [[2026-12-22-dt-instantaneos]] #divida-tecnica
 - [ ] P2 — Homologação de impressão, relatórios e pós-venda [[2026-12-22-dt-pos]] #divida-tecnica

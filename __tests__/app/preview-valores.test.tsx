@@ -35,7 +35,10 @@ const mockCarrinho = {
 };
 jest.mock('@/context/CarrinhoContext', () => ({
   ...jest.requireActual('@/context/CarrinhoContext'),
-  useCarrinho: () => mockCarrinho,
+  useCarrinho: () => {
+    const [ratearExtracoes, setRatearExtracoes] = require('react').useState(false);
+    return { ...mockCarrinho, ratearExtracoes, setRatearExtracoes };
+  },
 }));
 
 const DATA = '2099-11-15';

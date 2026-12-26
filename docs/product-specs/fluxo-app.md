@@ -359,8 +359,11 @@ abre em "Hoje", o que cobre as "Últimas transações" do legado).
   só o código de autorização.
 - **Repetir aposta (2026-12-04):** botão no detalhe, também em bilhete cancelado. Busca os itens
   em `BilheteRestService::repetir`, põe no carrinho e abre o Preview para escolher data e
-  extrações. Cada item volta com o valor que cobra o mesmo da venda original (sempre "Rateado",
-  porque o backend não guarda a escolha; o valor pode ter fração de centavo e o app não arredonda).
+  extrações. Desde 2026-12-25 cada item volta como foi digitado ("Por Cada" ou "Rateado", com o valor da
+  época). Bilhete dividido entre extrações volta com o valor inteiro e a chave "Ratear" ligada; se o
+  carrinho já tem apostas, volta com o valor de uma extração e a chave não muda. Bilhete mais antigo não
+  guarda a escolha: volta "Rateado" com o valor que cobra o mesmo, com aviso. A chave "Ratear" acompanha o
+  carrinho entre as telas e começa desligada em cada carrinho novo.
   O mesmo item em várias extrações volta uma vez, com o valor de uma extração; itens repetidos de
   propósito voltam repetidos. Havendo `avisos` do backend ou item de fora (modalidade que não está
   mais ativa, número com cotação 0), o app mostra tudo e pergunta antes: **Incluir** põe os itens no
