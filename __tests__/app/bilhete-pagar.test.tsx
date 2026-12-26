@@ -119,6 +119,15 @@ describe('tela de pagamento de prêmio', () => {
     expect(queryByText('Confirmar pagamento')).toBeNull();
   });
 
+  it('item de sorteio aberto aparece aguardando, não como a pagar', async () => {
+    PremioService.situacao.mockResolvedValue(
+      situacao({ itens: [item(), item({ jb_sorteio_id: 2, aguarda_encerramento: true })] }),
+    );
+    const { findByText, getAllByText } = render(<PagarPremioScreen />);
+    expect(await findByText('AGUARDANDO ENCERRAMENTO')).toBeTruthy();
+    expect(getAllByText('A PAGAR')).toHaveLength(1);
+  });
+
   it('sem permissão no backend mostra o motivo que ele mandou', async () => {
     PremioService.situacao.mockResolvedValue(
       situacao({ pode_pagar: false, motivo: 'Pagamento bloqueado pela banca' }),

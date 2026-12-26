@@ -104,7 +104,9 @@ export default function FechamentoScreen() {
         if (!s.fechado || s.data !== dia) {
           Alert.alert(
             'Fechamento do dia',
-            `O dia mudou: agora é ${formatarDataBR(s.data)}. Confira a situação antes de continuar.`,
+            s.data === dia
+              ? `O dia ${formatarDataBR(dia)} foi reaberto pela banca. Feche de novo para imprimir o comprovante.`
+              : `O dia mudou: agora é ${formatarDataBR(s.data)}. Confira a situação antes de continuar.`,
           );
           return;
         }

@@ -9,8 +9,8 @@ tags: [design, pos-venda, financeiro]
 Design do plano [[2026-11-26-pagamento-premio]]. O vendedor consulta um bilhete (QR ou código
 digitado), vê os prêmios **apurados pelo backend** e registra o pagamento em dinheiro ao apostador,
 com comprovante impresso. No legado o fluxo é `BilhetesPremiadosActivity` →
-`CentralPagamentoActivity` ([[app-base-legado]] §7.3). Hoje no zooloo o pagamento só existe no
-painel web (`PremiacaoList::onConfirmPagar`), sem prazo, data nem usuário.
+`CentralPagamentoActivity` ([[app-base-legado]] §7.3). O painel web paga pela
+mesma regra (`PremiacaoList::onConfirmPagar`).
 
 ## Decisões de negócio (2026-12-04)
 
@@ -18,14 +18,16 @@ painel web (`PremiacaoList::onConfirmPagar`), sem prazo, data nem usuário.
 - **Prazo:** configurável em `cfg_parametros.dias_prazo_premio`, padrão 6 dias, contados da
   `mov_sorteio.data_sorteio` de cada item. Item vencido não é pago (o apostador perde o prêmio);
   o bilhete não é marcado como cancelado, porque cancelar tiraria a venda do caixa.
-- **Caixa:** o prêmio pago conta no caixa e na coleta do dia do pagamento (`pago_em`; pagamentos
+- **Sorteio encerrado (2026-12-26):** só paga item de sorteio encerrado; o de sorteio aberto aparece como
+  `aguarda_encerramento`. Instantâneo é exceção.
+- **Caixa:** o prêmio pago sai do caixa de quem pagou (a banca, no painel, não reduz o do vendedor) e conta no caixa e na coleta do dia do pagamento (`pago_em`; pagamentos
   antigos, sem data, pela venda). Com o dia fechado, `pagar` recusa (`Dia fechado. Pagamentos só a
   partir do próximo dia.`), como a venda.
 - **Imposto e dados do apostador:** fora. Basta o bilhete. Nada de dados pessoais no app. Reafirmado
   pelo dono do produto em 2026-12-24 (A01); ver [abaixo](#imposto-e-dados-do-apostador-a01).
 - **Meio:** só dinheiro. PIX e outros meios ficam para um plano próprio.
-- **Granularidade:** paga de uma vez todos os itens (`mov_jb_sorteio`) premiados e ainda não pagos
-  do bilhete. Item premiado depois (sorteio posterior) pode ser pago numa nova consulta.
+- **Granularidade:** paga de uma vez todos os itens (`mov_jb_sorteio`) premiados, de sorteio encerrado e
+  ainda não pagos do bilhete. Item premiado depois (sorteio posterior) pode ser pago numa nova consulta.
 - **Escopo:** `mov_jb` (JB, Lotinha, Quininha, Seninha). Bilhetinho fora (venda não implementada).
 
 ## Backend (`../zooloo`)
@@ -49,7 +51,7 @@ Datas vêm do PHP em `America/Sao_Paulo` (`$hoje` `Y-m-d`, `$agora` `Y-m-d H:i:s
 
 - `situacao(PDO $conn, int $jb_id, int $vendedor_id, string $hoje): array` — bilhete, itens premiados com
   `jb_sorteio_id`, extração, data do sorteio, modalidade, palpites, colocação, `sorteado_valor`,
-  `pago` (`S`/`N`), `pago_em`, `expirado` (bool), `prazo_ate`; mais `total_a_pagar` e
+  `pago` (`S`/`N`), `pago_em`, `expirado` e `aguarda_encerramento` (bool), `prazo_ate`; mais `total_a_pagar` e
   `pode_pagar` + `motivo` quando não pode.
 - `pagar(PDO $conn, int $jb_id, int $vendedor_id, int $usuario_id, $chave, string $agora, bool $pode_pagar, ?string $versao): array`
   1. `SELECT ... FROM mov_jb WHERE jb_id = :id FOR UPDATE` — serializa pagamentos do mesmo bilhete.
@@ -60,12 +62,13 @@ Datas vêm do PHP em `America/Sao_Paulo` (`$hoje` `Y-m-d`, `$agora` `Y-m-d H:i:s
      - cancelado: `Bilhete cancelado`;
      - nenhum item `sorteado = 'S'`: `Bilhete não premiado`;
      - todos os premiados já pagos: `Prêmio já pago em dd/mm/aaaa hh:mm`;
+     - só falta pagar item de sorteio aberto: `Prêmio só pode ser pago depois do encerramento do sorteio`;
      - premiados não pagos todos fora do prazo: `Prazo de pagamento expirado em dd/mm/aaaa`;
      - `versao_pagamento` obrigatória (`versao_pagamento é obrigatória...`) e igual à atual; senão
        `Prêmio alterado, consulte novamente` (CR-04). Ver `api-contract.md`.
   4. `UPDATE mov_jb_sorteio SET sorteado_pago = 'S', sorteado_valor_pago = sorteado_valor,
      pago_em = :agora, pago_usuario_id = :u, pagamento_chave = :chave` nos itens premiados, não pagos
-     e dentro do prazo.
+     de sorteio encerrado e dentro do prazo.
   5. Devolve o comprovante: bilhete (`jb_id`, `bilhete_numero`, `string_autorizacao`), itens pagos
      neste pagamento, `total_pago`, `pago_em`, vendedor, `reenvio: false`.
 
@@ -90,7 +93,8 @@ Erros de regra saem 422 com a mensagem acima (envelope atual). Documentar em `ap
 
 `PremiacaoList::onConfirmPagar` passa a chamar `PagamentoPremio::pagar` com chave gerada no
 servidor e o vendedor do próprio bilhete, gravando usuário e data. O painel paga o bilhete inteiro
-(mesma granularidade do app); a ação continua por linha, mas paga todos os itens premiados do bilhete.
+(mesma granularidade do app); a ação continua por linha, mas paga todos os itens premiados já
+liberados do bilhete e avisa quando sobra item de sorteio aberto.
 
 ### Testes (`tests/pagamento-premio.test.php` e `tests/integration/pagamento-premio.test.php`)
 
