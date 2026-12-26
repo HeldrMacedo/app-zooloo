@@ -32,10 +32,11 @@ const SEM_PERMISSAO = 'Vendedor sem permissão para pagar prêmios';
 
 const mensagem = (e: unknown, padrao: string) => (e instanceof Error ? e.message : padrao);
 
-/** `A PAGAR`, `PAGO` ou `EXPIRADO (prazo dd/mm/aaaa)`: tudo pronto do backend, nada calculado aqui. */
+/** `A PAGAR`, `PAGO`, `AGUARDANDO ENCERRAMENTO` ou `EXPIRADO (prazo dd/mm/aaaa)`: tudo pronto do backend, nada calculado aqui. */
 function situacaoItem(item: SituacaoPremio['itens'][number]): string {
   if (item.pago === 'S') return 'PAGO';
   if (item.expirado) return `EXPIRADO (prazo ${formatarDataBR(item.prazo_ate)})`;
+  if (item.aguarda_encerramento) return 'AGUARDANDO ENCERRAMENTO';
   return 'A PAGAR';
 }
 

@@ -14,6 +14,8 @@ export interface ItemPremio {
   /** AAAA-MM-DD: último dia para pagar */
   prazo_ate: string;
   expirado: boolean;
+  /** Sorteio ainda não encerrado: fora do total, pago numa consulta posterior. */
+  aguarda_encerramento: boolean;
 }
 
 export interface SituacaoPremio {
@@ -30,7 +32,10 @@ export interface SituacaoPremio {
   versao_pagamento: string | null;
 }
 
-export type ItemPagoPremio = Omit<ItemPremio, 'pago' | 'pago_em' | 'prazo_ate' | 'expirado'>;
+export type ItemPagoPremio = Omit<
+  ItemPremio,
+  'pago' | 'pago_em' | 'prazo_ate' | 'expirado' | 'aguarda_encerramento'
+>;
 
 export interface ComprovantePagamento {
   jb_id: number;

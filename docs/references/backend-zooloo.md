@@ -95,17 +95,19 @@ Pagamento de bilhete premiado, só pelo vendedor que vendeu. Regra em
 - `situacao` — `{ bilhete_id }`. Resposta `{ jb_id, bilhete_numero, string_autorizacao, cancelado,
   itens[], total_a_pagar, pode_pagar, motivo, versao_pagamento }`. Item: `{ jb_sorteio_id, data_sorteio,
   extracao_descricao, modalidade_apresentacao, palpites[], sorteado_colocacao, sorteado_valor, pago
-  ('S'|'N'), pago_em ('AAAA-MM-DD HH:MM:SS' ou null), prazo_ate ('AAAA-MM-DD'), expirado }`.
+  ('S'|'N'), pago_em ('AAAA-MM-DD HH:MM:SS' ou null), prazo_ate ('AAAA-MM-DD'), expirado,
+  aguarda_encerramento }`. `aguarda_encerramento` (bool, desde 2026-12-26): premiado de sorteio ainda não encerrado, fora de
+  `total_a_pagar`; a tela mostra `AGUARDANDO ENCERRAMENTO`. Instantâneo nunca aguarda.
   `motivo` é `null` quando há o que pagar; senão a mesma mensagem que `pagar` devolveria.
   Vendedor sem `pode_pagar` recebe `pode_pagar: false` e `motivo: "Vendedor sem permissão para
   pagar prêmios"`; `pagar` devolve 422 com a mesma mensagem. `versao_pagamento` é um hash opaco do
   que seria pago agora (`null` quando `pode_pagar` é `false`): o app guarda e devolve em `pagar`,
   sem interpretar.
 - `pagar` — `{ bilhete_id, chave_idempotencia, versao_pagamento }` (8–64 caracteres, letras, dígitos e `-`; gerada
-  pelo app por tentativa). Paga todos os itens premiados, não pagos e no prazo
+  pelo app por tentativa). Paga todos os itens premiados, não pagos, de sorteio encerrado e no prazo
   (`cfg_parametros.dias_prazo_premio`, padrão 6, contado da data do sorteio). Resposta
   `{ jb_id, bilhete_numero, string_autorizacao, vendedor_nome, itens[], total_pago, pago_em,
-  reenvio }`; item sem `pago`/`pago_em`/`prazo_ate`/`expirado`. Reenvio com a mesma chave devolve o
+  reenvio }`; item sem `pago`/`pago_em`/`prazo_ate`/`expirado`/`aguarda_encerramento`. Reenvio com a mesma chave devolve o
   mesmo comprovante com `reenvio: true`.
 
 **Versão de pagamento (CR-04).** `pagar` só liquida se `versao_pagamento` ainda for a da consulta:
@@ -121,6 +123,7 @@ ausente. Reversão:
 Erros 422: `bilhete_id é obrigatório`, `chave_idempotencia é obrigatória`,
 `chave_idempotencia inválida`, `Bilhete não encontrado` (inclui bilhete de outro vendedor),
 `Bilhete cancelado`, `Bilhete não premiado`, `Prazo de pagamento expirado em DD/MM/AAAA`,
+`Prêmio só pode ser pago depois do encerramento do sorteio`,
 `Prêmio já pago em DD/MM/AAAA HH:MM` (ou `Prêmio já pago` em pagamentos antigos sem data),
 `Prêmio alterado, consulte novamente` (o `UPDATE` não encontrou todos os itens elegíveis — uma
 correção de resultado mudou o item entre a leitura e a gravação; o app deve chamar `situacao` de
@@ -128,7 +131,8 @@ novo; vale também quando a versão enviada não é mais a atual), `Dia fechado.
 com a mesma chave continua devolvendo o comprovante).
 
 Prêmio vencido não é pago, mas o bilhete não é cancelado. O prêmio pago entra no caixa e na coleta
-do dia do pagamento (`pago_em`), não do dia da venda.
+de quem pagou, no dia do pagamento (`pago_em`), não do dia da venda. Pago pela banca no painel, não sai do
+caixa do vendedor (2026-12-26).
 
 `BilheteRestService::detalhe`: cada item de `sorteios` traz `sorteado_pago` (`'S'|'N'`). Usado por
 `temPremioAPagar` (`utils/premioHelpers.ts`) para mostrar o botão "Pagar prêmio" no detalhe do
@@ -314,7 +318,7 @@ Usado por Caixa, Movimento e Comissão (`services/relatorioService.ts`, tipos em
 `data_inicio`/`data_fim` (é o que a tela e o cupom mostram). Na faixa livre ("Período...")
 vão `data_inicio`/`data_fim` (`AAAA-MM-DD`; o backend aceita até 93 dias, o app até 31). Escopa pelo vendedor do token.
 Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`, `total_liquido`,
-`total_comissao` (**`null`** quando `exibe_comissao <> 'S'`), `total_premios_pagos`,
+`total_comissao` (**`null`** quando `exibe_comissao <> 'S'`), `total_premios_pagos` (só o que o próprio vendedor pagou),
 `saldo_liquido` — o saldo **não** desconta a comissão),
 `exibe_comissao` (`S`/`N`), `por_extracao[]` (com `extracao_id`) e `por_modalidade[]` (com
 `modalidade_id`). Contrato completo no backend: `docs/references/api-contract.md`.
@@ -328,6 +332,8 @@ Devolve totais já calculados e arredondados (`total_vendido`, `total_cancelado`
 - `fechar` — envia `data` (o dia mostrado na tela); se o servidor já estiver em outro dia, responde
   422 `O dia mudou...` sem fechar. Idempotente: `ja_fechado: true` quando outro aparelho já fechou
   (o app avisa e imprime como 2ª via). Sempre devolve `resumo`.
+- Reabertura só no painel (Master e Administrador, só o dia de hoje, desde 2026-12-26): `situacao` volta a
+  `fechado: false` e fechar de novo gera outro `resumo`.
 
 Usado em `app/relatorios/fechamento.tsx` (`RelatorioService.situacaoFechamento` / `fecharDia`, tipo
 `FechamentoDiaResponse`) e no aviso de `app/aposta/modalidades.tsx`. Com o dia fechado,

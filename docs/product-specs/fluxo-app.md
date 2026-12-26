@@ -459,7 +459,7 @@ e imprime o comprovante (retrato do resumo gravado no fechamento + hora do fecha
 servidor já virou o dia, `fechar` recusa e nada é fechado. Se outro aparelho já fechou, o app avisa
 e imprime como 2ª via. Com o dia fechado o backend recusa novas vendas; a tela de modalidades mostra
 o aviso "Dia DD/MM/AAAA fechado..." logo ao abrir (só aviso: quem bloqueia é o `registrar`). Dia
-fechado não reabre pelo app; abre sozinho no dia seguinte. "Imprimir comprovante" só **lê**
+fechado não reabre pelo app; abre sozinho no dia seguinte ou quando a banca o reabre no painel. "Imprimir comprovante" só **lê**
 (`situacao`), nunca chama `fechar`, e imprime `*** 2ª VIA ***` com a hora da reimpressão; se a tela
 estava aberta desde ontem, avisa que o dia mudou e não imprime.
 

@@ -162,6 +162,17 @@ describe('FechamentoScreen', () => {
     expect(PrinterService.imprimir).not.toHaveBeenCalled();
   });
 
+  it('dia reaberto pela banca: reimprimir avisa a reabertura, não que o dia mudou', async () => {
+    RelatorioService.situacaoFechamento.mockResolvedValueOnce({ ...fechado, data: aberto.data, resumo });
+    const { findByText } = render(<FechamentoScreen />);
+    RelatorioService.situacaoFechamento.mockResolvedValueOnce(aberto);
+    fireEvent.press(await findByText('Imprimir comprovante'));
+
+    await findByText('Dia 29/11/2026 aberto');
+    expect(Alert.alert).toHaveBeenCalledWith('Fechamento do dia', expect.stringContaining('foi reaberto'));
+    expect(PrinterService.imprimir).not.toHaveBeenCalled();
+  });
+
   it('dia fechado por outro aparelho: avisa e imprime como 2ª via', async () => {
     RelatorioService.fecharDia.mockResolvedValueOnce({ ...fechado, ja_fechado: true, resumo });
     const { findByText } = render(<FechamentoScreen />);
