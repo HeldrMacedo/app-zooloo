@@ -55,7 +55,7 @@ describe('colocacoesPremiadas', () => {
     expect([...colocacoesPremiadas(' 2 , 5 ')]).toEqual([2, 5]);
   });
   it('0, vazio, nulo e lixo = nenhuma', () => {
-    for (const v of ['0', '', null, undefined, 'abc', ',', '-1']) {
+    for (const v of ['0', '', null, undefined, 'abc', '1abc', ',', '-1']) {
       expect(colocacoesPremiadas(v as string).size).toBe(0);
     }
   });

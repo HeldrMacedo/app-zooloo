@@ -308,6 +308,17 @@ describe('ApostaService', () => {
       expect(ApostaService.modoResultadoInstantaneo()).toBe('A');
     });
 
+    it('resposta antiga que chega depois não troca o modo da consulta mais nova', async () => {
+      const inst = (modo_resultado: string) => [{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado }];
+      let responderAntiga: (v: unknown) => void = () => {};
+      (apiCall as jest.Mock).mockReturnValueOnce(new Promise((r) => (responderAntiga = r))).mockResolvedValueOnce(inst('N'));
+      const antiga = ApostaService.listarJogos();
+      await ApostaService.listarJogos();
+      responderAntiga(inst('A'));
+      await antiga;
+      expect(ApostaService.modoResultadoInstantaneo()).toBe('N');
+    });
+
     it('modo ausente, desconhecido ou sem item 5 vale N', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'X' }]);
       await ApostaService.listarJogos();

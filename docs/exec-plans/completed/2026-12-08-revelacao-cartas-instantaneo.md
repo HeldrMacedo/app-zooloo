@@ -1,10 +1,10 @@
 ---
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-26
 fase: Fase 4
-status: a-fazer
+status: concluido
 branch: feat/revelacao-cartas
-tags: [tarefa, status/a-fazer, venda]
+tags: [tarefa, status/concluido, venda]
 ---
 
 # Revelação em cartas do resultado instantâneo — plano de implementação
@@ -111,7 +111,7 @@ Trabalhar em `../zooloo` (criar a branch `feat/revelacao-cartas` a partir da `ma
   `ParametrosSistemaForm::MODOS_RESULTADO` (`['N' => 'Pule direto', 'C' => 'Cartas', 'A' => 'Cartas com revelação']`);
   `ParametrosSistemaForm::onChangeInstantaneo($param)`.
 
-- [ ] **Step 1: migration**
+- [x] **Step 1: migration**
 
 ```sql
 -- Revelação em cartas do resultado instantâneo no app: N = pule direto (como antes),
@@ -141,7 +141,7 @@ docker exec -i applications_db psql -U postgres -d teste -v ON_ERROR_STOP=1 < ap
 
 Esperado: `ALTER TABLE` e `DO` sem erro; rodar de novo também sem erro.
 
-- [ ] **Step 2: testes que falham** — em `tests/integration/parametros-form.test.php`:
+- [x] **Step 2: testes que falham** — em `tests/integration/parametros-form.test.php`:
 
 Acrescentar `'modo_resultado_instantaneo'` ao fim de `PF_SISTEMA` (depois de `'app_url_apk'`) e
 `'modo_resultado_instantaneo' => 'N'` ao array de `pf_post_sistema`. No fim do arquivo:
@@ -193,7 +193,7 @@ test('parâmetros: onEdit esconde o modo quando o instantâneo está desligado',
 });
 ```
 
-- [ ] **Step 3: rodar e ver falhar**
+- [x] **Step 3: rodar e ver falhar**
 
 ```bash
 docker exec -i applications_www sh -lc "cd /var/www/html && php -r \"require 'tests/bootstrap.php'; require 'tests/integration/parametros-form.test.php'; exit(runTests());\""
@@ -202,13 +202,13 @@ docker exec -i applications_www sh -lc "cd /var/www/html && php -r \"require 'te
 Esperado: FAIL ("ParametrosSistemaForm sem modo_resultado_instantaneo" e método inexistente).
 Se o runner de integração exigir o `run.php`, usar `composer test:integration`.
 
-- [ ] **Step 4: model** — em `Parametros.php`, depois de `parent::addAttribute('dias_prazo_premio');`:
+- [x] **Step 4: model** — em `Parametros.php`, depois de `parent::addAttribute('dias_prazo_premio');`:
 
 ```php
         parent::addAttribute('modo_resultado_instantaneo');
 ```
 
-- [ ] **Step 5: form** — em `ParametrosSistemaForm.php`:
+- [x] **Step 5: form** — em `ParametrosSistemaForm.php`:
 
 1. Em `CAMPOS`, acrescentar `'modo_resultado_instantaneo'` depois de `'app_url_apk'`.
 2. Constante nova, abaixo de `SIM_NAO`:
@@ -263,10 +263,10 @@ Se o runner de integração exigir o `run.php`, usar `composer test:integration`
     }
 ```
 
-- [ ] **Step 6: rodar e ver passar** (mesmo comando do Step 3). Esperado: PASS, inclusive
+- [x] **Step 6: rodar e ver passar** (mesmo comando do Step 3). Esperado: PASS, inclusive
   "toda coluna do model está em exatamente uma tela".
 
-- [ ] **Step 7: schema-banco.md** — entrada nova na lista de migrations, no padrão das outras:
+- [x] **Step 7: schema-banco.md** — entrada nova na lista de migrations, no padrão das outras:
 
 ```markdown
 - `app/migrations/2026-12-08_cfg_parametros_modo_resultado_instantaneo.sql` — `cfg_parametros`
@@ -276,7 +276,7 @@ Se o runner de integração exigir o `run.php`, usar `composer test:integration`
   aplicada em `applications` e `teste`. **Aplicar antes de publicar o código**: `jogos` lê a coluna.
 ```
 
-- [ ] **Step 8: commit**
+- [x] **Step 8: commit**
 
 ```bash
 git add app/migrations/2026-12-08_cfg_parametros_modo_resultado_instantaneo.sql app/model/entities/Parametros.php app/control/parametros/ParametrosSistemaForm.php tests/integration/parametros-form.test.php docs/references/schema-banco.md
@@ -294,7 +294,7 @@ git commit -m "feat(instantaneo): parâmetro do modo de resultado em cartas"
 - Produz: item `{ filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'N'|'C'|'A' }`.
   Os outros itens não mudam.
 
-- [ ] **Step 1: teste que falha** — no teste `jogos: Mod. Instantânea aparece...`, trocar a linha
+- [x] **Step 1: teste que falha** — no teste `jogos: Mod. Instantânea aparece...`, trocar a linha
   `assertSameValue([['filtro_banca' => 5, ...]], $instantaneo());` por
   `assertSameValue([['filtro_banca' => 5, 'sigla' => 'INST', 'nome' => 'Mod. Instantânea', 'modo_resultado' => 'N']], $instantaneo());`
   e acrescentar teste novo:
@@ -318,7 +318,7 @@ test('jogos: Mod. Instantânea traz o modo do resultado da banca', function () {
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar**
+- [x] **Step 2: rodar e ver falhar**
 
 ```bash
 docker exec -i applications_www sh -lc "cd /var/www/html && composer test:integration"
@@ -326,7 +326,7 @@ docker exec -i applications_www sh -lc "cd /var/www/html && composer test:integr
 
 Esperado: FAIL nos dois testes de `jogos` (falta `modo_resultado`).
 
-- [ ] **Step 3: implementação** — em `ModalidadeRestService`, método novo abaixo de `jogoDesligado`:
+- [x] **Step 3: implementação** — em `ModalidadeRestService`, método novo abaixo de `jogoDesligado`:
 
 ```php
     /** cfg_parametros.modo_resultado_instantaneo (N, C ou A). Sem parâmetros ou valor fora = N. */
@@ -353,9 +353,9 @@ E no `foreach` de `jogos`, trocar o `$result[] = [...]` por:
 Atualizar o docblock de `jogos`: "Devolve [{filtro_banca, sigla, nome}] ...; o item 5 traz também
 `modo_resultado` (N, C ou A)".
 
-- [ ] **Step 4: rodar e ver passar** (mesmo comando). Depois `composer check` inteiro verde.
+- [x] **Step 4: rodar e ver passar** (mesmo comando). Depois `composer check` inteiro verde.
 
-- [ ] **Step 5: api-contract.md** — na seção de `ModalidadeRestService::jogos`, acrescentar:
+- [x] **Step 5: api-contract.md** — na seção de `ModalidadeRestService::jogos`, acrescentar:
 
 ```markdown
 - O item `filtro_banca` 5 traz `modo_resultado` (`'N'` pule direto, `'C'` cartas, `'A'` cartas
@@ -363,7 +363,7 @@ Atualizar o docblock de `jogos`: "Devolve [{filtro_banca, sigla, nome}] ...; o i
   itens não têm o campo. App sem suporte ignora o campo.
 ```
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add app/service/rest/ModalidadeRestService.php tests/integration/bilhete-instantaneo.test.php docs/references/api-contract.md
@@ -385,7 +385,7 @@ Voltar para `app-zooloo` (branch `feat/revelacao-cartas`).
   `JogoDisponivel.modo_resultado?: ModoResultadoInstantaneo`;
   `ApostaService.modoResultadoInstantaneo(): ModoResultadoInstantaneo`.
 
-- [ ] **Step 1: testes que falham** — dentro de `describe('listarJogos')`:
+- [x] **Step 1: testes que falham** — dentro de `describe('listarJogos')`:
 
 ```ts
     it('guarda o modo do resultado instantâneo do item 5', async () => {
@@ -420,12 +420,12 @@ Voltar para `app-zooloo` (branch `feat/revelacao-cartas`).
     });
 ```
 
-- [ ] **Step 2: rodar e ver falhar**
+- [x] **Step 2: rodar e ver falhar**
 
 Run: `npx jest __tests__/services/apostaService.test.ts -t "listarJogos"`
 Esperado: FAIL (`modoResultadoInstantaneo is not a function`).
 
-- [ ] **Step 3: tipo** — em `types/aposta.ts`, acima de `JogoDisponivel`:
+- [x] **Step 3: tipo** — em `types/aposta.ts`, acima de `JogoDisponivel`:
 
 ```ts
 /** Como a banca mostra o resultado da venda instantânea: N pule direto, C cartas, A cartas com revelação. */
@@ -439,7 +439,7 @@ E em `JogoDisponivel`, depois de `nome`:
   modo_resultado?: ModoResultadoInstantaneo;
 ```
 
-- [ ] **Step 4: service** — importar `ModoResultadoInstantaneo` e `FILTRO_BANCA_INSTANTANEO`
+- [x] **Step 4: service** — importar `ModoResultadoInstantaneo` e `FILTRO_BANCA_INSTANTANEO`
   (`@/utils/jogoInstantaneo`). Na classe `ApostaService`:
 
 ```ts
@@ -472,10 +472,10 @@ E trocar o `return lista.map(...)` de `listarJogos` por:
     return jogos;
 ```
 
-- [ ] **Step 5: rodar e ver passar** — `npx jest __tests__/services/apostaService.test.ts`
+- [x] **Step 5: rodar e ver passar** — `npx jest __tests__/services/apostaService.test.ts`
   (o arquivo todo, porque o teste antigo de `listarJogos` precisa continuar verde).
 
-- [ ] **Step 6: backend-zooloo.md** — em § Jogos instantâneos, depois do item de `jogos`:
+- [x] **Step 6: backend-zooloo.md** — em § Jogos instantâneos, depois do item de `jogos`:
 
 ```markdown
 - Desde 2026-12-08 o item `filtro_banca` 5 de `jogos` traz `modo_resultado` (`N` pule direto, `C`
@@ -484,7 +484,7 @@ E trocar o `return lista.map(...)` de `listarJogos` por:
   ([spec](../design-docs/2026-12-08-revelacao-cartas-instantaneo.md)).
 ```
 
-- [ ] **Step 7: commit**
+- [x] **Step 7: commit**
 
 ```bash
 git add types/aposta.ts services/apostaService.ts __tests__/services/apostaService.test.ts docs/references/backend-zooloo.md
@@ -513,7 +513,7 @@ git commit -m "feat(instantaneo): modo do resultado em cartas lido dos jogos"
   - `montarRoteiro(bilhete: BilheteRegistroResponse): RoteiroRevelacao`
   - `deveRevelar(bilhete: BilheteRegistroResponse, modo: ModoResultadoInstantaneo): modo is ModoRevelacao`
 
-- [ ] **Step 1: testes que falham**
+- [x] **Step 1: testes que falham**
 
 ```ts
 import type { BilheteRegistroResponse, SorteioDetalhe } from '@/types/aposta';
@@ -646,12 +646,12 @@ describe('deveRevelar', () => {
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar**
+- [x] **Step 2: rodar e ver falhar**
 
 Run: `npx jest __tests__/utils/revelacaoInstantanea.test.ts`
 Esperado: FAIL ("Cannot find module '@/utils/revelacaoInstantanea'").
 
-- [ ] **Step 3: implementação** — `utils/revelacaoInstantanea.ts`:
+- [x] **Step 3: implementação** — `utils/revelacaoInstantanea.ts`:
 
 ```ts
 import type {
@@ -763,9 +763,9 @@ export const deveRevelar = (
   (modo === 'C' || modo === 'A') && bilheteInstantaneo(bilhete) && montarRoteiro(bilhete).itens.length > 0;
 ```
 
-- [ ] **Step 4: rodar e ver passar** — mesmo comando. Esperado: PASS.
+- [x] **Step 4: rodar e ver passar** — mesmo comando. Esperado: PASS.
 
-- [ ] **Step 5: gate de cobertura** — em `package.json`, acrescentar `"utils/revelacaoInstantanea.ts"`
+- [x] **Step 5: gate de cobertura** — em `package.json`, acrescentar `"utils/revelacaoInstantanea.ts"`
   e `"components/revelacao/**/*.{ts,tsx}"` em `collectCoverageFrom`, e em `coverageThreshold`:
 
 ```json
@@ -783,7 +783,7 @@ e, na lista global, `components/revelacao/`.
 Run: `npx jest __tests__/utils/revelacaoInstantanea.test.ts --coverage --collectCoverageFrom=utils/revelacaoInstantanea.ts`
 Esperado: 90%+ em tudo.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add utils/revelacaoInstantanea.ts __tests__/utils/revelacaoInstantanea.test.ts package.json ARCHITECTURE.md
@@ -812,7 +812,7 @@ git commit -m "feat(instantaneo): roteiro da revelação em cartas"
   - `type Som = 'giro' | 'tique' | 'trava' | 'acerto' | 'rufar' | 'fanfarra' | 'vitoria' | 'neutro'`
   - `somDaFase(fase: FaseCarta, carta: CartaRevelacao): Som | null`
 
-- [ ] **Step 1: testes que falham** — acrescentar ao arquivo de teste (importando as funções novas):
+- [x] **Step 1: testes que falham** — acrescentar ao arquivo de teste (importando as funções novas):
 
 ```ts
 describe('fases da carta', () => {
@@ -881,10 +881,10 @@ describe('somDaFase', () => {
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar** — `npx jest __tests__/utils/revelacaoInstantanea.test.ts`.
+- [x] **Step 2: rodar e ver falhar** — `npx jest __tests__/utils/revelacaoInstantanea.test.ts`.
   Esperado: FAIL (funções não exportadas).
 
-- [ ] **Step 3: implementação** — acrescentar ao fim de `utils/revelacaoInstantanea.ts`:
+- [x] **Step 3: implementação** — acrescentar ao fim de `utils/revelacaoInstantanea.ts`:
 
 ```ts
 export type FaseCarta = 'suspense' | 'verso' | 'girando' | 'bicho' | 'rolando' | 'aberta';
@@ -979,9 +979,9 @@ export const somDaFase = (fase: FaseCarta, carta: CartaRevelacao): Som | null =>
 };
 ```
 
-- [ ] **Step 4: rodar e ver passar**, com cobertura do arquivo ≥ 90% (comando do Task 4 Step 5).
+- [x] **Step 4: rodar e ver passar**, com cobertura do arquivo ≥ 90% (comando do Task 4 Step 5).
 
-- [ ] **Step 5: commit**
+- [x] **Step 5: commit**
 
 ```bash
 git add utils/revelacaoInstantanea.ts __tests__/utils/revelacaoInstantanea.test.ts
@@ -1008,7 +1008,7 @@ git commit -m "feat(instantaneo): fases e navegação da revelação"
   - `useSonsRevelacao(): (som: Som) => void`
   - `vibrar(forte: boolean): void`
 
-- [ ] **Step 1: instalar e conferir a API**
+- [x] **Step 1: instalar e conferir a API**
 
 ```bash
 npx expo install expo-audio lottie-react-native
@@ -1019,7 +1019,7 @@ Antes de codar, conferir no Context7 (`expo-audio` do SDK 54 e `lottie-react-nat
 e props de `LottieView` (`source`, `autoPlay`, `loop`). Se algum nome mudou, usar o atual nos
 passos abaixo e registrar no Log de progresso.
 
-- [ ] **Step 2: mocks globais** — fim de `__tests__/setup.ts`:
+- [x] **Step 2: mocks globais** — fim de `__tests__/setup.ts`:
 
 ```ts
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
@@ -1048,7 +1048,7 @@ Reanimated real). Se o mock do Reanimated 4 reclamar de `react-native-worklets`,
 `jest.mock('react-native-worklets', () => require('react-native-worklets/lib/module/mock'))`
 (conferir o caminho em `node_modules/react-native-worklets/`) e registrar no Log.
 
-- [ ] **Step 3: tokens** — em `assets/styles/colors.ts`, antes de `} as const;`:
+- [x] **Step 3: tokens** — em `assets/styles/colors.ts`, antes de `} as const;`:
 
 ```ts
   /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
@@ -1064,7 +1064,7 @@ Reanimated real). Se o mock do Reanimated 4 reclamar de `react-native-worklets`,
   },
 ```
 
-- [ ] **Step 4: teste que falha** — `__tests__/components/revelacao/efeitos.test.ts`:
+- [x] **Step 4: teste que falha** — `__tests__/components/revelacao/efeitos.test.ts`:
 
 ```ts
 import { renderHook } from '@testing-library/react-native';
@@ -1108,7 +1108,7 @@ describe('efeitos da revelação', () => {
 
 Run: `npx jest __tests__/components/revelacao/efeitos.test.ts`. Esperado: FAIL (módulo não existe).
 
-- [ ] **Step 5: implementação** — `components/revelacao/efeitos.ts`:
+- [x] **Step 5: implementação** — `components/revelacao/efeitos.ts`:
 
 ```ts
 import { PrinterService } from '@/services/PrinterService';
@@ -1177,7 +1177,7 @@ export function vibrar(forte: boolean): void {
 Enquanto `SONS` estiver vazio, o caminho do player (e o `catch`) não roda; o teste dele entra na
 Task 11, junto dos sons reais. `components/revelacao/` está só no gate global (80%/70%).
 
-- [ ] **Step 6: `assets/revelacao/LICENCAS.md`**
+- [x] **Step 6: `assets/revelacao/LICENCAS.md`**
 
 ```markdown
 # Assets da revelação em cartas
@@ -1189,9 +1189,9 @@ entra no app. Mapa dos arquivos em `components/revelacao/efeitos.ts`.
 |---|---|---|---|
 ```
 
-- [ ] **Step 7: rodar e ver passar** — `npx jest __tests__/components/revelacao/efeitos.test.ts`, depois `npm run typecheck`.
+- [x] **Step 7: rodar e ver passar** — `npx jest __tests__/components/revelacao/efeitos.test.ts`, depois `npm run typecheck`.
 
-- [ ] **Step 8: commit**
+- [x] **Step 8: commit**
 
 ```bash
 git add package.json package-lock.json __tests__/setup.ts assets/styles/colors.ts components/revelacao/efeitos.ts assets/revelacao/LICENCAS.md __tests__/components/revelacao/efeitos.test.ts
@@ -1214,7 +1214,7 @@ git commit -m "feat(instantaneo): efeitos, sons e tokens da revelação"
   - `<CartaResultado carta destaque fase animada leve pequena? />` com `testID="carta-{posicao}"`,
     número em `testID="carta-numero-{posicao}"`, selo `testID="carta-premiada-{posicao}"`.
 
-- [ ] **Step 1: teste do hook que falha** — `__tests__/components/revelacao/useRevelacao.test.ts`:
+- [x] **Step 1: teste do hook que falha** — `__tests__/components/revelacao/useRevelacao.test.ts`:
 
 ```ts
 import { act, renderHook } from '@testing-library/react-native';
@@ -1262,9 +1262,9 @@ it('modo C não tem timer', () => {
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar** — `npx jest __tests__/components/revelacao/useRevelacao.test.ts`.
+- [x] **Step 2: rodar e ver falhar** — `npx jest __tests__/components/revelacao/useRevelacao.test.ts`.
 
-- [ ] **Step 3: hook** — `components/revelacao/useRevelacao.ts`:
+- [x] **Step 3: hook** — `components/revelacao/useRevelacao.ts`:
 
 ```ts
 import {
@@ -1300,9 +1300,9 @@ export function useRevelacao(roteiro: RoteiroRevelacao, modo: ModoRevelacao) {
 }
 ```
 
-- [ ] **Step 4: rodar e ver passar.**
+- [x] **Step 4: rodar e ver passar.**
 
-- [ ] **Step 5: teste da carta que falha** — `__tests__/components/revelacao/CartaResultado.test.tsx`:
+- [x] **Step 5: teste da carta que falha** — `__tests__/components/revelacao/CartaResultado.test.tsx`:
 
 ```tsx
 import { render } from '@testing-library/react-native';
@@ -1345,9 +1345,9 @@ it('número fora do formato aparece como veio, mesmo rolando', () => {
 });
 ```
 
-- [ ] **Step 6: rodar e ver falhar.**
+- [x] **Step 6: rodar e ver falhar.**
 
-- [ ] **Step 7: carta** — `components/revelacao/CartaResultado.tsx`:
+- [x] **Step 7: carta** — `components/revelacao/CartaResultado.tsx`:
 
 ```tsx
 import { colors } from '@/assets/styles/colors';
@@ -1559,9 +1559,9 @@ não sobrescreve a opacidade do pai no React Native. Se o destaque não aparecer
 por cor: `numero` com `colors.gray[500]` e `marcado` com `colors.revelacao.textoCarta`. Decidir no
 smoke (Task 11) e registrar no Log.
 
-- [ ] **Step 8: rodar e ver passar** — `npx jest __tests__/components/revelacao/`.
+- [x] **Step 8: rodar e ver passar** — `npx jest __tests__/components/revelacao/`.
 
-- [ ] **Step 9: commit**
+- [x] **Step 9: commit**
 
 ```bash
 git add components/revelacao/useRevelacao.ts components/revelacao/CartaResultado.tsx __tests__/components/revelacao/
@@ -1582,7 +1582,7 @@ git commit -m "feat(instantaneo): carta do resultado e hook das fases"
   `revelacao-toque`, `revelacao-proximo`, `revelacao-ver-pule`, `revelacao-fechamento`,
   `revelacao-premio`, `revelacao-efeito-1` (Lottie do 1º).
 
-- [ ] **Step 1: testes que falham**
+- [x] **Step 1: testes que falham**
 
 ```tsx
 import { act, fireEvent, render } from '@testing-library/react-native';
@@ -1717,9 +1717,9 @@ it('erro de render cai no onConcluir', () => {
 });
 ```
 
-- [ ] **Step 2: rodar e ver falhar** — `npx jest __tests__/components/revelacao/RevelacaoInstantanea.test.tsx`.
+- [x] **Step 2: rodar e ver falhar** — `npx jest __tests__/components/revelacao/RevelacaoInstantanea.test.tsx`.
 
-- [ ] **Step 3: error boundary** — `components/revelacao/LimiteErro.tsx`:
+- [x] **Step 3: error boundary** — `components/revelacao/LimiteErro.tsx`:
 
 ```tsx
 import { Component, type ReactNode } from 'react';
@@ -1744,7 +1744,7 @@ export default class LimiteErro extends Component<Props, { falhou: boolean }> {
 }
 ```
 
-- [ ] **Step 4: tela** — `components/revelacao/RevelacaoInstantanea.tsx`:
+- [x] **Step 4: tela** — `components/revelacao/RevelacaoInstantanea.tsx`:
 
 ```tsx
 import { colors } from '@/assets/styles/colors';
@@ -1960,10 +1960,10 @@ const styles = StyleSheet.create({
 No teste "erro de render", `cartas: null` faz `item.cartas[...]` lançar dentro de `Revelacao`; o
 `LimiteErro` chama `concluir` uma vez.
 
-- [ ] **Step 5: rodar e ver passar** — `npx jest __tests__/components/revelacao/`. Ajustar os
+- [x] **Step 5: rodar e ver passar** — `npx jest __tests__/components/revelacao/`. Ajustar os
   tempos dos testes só se a soma das fases (Task 5) mudar.
 
-- [ ] **Step 6: commit**
+- [x] **Step 6: commit**
 
 ```bash
 git add components/revelacao/LimiteErro.tsx components/revelacao/RevelacaoInstantanea.tsx __tests__/components/revelacao/RevelacaoInstantanea.test.tsx
@@ -1980,7 +1980,7 @@ git commit -m "feat(instantaneo): tela de revelação em cartas"
 - Consome: `ApostaService.modoResultadoInstantaneo()` (Task 3), `deveRevelar`, `montarRoteiro`,
   `ModoRevelacao`, `RoteiroRevelacao` (Task 4), `RevelacaoInstantanea` (Task 8).
 
-- [ ] **Step 1: testes que falham** — no mock de `@/services/apostaService` do arquivo,
+- [x] **Step 1: testes que falham** — no mock de `@/services/apostaService` do arquivo,
   acrescentar `modoResultadoInstantaneo: jest.fn(() => 'N'),`. Junto dos outros `jest.mock`:
 
 ```ts
@@ -2087,9 +2087,9 @@ No `beforeEach` global do arquivo (onde `carregarVendaPendente` volta para `null
 140), acrescentar `svc.modoResultadoInstantaneo.mockReturnValue('N');` para um teste não vazar o
 modo para o outro.
 
-- [ ] **Step 2: rodar e ver falhar** — `npx jest __tests__/app/preview.test.tsx`.
+- [x] **Step 2: rodar e ver falhar** — `npx jest __tests__/app/preview.test.tsx`.
 
-- [ ] **Step 3: implementação** — em `app/aposta/preview.tsx`:
+- [x] **Step 3: implementação** — em `app/aposta/preview.tsx`:
 
 Imports:
 
@@ -2149,10 +2149,10 @@ No bloco `if (reciboData)`, dentro do `<Screen>`, trocar o `<PuleTermica .../>` 
 Se o `Screen` com `contentStyle={styles.reciboScreen}` limitar a largura ou o fundo da revelação,
 renderizar a revelação fora do `Screen` (direto no `SafeAreaProvider`) e anotar no Log.
 
-- [ ] **Step 4: rodar e ver passar** — `npx jest __tests__/app/preview.test.tsx --coverage --collectCoverageFrom=app/aposta/preview.tsx`.
+- [x] **Step 4: rodar e ver passar** — `npx jest __tests__/app/preview.test.tsx --coverage --collectCoverageFrom=app/aposta/preview.tsx`.
   Esperado: PASS e 90%+ no `preview.tsx`.
 
-- [ ] **Step 5: commit**
+- [x] **Step 5: commit**
 
 ```bash
 git add app/aposta/preview.tsx __tests__/app/preview.test.tsx
@@ -2166,7 +2166,7 @@ git commit -m "feat(instantaneo): revelação em cartas antes do pule"
 - Modify: `docs/exec-plans/tech-debt.md`, `docs/exec-plans/README.md`, `docs/exec-plans/roadmap.md`
 - Modify: `docs/QUALITY_SCORE.md` (se tiver linha da venda instantânea)
 
-- [ ] **Step 1: fluxo-app.md § 5.1** — depois do parágrafo de "Aguarde o sorteio...":
+- [x] **Step 1: fluxo-app.md § 5.1** — depois do parágrafo de "Aguarde o sorteio...":
 
 ```markdown
 Com o modo de resultado da banca em `C` ou `A` (`ModalidadeRestService::jogos`, item 5), o pule
@@ -2178,7 +2178,7 @@ as cartas abertas. "Pular" e o voltar do Android vão direto ao pule. Maquineta 
 Spec: [[2026-12-08-revelacao-cartas-instantaneo]].
 ```
 
-- [ ] **Step 2: tech-debt.md** — itens novos:
+- [x] **Step 2: tech-debt.md** — itens novos:
 
 ```markdown
 - **Arte e sons da revelação em cartas** (2026-12-08): a v1 usa carta em texto, fundo em cor e
@@ -2188,17 +2188,17 @@ Spec: [[2026-12-08-revelacao-cartas-instantaneo]].
 - **Cobertura do `catch` do player de som**: só exercitada quando houver som em `SONS`.
 ```
 
-- [ ] **Step 3: README e roadmap** — em `README.md` (Ativos), linha:
+- [x] **Step 3: README e roadmap** — em `README.md` (Ativos), linha:
   `- [2026-12-08-revelacao-cartas-instantaneo](active/2026-12-08-revelacao-cartas-instantaneo.md) — resultado instantâneo em cartas (modos N/C/A da banca); backend primeiro`.
   No `roadmap.md`, coluna "Em Andamento": `- [ ] Revelação em cartas do instantâneo [[2026-12-08-revelacao-cartas-instantaneo]] #fase/4`.
 
-- [ ] **Step 4: gate completo**
+- [x] **Step 4: gate completo**
 
 Run: `npm run check`
 Esperado: lint, typecheck, testes (com cobertura) e docs:check verdes. No backend,
 `composer check` verde.
 
-- [ ] **Step 5: commit**
+- [x] **Step 5: commit**
 
 ```bash
 git add docs/
@@ -2224,18 +2224,20 @@ const SONS: Partial<Record<Som, number>> = {
   linha correspondente do `tech-debt.md`.
 - [x] **Step 2: Lottie** (trocado por efeitos em código, ver Log) — moedas e raios (LottieFiles, licença livre) em `assets/revelacao/lottie/`,
   `LOTTIE_MOEDAS`/`LOTTIE_RAIOS` com `require`, linha em `LICENCAS.md`.
-- [ ] **Step 3: APK** — dependências nativas novas:
+- [x] **Step 3: APK** — dependências nativas novas:
   `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
-- [ ] **Step 4: smoke** — aplicar a migration no backend de teste, ligar o instantâneo e:
+- [x] **Step 4: smoke** — aplicar a migration no backend de teste, ligar o instantâneo e:
   - [x] modo `N`: pule direto, igual antes;
   - [x] modo `C` em celular: cartas abertas, navegação, fechamento, pule;
-  - [ ] modo `A` em celular médio: fluido, ≤ 15 s por item, som no volume real, vibração;
-  - [ ] modo `A` na CloudPOS: sem Lottie, sem travar;
-  - [ ] "Pular" e voltar do Android em cada fase;
-  - [ ] venda com Milhar + Grupo (dois itens) e venda premiada;
-  - [ ] "reduzir animações" ligado no Android;
-  - [ ] destaque da centena/dezena legível (ver observação da Task 7).
-- [ ] **Step 5: fechar** — `status: concluido`, `git mv` para `completed/`, mover no roadmap e no
+  - [x] modo `A` em celular médio: fluido, ≤ 15 s por item, som no volume real, vibração;
+  - [ ] modo `A` na CloudPOS: sem Lottie, sem travar (**NÃO TESTADO**: sem a maquineta; A32);
+  - [x] "Pular" e voltar do Android em cada fase (por amostra no aparelho; "Pular" em todas as fases
+    também em teste automático; o voltar usa um caminho só, sem depender da fase);
+  - [x] venda com dois itens (Centena + Grupo) e venda premiada;
+  - [x] "reduzir animações" ligado no Android;
+  - [x] destaque da centena/dezena legível (ver observação da Task 7);
+  - [x] som: segue o volume de mídia do aparelho. No silencioso do Android ele toca, e o dono aceitou em 2026-12-26 (ver Log).
+- [x] **Step 5: fechar** — `status: concluido`, `git mv` para `completed/`, mover no roadmap e no
   README, Log de progresso com o resultado do smoke.
 
 ## Referências
@@ -2269,3 +2271,26 @@ const SONS: Partial<Record<Som, number>> = {
   itens, venda premiada (simulada) e arte dos 25 bichos. Sons ouvidos e
   aprovados pelo dono. Faltam: APK release, CloudPOS (o dono testa depois),
   "reduzir animações" e pular ou voltar em cada uma das fases.
+- 2026-12-26: segunda sessão no A71 (Android 13), backend de dev, modo `A` trocado por um proxy local, sem mexer no
+  parâmetro da banca. Bilhetes de teste `jb_id` 55 a 60 e 62. OK: dois itens (Centena + Grupo) com prêmio real de R$ 36,00 (2º e 4º
+  premiados, igual ao `sorteado_colocacao` do banco), venda sem prêmio, números do pule iguais aos das cartas, voltar no giro do
+  1º prêmio e no fechamento, "Pular" com toque duplo, "reduzir animações" (abre no resumo, sem animar) e destaque legível.
+  Corrigido nesta sessão:
+  - Home relê `jogos` ao focar (A74), e resposta antiga não troca o modo da mais nova;
+  - o item levava 16,2 s em build release: o atraso de render de cada fase somava. `useRevelacao` agora desconta o atraso
+    (até 200 ms por fase, nunca na rolagem nem na carta premiada aberta) e o item leva cerca de 14,7 s;
+  - revelação em tela cheia, sem a margem branca do pule (previsto na Task 9);
+  - `sorteado_colocacao` com lixo depois do número ("1abc") não marca carta;
+  - painel: o combo do modo não tem mais opção vazia, que travava o salvar com o campo escondido.
+  Raios do 1º prêmio: a pedido do dono, os traços desenhados em código (`RaiosLuz.tsx`) deram lugar a `raios.webp`, gerada
+  pelo Codex (`gpt-6.3-astra`). Giro mais lento (24 s por volta); na maquineta a imagem fica parada. Conferido no A71 (bilhete 60).
+  A tela escura do 1º prêmio saiu, também a pedido do dono: escondia a floresta atrás da luz (bilhete 62).
+  APK release 1.0.0 (versionCode 4) gerado antes da troca dos raios, e assinado com a chave própria; não instalado no A71, que tem o app debug com outra
+  assinatura. Ele aponta para o `apiBaseUrl` de desenvolvimento do `app.json`: não distribuir.
+  Som no silencioso do Android (A75): decisão do dono em 2026-12-26, fica como está. Baixar o volume do aparelho já baixa o
+  som do jogo. Design ajustado.
+  Pendência: CloudPOS (A32), que o dono testa depois.
+  Revisão do Codex: 9 apontamentos em duas rodadas, 6 corrigidos, 1 encerrado por decisão do dono (A75) e 2 descartados: Home mantém a lista quando a
+  releitura vem vazia ou falha (já era assim, e o backend recusa a venda de jogo desligado) e formato exótico em
+  `sorteado_colocacao` ("0x02"; o valor vem do banco). A troca dos raios e da tela escura veio depois e não passou pelo Codex.
+- 2026-12-26: plano fechado.

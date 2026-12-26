@@ -40,6 +40,7 @@ export const IMAGEM_BICHO: Partial<Record<number, ImageSourcePropType>> = {
 export const IMAGEM_MOLDURA: ImageSourcePropType = require('@/assets/revelacao/moldura.webp');
 export const IMAGEM_VERSO: ImageSourcePropType = require('@/assets/revelacao/verso.webp');
 export const IMAGEM_FUNDO: ImageSourcePropType = require('@/assets/revelacao/fundo-floresta.webp');
+export const IMAGEM_RAIOS: ImageSourcePropType = require('@/assets/revelacao/raios.webp');
 /** Opcionais: sem o arquivo, fica o efeito desenhado em código. */
 export const LOTTIE_MOEDAS: FonteLottie | null = null;
 export const LOTTIE_RAIOS: FonteLottie | null = null;
@@ -63,7 +64,7 @@ export function useSonsRevelacao(): (som: Som) => void {
   const players = useRef<Partial<Record<Som, ReturnType<typeof createAudioPlayer>>>>({});
 
   useEffect(() => {
-    // Modo silencioso do aparelho vale.
+    // Só o iOS cala no silencioso; no Android o som segue o volume de mídia (decisão do dono).
     setAudioModeAsync({ playsInSilentMode: false }).catch(() => {});
     const atuais = players.current;
     // Pré-carrega na abertura: o primeiro giro não pode sair atrasado.

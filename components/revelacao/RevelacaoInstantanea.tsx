@@ -29,8 +29,6 @@ import Vagalumes from '@/components/revelacao/Vagalumes';
 import Animated, {
   BounceIn,
   BounceInDown,
-  FadeIn,
-  FadeOut,
   ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
@@ -124,15 +122,6 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
 
         {passo.tela === 'cartas' && fase ? (
           <Pressable testID="revelacao-toque" style={styles.palco} onPress={acelerar}>
-            {primeiro && animada && (
-              <Animated.View
-                testID="revelacao-escuro"
-                pointerEvents="none"
-                style={styles.escuro}
-                entering={leve ? undefined : FadeIn.duration(600)}
-                exiting={leve ? undefined : FadeOut.duration(300)}
-              />
-            )}
             {comLuz && <RaiosLuz girando={!leve} />}
             {primeiro && !leve && LOTTIE_RAIOS && (fase === 'girando' || fase === 'aberta') && (
               <LottieView testID="revelacao-efeito-1" source={LOTTIE_RAIOS} autoPlay loop={false} style={styles.efeito} />
@@ -252,7 +241,6 @@ const styles = StyleSheet.create({
   titulo: { color: colors.text.inverse, fontFamily: fontFamily.bold, fontSize: 18, textAlign: 'center' },
   subtitulo: { color: colors.revelacao.ciano, fontFamily: fontFamily.medium, fontSize: 14, marginTop: 4 },
   palco: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  escuro: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.revelacao.fundoEscuro, opacity: 0.8 },
   placaPrimeiro: {
     position: 'absolute',
     top: 24,

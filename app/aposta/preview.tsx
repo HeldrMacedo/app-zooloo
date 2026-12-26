@@ -633,7 +633,8 @@ export default function PreviewScreen() {
       >
         {/* Modal e outra janela no Android: os insets da raiz nao propagam. */}
         <SafeAreaProvider>
-          <Screen contentStyle={styles.reciboScreen}>
+          {/* A revelação ocupa a tela toda: a margem branca é só do pule. */}
+          <Screen contentStyle={revelacao ? undefined : styles.reciboScreen}>
             {revelacao ? (
               <RevelacaoInstantanea
                 roteiro={revelacao.roteiro}

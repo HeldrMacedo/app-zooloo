@@ -92,6 +92,7 @@ async function vinculoMudou(venda: VendaPendente): Promise<string | null> {
 export class ApostaService {
   /** Último modo do resultado instantâneo lido em `listarJogos` (a Home recarrega ao focar). */
   private static modoInstantaneo: ModoResultadoInstantaneo = 'N';
+  private static consultaJogos = 0;
 
   /** Modo da revelação em cartas; `N` enquanto a Home não carregou os jogos. */
   static modoResultadoInstantaneo(): ModoResultadoInstantaneo {
@@ -179,6 +180,7 @@ export class ApostaService {
 
   /** Jogos da Home, ligados para a banca toda. Chama `ModalidadeRestService::jogos`. */
   static async listarJogos(): Promise<JogoDisponivel[]> {
+    const vez = ++ApostaService.consultaJogos;
     const response = await apiCall<Record<string, unknown>[] | { data?: Record<string, unknown>[] }>({
       class: 'ModalidadeRestService',
       method: 'jogos',
@@ -196,8 +198,11 @@ export class ApostaService {
       }
       return jogo;
     });
-    ApostaService.modoInstantaneo =
-      jogos.find((j) => j.filtro_banca === FILTRO_BANCA_INSTANTANEO)?.modo_resultado ?? 'N';
+    // Resposta antiga que chega depois não troca o modo da consulta mais nova.
+    if (vez === ApostaService.consultaJogos) {
+      ApostaService.modoInstantaneo =
+        jogos.find((j) => j.filtro_banca === FILTRO_BANCA_INSTANTANEO)?.modo_resultado ?? 'N';
+    }
     return jogos;
   }
   /**

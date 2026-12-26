@@ -10,7 +10,7 @@ import type { JogoDisponivel } from '@/types/aposta';
 import { FILTRO_BANCA_INSTANTANEO, ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const JOGO_DO_BICHO: JogoDisponivel = { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' };
@@ -46,17 +46,20 @@ export default function HomeScreen() {
   // Sem resposta do backend, o Jogo do Bicho continua disponível.
   const [jogos, setJogos] = useState<JogoDisponivel[]>([JOGO_DO_BICHO]);
 
-  useEffect(() => {
-    let ativo = true;
-    ApostaService.listarJogos()
-      .then((lista) => {
-        if (ativo && lista.length > 0) setJogos(lista);
-      })
-      .catch(() => {});
-    return () => {
-      ativo = false;
-    };
-  }, []);
+  // Relê ao focar: a banca pode ligar um jogo ou trocar o modo do resultado instantâneo.
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      ApostaService.listarJogos()
+        .then((lista) => {
+          if (ativo && lista.length > 0) setJogos(lista);
+        })
+        .catch(() => {});
+      return () => {
+        ativo = false;
+      };
+    }, []),
+  );
 
   // Operador com venda sem confirmação. Guarda de quem é: o aviso de um não aparece para o seguinte.
   const operador = user?.id ?? null;

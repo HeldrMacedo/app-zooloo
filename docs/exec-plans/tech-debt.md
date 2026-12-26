@@ -38,8 +38,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 - [ ] [A32](completed/2026-12-22-dt-instantaneos.md) **Revelação na CloudPOS antiga**: a carta não usa mais emoji (imagens
       WebP, com o número do grupo em texto se a imagem falhar). Conferido no A71; falta ver os 25 bichos na maquineta,
       sem cortes nem travamento.
-- [ ] A74 **Modo da revelação só é lido ao montar a Home**: o design diz que a Home recarrega `jogos` ao focar, mas
-      `app/(tabs)/index.tsx` lê uma vez. Se a banca trocar o modo, o vendedor só vê depois de reabrir o app.
 
 ## Cobertura e verificação de app rodando
 

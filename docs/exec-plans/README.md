@@ -37,8 +37,6 @@ Review de 15/12 — A1, A2, A3 e A4 concluídos.
 
 - [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
   falta validar permissões, reconexão, falhas e larguras no Bluetooth (Task 9).
-- [2026-12-08-revelacao-cartas-instantaneo](active/2026-12-08-revelacao-cartas-instantaneo.md) —
-  resultado instantâneo em cartas (modos N/C/A da banca); backend primeiro
 
 Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Planos restantes,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
@@ -57,6 +55,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-08-revelacao-cartas-instantaneo](completed/2026-12-08-revelacao-cartas-instantaneo.md) — resultado instantâneo em cartas, com o
+  modo escolhido pela banca (testado em aparelho em 2026-12-26; falta a CloudPOS, A32)
 - [2026-12-22-dt-instantaneos](completed/2026-12-22-dt-instantaneos.md) — A29/A31/A33/A34: falha de resultado não anuncia
   derrota, arte dos 25 bichos e som por dígito (testado em aparelho em 2026-12-26; falta a CloudPOS, A32)
 - [2026-11-26-meio-pagamento-pix-infinitepay](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) — venda em dinheiro ou

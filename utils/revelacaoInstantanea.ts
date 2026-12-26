@@ -47,7 +47,7 @@ export const colocacoesPremiadas = (texto?: string | null): Set<number> =>
   new Set(
     String(texto ?? '')
       .split(',')
-      .map((p) => Number.parseInt(p.trim(), 10))
+      .map(Number)
       .filter((n) => Number.isInteger(n) && n > 0),
   );
 
@@ -117,7 +117,7 @@ const FASES_COMUM: { fase: FaseCarta; ms: number }[] = [
   { fase: 'aberta', ms: 400 },
 ];
 
-/** 1º prêmio: escurece com rufar, gira mais devagar e trava os dígitos com mais suspense. */
+/** 1º prêmio: suspense com rufar, gira mais devagar e trava os dígitos com mais suspense. */
 const FASES_PRIMEIRO: { fase: FaseCarta; ms: number }[] = [
   { fase: 'suspense', ms: 800 },
   { fase: 'verso', ms: 300 },

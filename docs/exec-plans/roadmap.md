@@ -39,11 +39,11 @@ kanban-plugin: board
 - [x] A4 — P2 e P3 • Comissão, Resetar e cobertura (CR-06, 16, 17) [[2026-12-15-p2-p3-comissao-premios-cobertura]] #fase/revisao
 
 - [ ] Fase 3 — Bluetooth ESC/POS hardening: validar permissões, reconexão, falhas e larguras [[2026-08-04-printer-hardening]] #fase/3
-- [ ] Revelação em cartas do instantâneo [[2026-12-08-revelacao-cartas-instantaneo]] #fase/4
 
 
 ## ✅ Concluído
 
+- [x] Revelação em cartas do instantâneo [[2026-12-08-revelacao-cartas-instantaneo]] #fase/4 ✅ 2026-12-26
 - [x] P1 — Falha de resultado e acabamento da revelação [[2026-12-22-dt-instantaneos]] #divida-tecnica ✅ 2026-12-26
 - [x] P1 — Limite do carrinho e estados do Preview [[2026-12-22-dt-carrinho]] #divida-tecnica ✅ 2026-12-25
 - [x] P1 — Confirmação, atualização e recibos da coleta [[2026-12-22-dt-coleta]] #divida-tecnica ✅ 2026-12-26

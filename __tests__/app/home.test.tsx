@@ -12,7 +12,7 @@ jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ logout: jest.fn(), isLoading: false, user: mockUser }),
 }));
 
-const mockFoco = { cb: null };
+const mockFoco = { cb: null, todos: new Set() };
 const mockMudanca = { fn: null };
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -20,6 +20,7 @@ jest.mock('expo-router', () => {
     router: { push: jest.fn() },
     useFocusEffect: (cb) => {
       mockFoco.cb = cb;
+      mockFoco.todos.add(cb);
       React.useEffect(cb, [cb]);
     },
   };
@@ -112,6 +113,17 @@ describe('HomeScreen', () => {
     await waitFor(() => expect(ApostaService.listarJogos).toHaveBeenCalled());
     expect(getByText('Jogo do Bicho')).toBeTruthy();
     expect(queryByText('Quininha')).toBeNull();
+  });
+
+  it('ao voltar o foco relê os jogos: a banca pode ter ligado um jogo ou trocado o modo do resultado', async () => {
+    mockFoco.todos.clear();
+    const { findByText, queryByText } = render(<HomeScreen />);
+    expect(await findByText('Quininha')).toBeTruthy();
+    expect(queryByText('Mod. Instantânea')).toBeNull();
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue([...JOGOS, INSTANTANEO]);
+    await act(async () => mockFoco.todos.forEach((cb) => void cb()));
+    expect(ApostaService.listarJogos).toHaveBeenCalledTimes(2);
+    expect(await findByText('Mod. Instantânea')).toBeTruthy();
   });
 
   it('abre o fluxo de aposta do Jogo do Bicho', async () => {

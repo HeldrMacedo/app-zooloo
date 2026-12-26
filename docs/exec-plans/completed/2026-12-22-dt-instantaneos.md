@@ -10,7 +10,7 @@ tags: [divida-tecnica, p1]
 
 ## Objetivo
 
-Distinguir falha de entrega de resultado válido e concluir a apresentação em aparelho antigo. Complementa o [plano de cartas](../active/2026-12-08-revelacao-cartas-instantaneo.md). Executar o teste físico uma vez e registrar o resultado também na Task 11 dele.
+Distinguir falha de entrega de resultado válido e concluir a apresentação em aparelho antigo. Complementa o [plano de cartas](2026-12-08-revelacao-cartas-instantaneo.md). Executar o teste físico uma vez e registrar o resultado também na Task 11 dele.
 
 **Arquivos e pontos de intervenção** — components/revelacao/RevelacaoInstantanea.tsx, components/revelacao/CartaResultado.tsx, components/revelacao/efeitos.ts, utils/revelacaoInstantanea.ts, assets/revelacao/LICENCAS.md.
 

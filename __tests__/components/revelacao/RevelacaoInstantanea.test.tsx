@@ -3,7 +3,7 @@ import React from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
 import { ehModoLeve } from '@/components/revelacao/efeitos';
-import type { RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
+import { fasesDaCarta, somDaFase, type RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
 
 jest.mock('@/services/PrinterService', () => ({
   PrinterService: { isInternalPrinterAvailable: jest.fn() },
@@ -108,6 +108,26 @@ it('pular duas vezes chama onConcluir uma vez', () => {
   expect(onConcluir).toHaveBeenCalledTimes(1);
 });
 
+// Índice da fase: 0–4 na carta do 2º, 5–10 na do 1º (que começa no suspense), 11 no resumo.
+const FASES = [...fasesDaCarta(2), ...fasesDaCarta(1)];
+it.each([...FASES.map((f, i) => [i, f.fase] as const), [FASES.length, 'resumo'] as const])(
+  'pular na etapa %i (%s) conclui uma vez',
+  async (etapa) => {
+    const onConcluir = jest.fn();
+    const { getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={onConcluir} />);
+    await act(async () => {});
+    for (const { ms } of FASES.slice(0, etapa)) act(() => jest.advanceTimersByTime(ms));
+    // Prova que chegou na etapa: o som dela (nas que têm som) ou o botão do resumo.
+    const som = FASES[etapa] && somDaFase(FASES[etapa].fase, carta(etapa < 5 ? 2 : 1, etapa >= 5));
+    if (som) expect(mockTocar).toHaveBeenLastCalledWith(som);
+    if (etapa === FASES.length) expect(getByTestId('revelacao-proximo')).toBeTruthy();
+    expect(onConcluir).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId('revelacao-pular'));
+    act(() => jest.advanceTimersByTime(10000));
+    expect(onConcluir).toHaveBeenCalledTimes(1);
+  },
+);
+
 it('POS: sem Lottie no 1º prêmio', async () => {
   (ehModoLeve as jest.Mock).mockResolvedValue(true);
   const { queryByTestId, getByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
@@ -124,14 +144,15 @@ it('POS: sem Lottie no 1º prêmio', async () => {
   expect(queryByTestId('revelacao-brilho')).toBeTruthy();
 });
 
-it('modo A no celular: vagalumes, tela escura e raios no 1º prêmio', async () => {
-  const { getByTestId, queryByTestId } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
+it('modo A no celular: vagalumes, placa e raios no 1º prêmio, sem escurecer a floresta', async () => {
+  const { getByTestId, getByText, queryByTestId, queryByText } = render(<RevelacaoInstantanea roteiro={roteiro()} modo="A" onConcluir={jest.fn()} />);
   await act(async () => {});
   expect(getByTestId('revelacao-vagalumes')).toBeTruthy();
-  expect(queryByTestId('revelacao-escuro')).toBeNull(); // 2º prêmio: sem suspense
+  expect(queryByText('1º PRÊMIO')).toBeNull(); // 2º prêmio: sem suspense
   fireEvent.press(getByTestId('revelacao-toque'));
   act(() => jest.advanceTimersByTime(400)); // pousa a 2ª
-  expect(getByTestId('revelacao-escuro')).toBeTruthy();
+  expect(getByText('1º PRÊMIO')).toBeTruthy();
+  expect(queryByTestId('revelacao-escuro')).toBeNull();
   expect(queryByTestId('revelacao-raios')).toBeNull();
   act(() => jest.advanceTimersByTime(800)); // suspense
   act(() => jest.advanceTimersByTime(300)); // verso

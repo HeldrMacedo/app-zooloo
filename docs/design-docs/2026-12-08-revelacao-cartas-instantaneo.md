@@ -1,7 +1,7 @@
 # Revelação em cartas do resultado instantâneo
 
 **Data:** 2026-12-08
-**Status:** aprovado em 2026-12-08; implementado (falta Task 11: assets e smoke em aparelho)
+**Status:** aprovado em 2026-12-08; implementado (falta conferir na CloudPOS, A32)
 **Depende de:** [jogos instantâneos](../exec-plans/completed/2026-12-05-jogos-instantaneos.md)
 (venda e pule já prontos)
 
@@ -52,7 +52,8 @@ Ver [golden-principles.md](golden-principles.md).
   suas cartas; o vendedor avança com "Próximo item". Cada item tem o seu sorteio no backend.
 - **Desfecho:** carta premiada ganha destaque; no fim, tela de fechamento com o `premio_total`,
   depois o pule.
-- **Som:** sim, com `expo-audio`, respeitando o modo silencioso do aparelho.
+- **Som:** sim, com `expo-audio`, no volume de mídia do aparelho. O silencioso do Android não cala o som
+  (decisão do dono em 2026-12-26).
 - **Configuração no backend**, entregue ao app pelo `ModalidadeRestService::jogos` (o card da
   Home já vem dali). O modo é da banca, não do bilhete.
 - **Técnica:** Reanimated 4 (já instalado) para giro, rolagem e brilho; `lottie-react-native`
@@ -138,7 +139,7 @@ Cada carta do 5º ao 2º, cerca de 2,2 s:
 6. Carta premiada: borda dourada, selo "PREMIADO", som de acerto, vibração forte.
 7. Carta encolhe para o seu espaço na faixa (400 ms).
 
-1º prêmio, cerca de 4,5 s: tela escurece e a placa "1º PRÊMIO" desce com rufar de tambor
+1º prêmio, cerca de 4,5 s: a placa "1º PRÊMIO" desce com rufar de tambor
 (800 ms); a carta treme, gira três voltas mais lentas com raios de luz atrás; dígitos travam com
 250 ms entre eles, o último com suspense; moldura dourada, moedas (Lottie) e fanfarra.
 
