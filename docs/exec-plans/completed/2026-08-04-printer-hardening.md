@@ -1,15 +1,15 @@
 ---
 created: 2026-08-04
-updated: 2026-12-22
+updated: 2026-12-26
 fase: Fase 3
-status: em-andamento
-tags: [tarefa, status/em-andamento, impressao]
+status: concluido
+tags: [tarefa, status/concluido, impressao]
 ---
 
 # Impressão térmica — validação final do Bluetooth ESC/POS
 
-As Tasks 1–8 foram implementadas. A Task 9 continua aberta para validar permissões,
-reconexão, falhas e larguras de papel. Registrar os resultados abaixo antes de arquivar.
+As Tasks 1–8 foram implementadas. Na Task 9, permissões, aviso sem preferida e web foram conferidos. O que
+depende de papel ficou NÃO TESTADO por falta de impressora e segue na [dívida técnica](../tech-debt.md) (A44 e A76).
 
 ## O que já foi validado
 
@@ -27,21 +27,22 @@ Usar Android 12+ com térmica pareada. Em Ajustes, escolher Bluetooth explicitam
 se houver impressora interna. Usar dados de teste e anotar modelo do aparelho, Android,
 versão do APK, impressora, largura e resultado de cada cenário. Não anexar códigos reais.
 
-- [ ] Negar a permissão Bluetooth e abrir Ajustes. Conferir o aviso e a ausência de
+- [x] Negar a permissão Bluetooth e abrir Ajustes. Conferir o aviso e a ausência de
   conexão. Conceder a permissão, recarregar e conferir a lista de pareadas.
-- [ ] Conectar e imprimir o cupom de teste. Conferir a régua em uma linha e os acentos
+- [ ] **NÃO TESTADO (A76)** — Conectar e imprimir o cupom de teste. Conferir a régua em uma linha e os acentos
   de “ÁÉÍÓÚ ÂÊÔ ÃÕ Ç”, especialmente na térmica que apresentou erro antes do ajuste PC850.
-- [ ] Encerrar o processo e reabrir. Imprimir sem selecionar novamente a preferida.
+- [ ] **NÃO TESTADO (A76)** — Encerrar o processo e reabrir. Imprimir sem selecionar novamente a preferida.
   Desconectar e conferir que a preferência continua salva. Esquecer a impressora,
   reabrir e conferir que não reconecta.
-- [ ] Sem preferida, imprimir um pule. Conferir o aviso e a opção de compartilhar
+- [ ] **PARCIAL (A76)** — Aviso e compartilhamento sem preferida: OK. Com a preferida desligada: NÃO TESTADO.
+  Sem preferida, imprimir um pule. Conferir o aviso e a opção de compartilhar
   a imagem. Repetir com a preferida desligada e verificar que não há falso sucesso.
-- [ ] Reconectar e preencher a matriz. Conferir que não há texto cortado, que os
+- [ ] **NÃO TESTADO (A44)** — Reconectar e preencher a matriz. Conferir que não há texto cortado, que os
   valores coincidem com a resposta do backend e que o QR do pule continua legível.
   Conferir também a identificação de segunda via quando aplicável.
-- [ ] Na web, verificar a impressão pelo navegador e o compartilhamento de texto
+- [x] Na web, verificar a impressão pelo navegador e o compartilhamento de texto
   quando `window.print` estiver ausente.
-- [ ] Rodar `npm run check` e `npm run test:native` (JVM, texto ESC/POS e QR).
+- [x] Rodar `npm run check` e `npm run test:native` (JVM, texto ESC/POS e QR).
   Registrar os resultados e atualizar [dívida técnica](../tech-debt.md) e roadmap.
 
 | Documento | 32 colunas (58 mm) | 48 colunas (80 mm) | Ajuste manual (anotar colunas) |
@@ -61,6 +62,28 @@ versão do APK, impressora, largura e resultado de cada cenário. Não anexar c�
   Hoje o pule usa `imprimir` com resultado detalhado, largura de `colunasDoBackend` e QR.
   `printReceipt` continua como API booleana. Os testes anteriores de QR e CloudPOS
   não documentam toda a matriz Bluetooth.
+- 2026-12-26 — Task 9 em andamento. Galaxy A71 (SM-A715F), Android 13, APK de depuração 1.0.0 (versionCode 2),
+  térmica pareada EXBOM IMP-TMP58ABT (58 mm).
+  - Permissão negada: aviso exibido, lista vazia e nenhuma conexão. Concedida e atualizada: a lista de pareadas voltou.
+    Depois de duas recusas o Android não pergunta mais; é preciso liberar nos ajustes do sistema.
+  - Impressora fora de alcance ou desligada: "Falha ao conectar", sem falso sucesso e sem salvar a preferida.
+  - Sem preferida: pule de teste (instantânea, R$ 1,00, banco de dev) mostrou "Impressora não conectada" e
+    "Compartilhar" abriu a folha do sistema com a imagem.
+  - Web: o app não abria, porque o `lottie-react-native` pede `@lottiefiles/dotlottie-react`, que não está instalado.
+    `components/revelacao/Lottie.web.tsx` tira o efeito só na web. A impressão saía com o topo cortado e sem QR (o navegador
+    imprime a área visível, sem fundos); `utils/imprimirWeb.ts` imprime uma cópia do cupom. Conferido em PDF com
+    backend simulado: 1 e 30 apostas, QR decodificado. Sem `window.print`, compartilha o texto.
+  - Falha na escrita Bluetooth deixava o socket marcado como conectado e as impressões seguintes falhavam até
+    desconectar à mão. Agora o serviço fecha o socket, sem reenviar o cupom, e Ajustes tira a marca de conectada.
+    Coberto por teste automatizado; falta repetir com a impressora.
+  - Revisão do Codex, rodada 1 (3 apontamentos, todos corrigidos com teste): Ajustes confere a conexão ao voltar para a
+    aba e ao atualizar; na web, falha ao imprimir ou compartilhar avisa pelo `alert` do navegador (o `Alert` do
+    react-native-web não abre).
+  - Rodada 2: corrigidas a marca da impressora anterior ao trocar por uma desligada e a reconexão feita em outra tela.
+    Descartado o aviso em `AbortError`: é o mesmo erro do cancelamento pelo usuário, e o navegador não os distingue.
+  - Rodada 3 (última): se a preferida não puder ser salva, `connect` fecha o socket, com teste. Essa linha não passou por nova revisão.
+  - Verificação: `npm run check` (1330 testes) e `npm run test:native` (10 testes) verdes.
+  - Encerrado por decisão do responsável, sem impressora disponível. O que depende de papel passou para A44 e A76.
 
 <details>
 <summary>Histórico das Tasks 1–8 de agosto (código e instruções da época)</summary>

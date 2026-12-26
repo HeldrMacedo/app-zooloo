@@ -64,8 +64,12 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Impressora Bluetooth
 
-- [ ] [A44](active/2026-12-22-dt-pos.md) Validar pela [matriz da Task 9](active/2026-08-04-printer-hardening.md) pule, recibo, prêmio, resultados e relatórios em 32 (58 mm), 48 (80 mm) e
+- [ ] [A44](active/2026-12-22-dt-pos.md) Validar pela [matriz da Task 9](completed/2026-08-04-printer-hardening.md) pule, recibo, prêmio, resultados e relatórios em 32 (58 mm), 48 (80 mm) e
       numa largura ajustada com − / +.
+- [ ] [A76](completed/2026-08-04-printer-hardening.md) Repetir com a térmica ligada (sem impressora disponível em 2026-12-26): cupom de teste
+      com régua e acentos (PC850); fechar o app, reabrir e imprimir na preferida; Desconectar mantém a preferida e
+      Limpar não reconecta; imprimir com a preferida desligada sem falso sucesso; e desligar e religar a impressora com
+      o app conectado: a primeira impressão pode falhar, a seguinte deve reconectar sozinha.
 
 ## Pós-venda (bilhetes)
 

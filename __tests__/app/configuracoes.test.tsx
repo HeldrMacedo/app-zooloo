@@ -12,6 +12,14 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: (props: { name: string }) => React.createElement(Text, null, props.name) };
 });
 
+let mockAoFocar: () => void;
+jest.mock('expo-router', () => ({
+  useFocusEffect: (cb: () => void) => {
+    mockAoFocar = cb;
+    require('react').useEffect(cb, [cb]);
+  },
+}));
+
 jest.mock('@/services/PrinterService', () => ({
   PrinterService: {
     isInternalPrinterAvailable: jest.fn(),
@@ -26,6 +34,8 @@ jest.mock('@/services/PrinterService', () => ({
     isConnected: jest.fn(),
     ensureConnected: jest.fn(),
     imprimir: jest.fn(),
+    connect: jest.fn(),
+    disconnect: jest.fn(),
   },
 }));
 
@@ -42,7 +52,7 @@ beforeEach(() => {
   svc.getPreferredPrinter.mockResolvedValue(null);
   svc.getPairedDevices.mockResolvedValue([]);
   svc.isConnected.mockResolvedValue(false);
-  svc.ensureConnected.mockResolvedValue(false);
+  svc.ensureConnected.mockImplementation(() => svc.isConnected());
 });
 
 describe('Ajustes — impressora interna da maquineta', () => {
@@ -95,6 +105,64 @@ describe('Ajustes — impressora interna da maquineta', () => {
       fireEvent.press(botao);
     });
     expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Impressora sem papel ou com a tampa aberta.');
+  });
+});
+
+describe('Ajustes — conexão perdida', () => {
+  it('cupom de teste que falha tira a marca de conectada e mantém a preferida', async () => {
+    svc.isInternalPrinterAvailable.mockResolvedValue(false);
+    svc.getPreferredPrinter.mockResolvedValue({ name: 'MTP-II', macAddress: 'AA:BB' });
+    svc.getPairedDevices.mockResolvedValue([{ name: 'MTP-II', macAddress: 'AA:BB' }]);
+    svc.isConnected.mockResolvedValue(true);
+    svc.imprimir.mockImplementation(async () => {
+      svc.isConnected.mockResolvedValue(false);
+      return { ok: false, motivo: 'erro', mensagem: 'Falha ao imprimir.' };
+    });
+    const { findByText, getByText, queryByText } = render(<ConfiguracoesScreen />);
+    await findByText('Desconectar');
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Cupom de Teste'));
+    });
+    expect(queryByText('Desconectar')).toBeNull();
+    expect(getByText('Preferida: MTP-II (AA:BB)')).toBeTruthy();
+  });
+
+  it.each([
+    ['ao voltar para a aba', async () => mockAoFocar()],
+    ['ao atualizar sem conseguir reconectar', async (tela) => fireEvent.press(tela.getByText('Atualizar'))],
+  ])('%s, conexão perdida em outra tela tira a marca de conectada', async (_caso, acao) => {
+    svc.getPreferredPrinter.mockResolvedValue({ name: 'MTP-II', macAddress: 'AA:BB' });
+    svc.isConnected.mockResolvedValue(true);
+    const tela = render(<ConfiguracoesScreen />);
+    await tela.findByText('Desconectar');
+    svc.isConnected.mockResolvedValue(false);
+    await act(async () => {
+      await acao(tela);
+    });
+    expect(tela.queryByText('Desconectar')).toBeNull();
+  });
+
+  it('trocar para uma impressora desligada tira a marca da anterior', async () => {
+    svc.getPreferredPrinter.mockResolvedValue({ name: 'MTP-II', macAddress: 'AA:BB' });
+    svc.getPairedDevices.mockResolvedValue([{ name: 'OUTRA', macAddress: 'CC:DD' }]);
+    svc.isConnected.mockResolvedValue(true);
+    svc.connect.mockResolvedValue(false);
+    const { findByText, getByText, queryByText } = render(<ConfiguracoesScreen />);
+    await findByText('Desconectar');
+    await act(async () => {
+      fireEvent.press(getByText('OUTRA'));
+    });
+    expect(queryByText('Desconectar')).toBeNull();
+  });
+
+  it('reconexão feita em outra tela aparece ao voltar para a aba', async () => {
+    svc.getPreferredPrinter.mockResolvedValue({ name: 'MTP-II', macAddress: 'AA:BB' });
+    const { findByText, getByText, queryByText } = render(<ConfiguracoesScreen />);
+    await findByText('Preferida: MTP-II (AA:BB)');
+    expect(queryByText('Desconectar')).toBeNull();
+    svc.isConnected.mockResolvedValue(true);
+    await act(async () => mockAoFocar());
+    expect(getByText('Desconectar')).toBeTruthy();
   });
 });
 

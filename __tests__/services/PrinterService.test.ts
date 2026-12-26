@@ -104,6 +104,13 @@ describe('PrinterService', () => {
     });
   });
 
+  it('sem conseguir salvar a preferida, fecha o socket: não imprime numa impressora que Ajustes não mostra', async () => {
+    (ZoolooPrinterModule.connect as jest.Mock).mockResolvedValue(true);
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disco cheio'));
+    expect(await PrinterService.connect('CC:DD', 'B')).toBe(false);
+    expect(ZoolooPrinterModule.disconnect).toHaveBeenCalledTimes(1);
+  });
+
   it('salva e recupera impressora preferida', async () => {
     await PrinterService.savePreferredPrinter({
       name: 'MTP-II',
@@ -144,6 +151,13 @@ describe('PrinterService', () => {
 
     expect(success).toBe(true);
     expect(ZoolooPrinterModule.printLines).toHaveBeenCalledWith(lines, null);
+  });
+
+  it('falha na escrita fecha o socket, para a próxima impressão reconectar, sem reenviar o cupom', async () => {
+    (ZoolooPrinterModule.printLines as jest.Mock).mockResolvedValue(false);
+    expect(await PrinterService.imprimir(['A'])).toEqual({ ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO });
+    expect(ZoolooPrinterModule.disconnect).toHaveBeenCalledTimes(1);
+    expect(ZoolooPrinterModule.printLines).toHaveBeenCalledTimes(1);
   });
 
   it('fallback legado: retorna false se printCommand falhar', async () => {

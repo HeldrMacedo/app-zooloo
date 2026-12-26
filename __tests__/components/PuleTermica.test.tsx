@@ -1,7 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import React from 'react';
-import { Alert, Linking, Share } from 'react-native';
+import { Alert, Linking, Platform, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import PuleTermica from '@/components/PuleTermica';
 import { PrinterService } from '@/services/PrinterService';
@@ -368,5 +368,51 @@ describe('PuleTermica — jogo instantâneo', () => {
     const { queryByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
     expect(queryByText('Resultado JI:')).toBeNull();
     expect(queryByText(/^Prêmio:/)).toBeNull();
+  });
+});
+
+describe('PuleTermica — impressão na web', () => {
+  const osOriginal = Platform.OS;
+  const g = globalThis as any;
+  const { print, alert } = g;
+
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    g.alert = jest.fn();
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: osOriginal });
+    g.print = print;
+    g.alert = alert;
+  });
+
+  const imprimir = async () => {
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+  };
+
+  it('sem window.print compartilha o texto', async () => {
+    g.print = undefined;
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as any);
+    await imprimir();
+    expect(share.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('AB12CD34') });
+    expect(g.alert).not.toHaveBeenCalled();
+  });
+
+  it('sem window.print nem compartilhamento avisa pelo navegador', async () => {
+    g.print = undefined;
+    jest.spyOn(Share, 'share').mockRejectedValue(new Error('sem suporte'));
+    await imprimir();
+    expect(g.alert).toHaveBeenCalledWith('Não foi possível imprimir nem compartilhar o comprovante.');
+  });
+
+  it('impressão que lança avisa em vez de falhar calada', async () => {
+    // Sem DOM neste ambiente, a montagem da folha lança como um print bloqueado.
+    g.print = jest.fn();
+    await imprimir();
+    expect(g.alert).toHaveBeenCalledWith('Não foi possível imprimir nem compartilhar o comprovante.');
   });
 });

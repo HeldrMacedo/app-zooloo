@@ -21,6 +21,7 @@ import {
   tituloPule,
 } from '@/utils/comprovante';
 import { falhaResultado } from '@/utils/jogoInstantaneo';
+import { imprimirElemento } from '@/utils/imprimirWeb';
 import { conteudoQrPule, matrizQr } from '@/utils/qrCode';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -89,14 +90,17 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
 
   const handleImprimir = async () => {
     if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && (window as { print?: () => void }).print) {
-        (window as { print: () => void }).print();
-        return;
-      }
       try {
+        if (typeof window !== 'undefined' && (window as { print?: () => void }).print) {
+          imprimirElemento(ticketRef.current as unknown as HTMLElement);
+          return;
+        }
         await Share.share({ title: 'Comprovante Zooloo', message: gerarLinhasComprovante(data, { segundaVia }).join('\n') });
-      } catch {
-        Alert.alert('Impressão', 'Não foi possível compartilhar o comprovante.');
+      } catch (e) {
+        // Fechar a folha de compartilhamento não é falha. O Alert do react-native-web não abre.
+        if ((e as Error)?.name !== 'AbortError') {
+          globalThis.alert?.('Não foi possível imprimir nem compartilhar o comprovante.');
+        }
       }
       return;
     }

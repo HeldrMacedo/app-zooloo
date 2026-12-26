@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import {
@@ -66,15 +67,8 @@ export default function ConfiguracoesScreen() {
       const pairedDevices = await PrinterService.getPairedDevices();
       setDevices(pairedDevices);
 
-      const alreadyConnected = await PrinterService.isConnected();
-      if (alreadyConnected && preferredPrinter) {
-        setConnectedDevice(preferredPrinter.macAddress);
-      } else if (preferredPrinter) {
-        const reconnected = await PrinterService.ensureConnected();
-        if (reconnected) {
-          setConnectedDevice(preferredPrinter.macAddress);
-        }
-      }
+      const conectada = preferredPrinter && (await PrinterService.ensureConnected());
+      setConnectedDevice(conectada ? preferredPrinter.macAddress : null);
     } catch (error) {
       console.error(error);
       Alert.alert('Erro', 'Não foi possível buscar as impressoras pareadas.');
@@ -87,11 +81,22 @@ export default function ConfiguracoesScreen() {
     loadDevices();
   }, [loadDevices]);
 
+  // Imprimir em outra tela pode derrubar ou refazer a conexão; a aba continua montada.
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        const conectada = (await PrinterService.isConnected()) ? await PrinterService.getPreferredPrinter() : null;
+        setConnectedDevice(conectada?.macAddress ?? null);
+      })();
+    }, []),
+  );
+
   const handleConnect = async (device: BluetoothDevice) => {
     setConnectingTo(device.macAddress);
     try {
       if (connectedDevice) {
         await PrinterService.disconnect();
+        setConnectedDevice(null);
       }
 
       const success = await PrinterService.connect(device.macAddress, device.name);
@@ -158,9 +163,7 @@ export default function ConfiguracoesScreen() {
       } else {
         Alert.alert('Erro', r.mensagem);
       }
-      if (preferred && (await PrinterService.isConnected())) {
-        setConnectedDevice(preferred.macAddress);
-      }
+      setConnectedDevice(preferred && (await PrinterService.isConnected()) ? preferred.macAddress : null);
     } finally {
       setPrinting(false);
     }

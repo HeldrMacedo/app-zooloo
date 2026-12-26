@@ -11,7 +11,7 @@ exec-plan que mexe na área. Última revisão: 2026-12-26.
 | Pix na venda | B- | Escolha do meio, espera, retomada e cancelamento com testes e gate de 90%; conferido em aparelho em 2026-12-26 com a InfinitePay simulada | Venda real com estorno e checkout na maquineta (A73) |
 | Lotinha / Quininha / Seninha | B | Cartela, surpresa, lote, carrinho por jogo e pule com testes; `dezenas.tsx` e `cartelaDezenas.ts` no gate de 90% | Sem amostra real de venda no legado (`../zooloo` tech-debt) |
 | Jogos instantâneos | B+ | Resultado validado antes de revelar, consulta sem nova venda, cartas com arte própria e sons, com testes; conferido em aparelho em 2026-12-26 | Ver a revelação na CloudPOS antiga (A32) |
-| Impressão Bluetooth | B | Hardening feito; falta smoke no device | Task 9 do printer-hardening |
+| Impressão Bluetooth | B | Permissões e avisos conferidos em aparelho em 2026-12-26; queda da conexão coberta só por teste automatizado | Conferir no papel (A44, A76) |
 | Impressão interna (CloudPOS) | C | SDK oficial integrado, erros tratados e testados no JS; nunca rodou numa maquineta (smoke CloudPOS pendente) | Smoke na maquineta ([[2026-11-26-impressora-cloudpos]]) |
 | Bilhetes / cancelamento / prêmio | B | Lista, detalhe, 2ª via, cancelamento, leitor de QR e pagamento entregues com testes | Conferir a 2ª via do prêmio na térmica |
 | Caixa / relatórios / fechamento | B+ | Caixa, movimento, comissão, resultados e fechamento entregues com testes; comissão segue a permissão devolvida pelo servidor na última consulta (tela conferida em aparelho em 2026-12-22) | Conferir a impressão na térmica |

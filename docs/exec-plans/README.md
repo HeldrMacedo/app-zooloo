@@ -35,9 +35,6 @@ Sessão e recuperação local podem começar juntas. Para pendência e repetiç�
 
 Review de 15/12 — A1, A2, A3 e A4 concluídos.
 
-- [2026-08-04-printer-hardening](active/2026-08-04-printer-hardening.md) — Tasks 1–8 feitas;
-  falta validar permissões, reconexão, falhas e larguras no Bluetooth (Task 9).
-
 Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Planos restantes,
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
@@ -55,6 +52,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-08-04-printer-hardening](completed/2026-08-04-printer-hardening.md) — Bluetooth ESC/POS: permissões, reconexão e
+  impressão web corrigida (testado em aparelho sem impressora em 2026-12-26; falta conferir no papel, A44 e A76)
 - [2026-12-08-revelacao-cartas-instantaneo](completed/2026-12-08-revelacao-cartas-instantaneo.md) — resultado instantâneo em cartas, com o
   modo escolhido pela banca (testado em aparelho em 2026-12-26; falta a CloudPOS, A32)
 - [2026-12-22-dt-instantaneos](completed/2026-12-22-dt-instantaneos.md) — A29/A31/A33/A34: falha de resultado não anuncia

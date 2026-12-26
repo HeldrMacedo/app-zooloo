@@ -174,6 +174,7 @@ export class PrinterService {
       return success;
     } catch (error) {
       console.error('Erro ao conectar com a impressora:', error);
+      await PrinterService.disconnect();
       return false;
     }
   }
@@ -274,9 +275,10 @@ export class PrinterService {
       if (!(await PrinterService.ensureConnected())) {
         return { ok: false, motivo: 'sem-impressora', mensagem: MSG_SEM_IMPRESSORA };
       }
-      return (await PrinterService.printBluetoothReceipt(lines, options?.qr ?? null))
-        ? { ok: true }
-        : { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };
+      if (await PrinterService.printBluetoothReceipt(lines, options?.qr ?? null)) return { ok: true };
+      // O Android segue dizendo "conectado" depois de a impressora cair: fecha para a próxima reconectar.
+      await PrinterService.disconnect();
+      return { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };
     } catch (error) {
       console.error('Erro ao imprimir cupom:', error);
       return { ok: false, motivo: 'erro', mensagem: MSG_FALHA_IMPRESSAO };

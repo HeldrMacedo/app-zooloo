@@ -13,7 +13,7 @@ import {
 import { useRevelacao } from '@/components/revelacao/useRevelacao';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { somDaFase, travasDosDigitos, type ModoRevelacao, type RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
-import LottieView from 'lottie-react-native';
+import LottieView from '@/components/revelacao/Lottie';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ImageBackground,
