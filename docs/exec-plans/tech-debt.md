@@ -108,6 +108,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Pix na venda
 
-- [ ] [A73](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) Venda real no Pix de R$ 1,00 com estorno, quando houver chave e URL HTTPS
+- [ ] [A73](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) Venda real no Pix de R$ 1,00 com estorno, quando houver URL HTTPS
       (B96 no backend). Conferir se o checkout e o QR ficam legíveis na maquineta e se há navegador instalado nela. Até
       agora só aposta instantânea foi vendida no Pix em aparelho; repetir com Jogo do Bicho.
