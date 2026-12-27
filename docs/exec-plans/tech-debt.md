@@ -83,14 +83,6 @@ que exigem decisão da banca. O que resta depende do jurídico.
 - [ ] [A48](active/2026-12-22-dt-pos.md) Validar em aparelho: impressão do cupom de resultados na térmica e a imagem compartilhada
       (dia com várias extrações, rolagem longa).
 
-## Atualização do app (versão mínima e release)
-
-- [ ] [A49](active/2026-12-22-dt-release.md) `./gradlew aR` (nome abreviado da task) não imprime a mensagem "Assinatura de release
-      ausente" de `plugins/withReleaseSigning.js` (a checagem olha `taskNames` por conter
-      "release", e `aR` não contém essa palavra) — mas a validação de assinatura do próprio AGP
-      ainda falha o build sem as propriedades `ZOOLOO_*`, só com uma mensagem genérica. Ajustar a
-      checagem de nome de task para cobrir abreviações, se incomodar na prática.
-
 ## Coleta
 
 - [ ] [A55](completed/2026-12-22-dt-coleta.md) Conferir o papel do recibo de coleta: via original, 2ª via e falta de papel. Matar o

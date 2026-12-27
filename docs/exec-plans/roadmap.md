@@ -14,7 +14,6 @@ kanban-plugin: board
 
 - [x] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica ✅ 2026-12-25
 - [ ] P2 — Homologação de impressão, relatórios e pós-venda [[2026-12-22-dt-pos]] #divida-tecnica
-- [ ] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica
 - [x] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica
 
 - [x] Quininha, Seninha e Lotinha + home com os 4 jogos [[2026-11-26-jogos-quininha-seninha-lotinha]] #fase/4
@@ -40,6 +39,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica ✅ 2026-12-26
 - [x] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica ✅ 2026-12-26
 - [x] P2 — Regras de código, contratos e automação de PR [[2026-12-22-dt-qualidade]] #divida-tecnica ✅ 2026-12-26
 - [x] Fase 3 — Bluetooth ESC/POS hardening (falta conferir no papel: A44, A76) [[2026-08-04-printer-hardening]] #fase/3 ✅ 2026-12-26

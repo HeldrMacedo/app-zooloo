@@ -13,17 +13,29 @@ const SIGNING_RELEASE = `
                 storePassword project.property('ZOOLOO_STORE_PASSWORD')
                 keyAlias project.property('ZOOLOO_KEY_ALIAS')
                 keyPassword project.property('ZOOLOO_KEY_PASSWORD')
-            } else if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }) {
-                throw new GradleException('Assinatura de release ausente: defina ' + props.join(', ') + ' em ~/.gradle/gradle.properties.')
+            } else {
+                def recusar = {
+                    throw new GradleException('Assinatura de release ausente: defina ' + props.join(', ') + ' em ~/.gradle/gradle.properties.')
+                }
+                // Sem assinatura o AGP nem cria a installRelease: só dá para vê-la pelo nome pedido.
+                if (gradle.startParameter.taskNames.any { it.tokenize(':').contains('installRelease') }) recusar()
+                // As demais, pelas tarefas resolvidas: cobre abreviações (aR) e não barra tarefa que
+                // só tem "release" no nome.
+                gradle.taskGraph.whenReady { grafo ->
+                    if (['packageRelease', 'packageReleaseBundle'].any { grafo.hasTask(project.path + ':' + it) }) recusar()
+                }
             }
         }`;
+
+const BLOCO_INJETADO = new RegExp(`\\n {8}release \\{\\n {12}${MARCA}[\\s\\S]*?\\n {8}\\}`);
 
 /**
  * Injeta signingConfigs.release e troca a assinatura do buildType release. Exportada para teste;
  * o android/ é gerado pelo `expo prebuild`, por isso a mudança vive num config plugin.
  */
 function aplicarAssinaturaRelease(gradle) {
-  if (gradle.includes(MARCA)) return gradle;
+  // Prebuild sem --clean mantém o build.gradle: troca o bloco que uma versão anterior deixou.
+  if (gradle.includes(MARCA)) return gradle.replace(BLOCO_INJETADO, () => SIGNING_RELEASE);
   const comConfig = gradle.replace(/signingConfigs\s*\{/, (m) => `${m}${SIGNING_RELEASE}`);
   return comConfig.replace(
     /(buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?)signingConfig signingConfigs\.debug/,
