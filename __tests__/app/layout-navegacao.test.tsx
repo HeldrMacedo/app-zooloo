@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import RootLayout from '../../app/_layout';
+import { sanitizarEvento } from '@/services/relatorioFalhas';
 
 // Navegação de verdade (o setup global troca o expo-router por um dublê).
 jest.unmock('expo-router');
@@ -106,4 +107,12 @@ describe('RootLayout — navegação', () => {
     abrirLink('/atualizar', logado);
     expect(screen.getByText('atualizar')).toBeTruthy();
   });
+});
+
+it('o relatório de falhas leva o terminal da sessão e o esquece ao sair', () => {
+  mockAuth = { user: { id: '1' }, terminal: { terminal_id: 9, serial: 'X' }, isAuthenticated: true, isLoading: false };
+  renderRouter(ROTAS, { initialUrl: '/' });
+  expect(sanitizarEvento({}).tags).toEqual({ terminal_id: '9' });
+  mudarSessao({ user: null, terminal: null, isAuthenticated: false });
+  expect(sanitizarEvento({}).tags).toEqual({});
 });

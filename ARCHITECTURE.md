@@ -27,6 +27,8 @@ context/
   CarrinhoContext.tsx    carrinho em memória (useCarrinho); limite de 150 itens
 services/
   apiClient.ts           wrapper de fetch: Bearer, refresh proativo, retry em 401, ApiError
+  conectividade.ts       sinal de conexão e último erro, alimentados por cada `apiCall`
+  relatorioFalhas.ts     envio sanitizado ao Sentry (desligado sem DSN; ADR-007)
   apiConfig.ts           resolve baseURL (expo.extra.apiBaseUrl ou hostUri do Expo); HTTPS fora de dev
   auth.ts                AuthService: login/logout/refresh/isAuthenticated (JWT decodificado local)
   secureStorage.ts       tokens no expo-secure-store; usuário/cache no AsyncStorage; migração legada
@@ -166,6 +168,22 @@ instalado. É esse header — não o que a tela mostra — que o backend usa par
 nova abaixo da versão mínima; quem bloqueia é sempre o backend
 (`docs/references/backend-zooloo.md`), o app só antecipa a UX. Decisão registrada em
 [ADR-002](docs/design-docs/adr/ADR-002-atualizacao-por-apk.md).
+
+## Conectividade, diagnóstico e relatórios de falha
+
+`apiCall` registra o resultado de cada chamada em `services/conectividade.ts`. Qualquer resposta do
+backend que não seja 5xx conta como "Conectado", inclusive recusa 4xx; sem resposta é "Sem conexão";
+5xx ou 200 sem o envelope do backend (portal de Wi-Fi) é "Servidor indisponível". O último erro guarda
+só tipo, código HTTP e horário, em memória, e some na troca de operador.
+
+`IndicadorConexao` mostra o sinal na home. Com a home focada, o app ativo e 60 s sem nenhuma chamada, ele
+consulta `AppVersaoRestService::info` (timeout de 5 s, uma por vez, junto com a checagem de versão). É só
+informativo: não bloqueia nem repete venda ([ADR-001](docs/design-docs/adr/ADR-001-venda-sem-offline.md)).
+O toque abre `app/conta/diagnostico.tsx`, também acessível em Ajustes: só leitura, não conecta a
+impressora nem imprime.
+
+Os relatórios vão para o Sentry quando `expo.extra.sentryDsn` existe em `app.json`. O que sai do aparelho e
+por quê: [ADR-007](docs/design-docs/adr/ADR-007-relatorio-de-falhas-sentry.md).
 
 ## Testes
 

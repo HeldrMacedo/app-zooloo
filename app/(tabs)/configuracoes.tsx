@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { colors } from '@/assets/styles/colors';
 import { Screen } from '@/components/ui/screen';
 import {
@@ -319,6 +319,17 @@ export default function ConfiguracoesScreen() {
                 do papel sem quebrar.
               </Text>
             </View>
+
+            <TouchableOpacity
+              testID="abrir-diagnostico"
+              accessibilityRole="button"
+              style={styles.diagnostico}
+              onPress={() => router.push('/conta/diagnostico')}
+            >
+              <Ionicons name="pulse-outline" size={20} color={colors.blue[600]} />
+              <Text style={styles.diagnosticoTexto}>Diagnóstico do app</Text>
+              <Ionicons name="chevron-forward" size={20} color={colors.gray[400]} />
+            </TouchableOpacity>
           </>
         }
         ListEmptyComponent={
@@ -582,6 +593,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
+  diagnostico: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    margin: 16,
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border.light,
+  },
+  diagnosticoTexto: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.blue[600] },
   testButton: {
     flexDirection: 'row',
     backgroundColor: colors.green[600],

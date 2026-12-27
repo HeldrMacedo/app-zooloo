@@ -1,5 +1,7 @@
 import * as Application from 'expo-application';
 import { REQUEST_TIMEOUT_MS, getApiBaseUrl } from './apiConfig';
+import { TipoErro, registrarInicio, registrarResultado } from './conectividade';
+import { relatarFalhaApi } from './relatorioFalhas';
 import { geracaoDaSessao, getToken } from './secureStorage';
 
 export interface ApiEnvelope<T> {
@@ -143,6 +145,11 @@ export async function apiCall<T>(
 ): Promise<T> {
   let token: string | null = opts.bearer ?? null;
   const geracao = geracaoDaSessao();
+  const inicio = registrarInicio();
+  const registrar = (tipo: TipoErro | null, httpStatus: number) => {
+    registrarResultado({ tipo, httpStatus, inicio, geracao });
+    if (tipo === 'servidor' || tipo === 'resposta-invalida') relatarFalhaApi(tipo, httpStatus, body);
+  };
 
   if (!opts.skipAuth) {
     token = await getToken();
@@ -171,6 +178,7 @@ export async function apiCall<T>(
       body: JSON.stringify(body),
     }, opts.timeoutMs);
   } catch (e) {
+    registrar('transporte', 0);
     if (e instanceof Error && e.name === 'AbortError') {
       throw new ApiError(0, 'Tempo de conexão esgotado.');
     }
@@ -189,11 +197,14 @@ export async function apiCall<T>(
   let envelope: ApiEnvelope<T>;
   try {
     envelope = (await res.json()) as ApiEnvelope<T>;
+    if (envelope?.status !== 'success' && envelope?.status !== 'error') throw new Error('envelope');
   } catch {
+    registrar(res.status >= 500 ? 'servidor' : res.status >= 400 ? 'recusa' : 'resposta-invalida', res.status);
     throw new ApiError(res.status, `Resposta inválida (HTTP ${res.status})`);
   }
 
   if (envelope.status !== 'success') {
+    registrar(res.status >= 500 ? 'servidor' : 'recusa', res.status);
     throw new ApiError(
       res.status,
       typeof envelope.data === 'string' ? envelope.data : 'Erro na requisição',
@@ -201,5 +212,6 @@ export async function apiCall<T>(
     );
   }
 
+  registrar(null, res.status);
   return envelope.data as T;
 }

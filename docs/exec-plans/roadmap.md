@@ -31,7 +31,7 @@ kanban-plugin: board
 
 ## 🟢 Em Andamento
 
-- [ ] Conectividade e diagnóstico, depois crash report (APK concluído) [[2026-11-26-observabilidade-atualizacao]] #fase/6
+- [ ] Ativar o relatório de falhas com o DSN do Sentry (APK, conectividade e diagnóstico concluídos) [[2026-11-26-observabilidade-atualizacao]] #fase/6
 
 - [x] A1 — P1 • Carrinho e pendências por operador (CR-02, 03) [[2026-12-15-p1-isolamento-operador]] #fase/revisao
 - [x] A2 — P1 • Reconfirmação de prêmio alterado (CR-04) [[2026-12-15-p1-confirmacao-pagamento-app]] #fase/revisao

@@ -66,6 +66,12 @@ jest.mock('expo-application', () => ({
   nativeBuildVersion: '5',
 }));
 
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  captureEvent: jest.fn(),
+  reactNativeErrorHandlersIntegration: jest.fn(() => ({ name: 'ReactNativeErrorHandlers' })),
+}));
+
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn(async () => true),
   getStringAsync: jest.fn(async () => ''),

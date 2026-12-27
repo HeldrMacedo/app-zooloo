@@ -13,6 +13,7 @@ export default function ContaLayout() {
     >
       <Stack.Screen name="perfil" options={{ title: 'Meu perfil' }} />
       <Stack.Screen name="senha" options={{ title: 'Trocar senha' }} />
+      <Stack.Screen name="diagnostico" options={{ title: 'Diagnóstico' }} />
     </Stack>
   );
 }

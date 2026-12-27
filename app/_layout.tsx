@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from '@/context/AuthContext'; // Importar AuthP
 import { CarrinhoProvider } from '@/context/CarrinhoContext';
 import { SYSTEM_BAR_COLOR } from '@/constants/system-bars';
 import { useSystemBars } from '@/hooks/use-system-bars';
+import { identificarTerminal, iniciarRelatorios } from '@/services/relatorioFalhas';
 import { SplashScreen, Stack, router, useSegments } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +11,8 @@ import 'react-native-reanimated';
 
 // Previne que o splash screen desapareça automaticamente
 SplashScreen.preventAutoHideAsync();
+
+iniciarRelatorios();
 
 /** Rotas acessíveis sem autenticação (login + serial do terminal). */
 const PUBLIC_ROUTES = new Set(['login', 'terminal']);
@@ -38,11 +41,14 @@ function CarrinhoDaSessao({ children }: { children: ReactNode }) {
 }
 
 function RootLayoutNav() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, terminal } = useAuth();
   const segments = useSegments();
 
   // Cor padrão das barras do sistema no app (cada Screen reforça ao focar).
   useSystemBars({ color: SYSTEM_BAR_COLOR, style: 'light' });
+
+  const terminalId = terminal?.terminal_id ?? null;
+  useEffect(() => identificarTerminal(terminalId), [terminalId]);
 
   useEffect(() => {
     if (isLoading) return;

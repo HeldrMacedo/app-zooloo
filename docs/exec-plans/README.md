@@ -39,8 +39,8 @@ Lacunas em relação ao app legado (`../app-base`), levantadas em 2026-11-26. Pl
 na ordem sugerida (venda primeiro, depois pós-venda, depois sistema):
 
 - [2026-11-26-cadastro-terminal](active/2026-11-26-cadastro-terminal.md) — bloqueado até definir solicitação pré-login no backend
-- [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — crash report, ping e atualização
-  - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); próximo C+D (ping e diagnóstico)
+- [2026-11-26-observabilidade-atualizacao](active/2026-11-26-observabilidade-atualizacao.md) — só falta ativar o relatório de falhas (conta/DSN do Sentry)
+  - sub-projeto A concluído: [2026-12-02-atualizacao-app](completed/2026-12-02-atualizacao-app.md); C+D (conexão e diagnóstico) concluído em 2026-12-26
 
 Correções da [auditoria de paridade com o app-base de 2026-12-07](../references/auditoria-paridade-app-base-2026-12-07.md).
 Os planos `2026-12-07-*` estão concluídos (lista abaixo). Itens que dependem de decisão do negócio

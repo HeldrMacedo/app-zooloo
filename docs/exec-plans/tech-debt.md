@@ -23,6 +23,11 @@ que exigem decisão da banca. O que resta depende do jurídico.
       novo e não tem como revogá-lo no logout: vale até expirar. O que chega e é descartado já é revogado.
       Fechar exige o backend revogar os descendentes do refresh (`parent_jti`) no `logout`.
 
+## Observabilidade
+
+- [ ] A77 **Conferir o diagnóstico na maquineta CloudPOS** (impressora interna) e a troca de operador em aparelho:
+      em 2026-12-26 só o celular foi testado; o resto tem teste automatizado.
+
 ## Verificação mecânica (transformar regra escrita em checagem)
 
 - [ ] [A19](active/2026-12-22-dt-qualidade.md) Regra ESLint `no-restricted-syntax` contra literais hex em `app/` e `components/`.
