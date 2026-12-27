@@ -293,6 +293,7 @@ export default function PremiosScreen() {
               keyboardType="numeric"
               value={valorStr}
               onChangeText={(t) => setValorStr(limparValorDigitado(t))}
+              testID="valor-input"
               placeholder="0,00"
               placeholderTextColor={colors.text.placeholder}
             />
@@ -362,6 +363,7 @@ export default function PremiosScreen() {
           </View>
 
           <TouchableOpacity
+            testID="adicionar-carrinho"
             onPress={handleAdicionar}
             style={[
               styles.cartButton,

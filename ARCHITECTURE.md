@@ -194,13 +194,39 @@ O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camada
   meta própria) sobre `services/`, `context/`,
   `app/login.tsx`, `app/terminal.tsx`, `app/aposta/preview.tsx`, `app/aposta/palpites.tsx`,
   `app/aposta/premios.tsx`, `app/aposta/dezenas.tsx`, `utils/cartelaDezenas.ts`,
-  `components/aposta/`, `components/revelacao/`, `utils/datasSorteio.ts`,
+  `components/aposta/`, `components/revelacao/`, `components/ui/`, `utils/datasSorteio.ts`,
   `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
+- **80% (70% branches), por arquivo**, nos componentes genéricos de `components/ui/`: `screen`,
+  `tab-bar-background`, `collapsible` e `icon-symbol` (iOS e Android/web). `collapsible` e
+  `icon-symbol` vieram do template do Expo e nenhuma tela os usa hoje;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
-  `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`, `app/aposta/dezenas.tsx`,
+  `app/aposta/modalidades.tsx`, `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`,
+  `app/aposta/dezenas.tsx`, `components/PuleTermica.tsx`, `utils/apostaHelpers.ts`,
   `utils/cartelaDezenas.ts`, `components/aposta/SeletorDataSorteio.tsx`,
   `components/aposta/GradeDezenas.tsx`, `components/aposta/LoteDezenasModal.tsx`,
   `components/aposta/SeletorModalidadeDezenas.tsx`,
   `utils/datasSorteio.ts`, `utils/comprovante.ts`, `utils/palpiteRegras.ts`,
   `utils/revelacaoInstantanea.ts`, `services/apostaService.ts` e `services/vendaPendente.ts`.
   Arquivo novo de regra de venda entra nessa lista.
+
+### Jornada Maestro
+
+`.maestro/venda.yaml` percorre login, modalidade, palpite e valor até o Preview num aparelho Android,
+confere o item e o total estimado (R$ 10,00) e para antes de confirmar: não registra bilhete.
+Os toques usam `testID`; só o aviso do modo debug é achado pelo texto.
+
+O fluxo **apaga os dados locais do app** (`clearState`): use aparelho e operador só de homologação.
+
+1. No painel de homologação, crie um usuário vendedor só para isto e cadastre o serial do aparelho
+   (engrenagem do login) em Cadastros → Terminal.
+2. Instale o build e, no build debug, deixe o Metro ligado, com `adb reverse tcp:8081 tcp:8081` e o
+   da porta do `apiBaseUrl`.
+3. Rode com as credenciais só no ambiente (o Maestro lê variáveis `MAESTRO_*`):
+
+```bash
+read -r MAESTRO_E2E_LOGIN; read -rs MAESTRO_E2E_SENHA; export MAESTRO_E2E_LOGIN MAESTRO_E2E_SENHA
+maestro test .maestro/venda.yaml
+```
+
+A modalidade é a Milhar do banco de dev (`modalidade_id` 33); em outro banco defina
+`MAESTRO_E2E_MODALIDADE_ID`. Os registros do Maestro ficam em `~/.maestro/tests`, fora do repositório.

@@ -5,6 +5,7 @@ import { Alert, Linking, Platform, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import PuleTermica from '@/components/PuleTermica';
 import { PrinterService } from '@/services/PrinterService';
+import * as ImprimirWeb from '@/utils/imprimirWeb';
 import { matrizQr } from '@/utils/qrCode';
 
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
@@ -98,6 +99,28 @@ describe('PuleTermica', () => {
     const { getByText } = render(<PuleTermica data={data} onFechar={onFechar} />);
     fireEvent.press(getByText('close'));
     expect(onFechar).toHaveBeenCalled();
+  });
+});
+
+describe('PuleTermica — resposta incompleta do backend', () => {
+  it('sem sorteios mostra os textos padrão e valor zero, sem inventar aposta', () => {
+    const { getByText, getAllByText } = render(
+      <PuleTermica data={{ jb_id: 7 } as any} onFechar={jest.fn()} />,
+    );
+    expect(getByText('APOSTA REGISTRADA')).toBeTruthy();
+    expect(getAllByText('R$ 0,00').length).toBe(2);
+    expect(getByText('Bilhete: 000007')).toBeTruthy();
+    expect(getByText('Operador: OPERADOR')).toBeTruthy();
+    expect(getByText('Terminal: POS-MOBILE')).toBeTruthy();
+  });
+
+  it('aceita palpites em texto e sorteio sem nome de modalidade', () => {
+    const sorteio = { ...data.sorteios[0], palpites: '1234', modalidade_apresentacao: undefined };
+    const { getByText } = render(
+      <PuleTermica data={{ ...data, sorteios: [sorteio] }} onFechar={jest.fn()} />,
+    );
+    expect(getByText('APOSTA')).toBeTruthy();
+    expect(getByText(/^1234/)).toBeTruthy();
   });
 });
 
@@ -247,6 +270,33 @@ describe('PuleTermica — compartilhar comprovante', () => {
     expect(compartilhar).not.toHaveBeenCalled();
     expect(shareTexto).not.toHaveBeenCalled();
     expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Compartilhamento não disponível neste aparelho.');
+  });
+
+  it('falha na folha de compartilhamento avisa', async () => {
+    compartilhar.mockRejectedValue(new Error('cancelado pelo sistema'));
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Compartilhar no WhatsApp'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Erro', 'Não foi possível compartilhar o comprovante.');
+  });
+
+  it('durante a impressão o botão fica travado e volta depois da falha', async () => {
+    let responder: (r: unknown) => void = () => {};
+    (PrinterService.imprimir as jest.Mock).mockReturnValue(new Promise((r) => { responder = r; }));
+    const { getByText } = render(<PuleTermica data={data} onFechar={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    await act(async () => {
+      fireEvent.press(getByText('Imprimindo...'));
+    });
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(1);
+    await act(async () => responder({ ok: false, motivo: 'falha', mensagem: 'Falhou.' }));
+    await act(async () => {
+      fireEvent.press(getByText('Imprimir Comprovante'));
+    });
+    expect(PrinterService.imprimir).toHaveBeenCalledTimes(2);
   });
 
   it('falha ao gerar a imagem avisa e não envia texto', async () => {
@@ -399,6 +449,23 @@ describe('PuleTermica — impressão na web', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as any);
     await imprimir();
     expect(share.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('AB12CD34') });
+    expect(g.alert).not.toHaveBeenCalled();
+  });
+
+  it('com window.print imprime a folha sem compartilhar', async () => {
+    g.print = jest.fn();
+    const folha = jest.spyOn(ImprimirWeb, 'imprimirElemento').mockImplementation(() => {});
+    const share = jest.spyOn(Share, 'share');
+    await imprimir();
+    expect(folha).toHaveBeenCalledTimes(1);
+    expect(share).not.toHaveBeenCalled();
+    expect(g.alert).not.toHaveBeenCalled();
+  });
+
+  it('fechar a folha de compartilhamento não é falha', async () => {
+    g.print = undefined;
+    jest.spyOn(Share, 'share').mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    await imprimir();
     expect(g.alert).not.toHaveBeenCalled();
   });
 

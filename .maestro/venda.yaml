@@ -1,0 +1,82 @@
+# Login -> modalidade -> palpite -> valor -> Preview. Para antes de "confirmar-aposta": não registra bilhete.
+# Preparo do operador e do aparelho: ARCHITECTURE.md, seção "Jornada Maestro".
+# clearState apaga os dados locais do app: use só aparelho de homologação.
+appId: com.anonymous.appzooloo
+name: Venda até o Preview
+env:
+  # modalidade_id da Milhar (4 dígitos) no banco de homologação.
+  MODALIDADE_ID: ${MAESTRO_E2E_MODALIDADE_ID || "33"}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: login-input
+    timeout: 60000
+- tapOn:
+    id: login-input
+- inputText: ${MAESTRO_E2E_LOGIN}
+- tapOn:
+    id: senha-input
+- inputText: ${MAESTRO_E2E_SENHA}
+- hideKeyboard
+- tapOn:
+    id: botao-entrar
+- extendedWaitUntil:
+    visible:
+      id: jogo-JB
+    timeout: 30000
+- tapOn:
+    id: jogo-JB
+- extendedWaitUntil:
+    visible:
+      id: modalidade-card-${MODALIDADE_ID}
+    timeout: 30000
+- tapOn:
+    id: modalidade-card-${MODALIDADE_ID}
+- tapOn:
+    id: palpite-input
+- inputText: "1234"
+- hideKeyboard
+# Build debug: o aviso do React Native cobre o rodapé e engole o toque no botão.
+- runFlow:
+    when:
+      visible: Open debugger to view warnings.
+    commands:
+      - tapOn: Open debugger to view warnings.
+- tapOn:
+    id: botao-proximo
+# Prêmio 1 ao 5, "Por Cada": R$ 2,00 x 5 = R$ 10,00 por extração.
+- tapOn:
+    id: premio-1
+- tapOn:
+    id: premio-5
+- tapOn:
+    id: valor-input
+- inputText: "2,00"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: adicionar-carrinho
+- tapOn:
+    id: adicionar-carrinho
+- extendedWaitUntil:
+    visible:
+      id: modalidade-card-${MODALIDADE_ID}
+    timeout: 15000
+- tapOn:
+    id: cart-button
+- extendedWaitUntil:
+    visible: "MILHAR.*1º ao 5º.*"
+    timeout: 15000
+- assertVisible: "1234"
+- assertVisible: "Por Cada.*2,00"
+- scrollUntilVisible:
+    element:
+      id: total-bilhete
+- assertVisible:
+    id: total-bilhete
+    text: "R\\$ 10,00"
+- assertVisible:
+    id: confirmar-aposta
+- takeScreenshot: preview
