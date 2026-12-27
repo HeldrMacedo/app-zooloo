@@ -1,0 +1,6 @@
+#!/bin/sh
+# Mesma verificação da CI, antes de enviar. Instalação (uma vez por clone):
+#   git config core.hooksPath .githooks
+# O git exporta GIT_DIR e afins para o hook; sem limpar, `git -C ../zooloo` leria este repositório.
+unset $(git rev-parse --local-env-vars)
+exec npm run check

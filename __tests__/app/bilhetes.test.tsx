@@ -2,7 +2,7 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import BilhetesScreen from '../../app/(tabs)/bilhetes';
+import BilhetesScreen from '@/app/(tabs)/bilhetes';
 import { BilheteService } from '@/services/bilheteService';
 
 jest.mock('@/services/bilheteService', () => ({

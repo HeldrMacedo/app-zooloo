@@ -1,7 +1,7 @@
-import { ResultadoService } from '../../services/resultadoService';
-import { apiCall } from '../../services/apiClient';
+import { ResultadoService } from '@/services/resultadoService';
+import { apiCall } from '@/services/apiClient';
 
-jest.mock('../../services/apiClient', () => ({
+jest.mock('@/services/apiClient', () => ({
   apiCall: jest.fn(),
 }));
 

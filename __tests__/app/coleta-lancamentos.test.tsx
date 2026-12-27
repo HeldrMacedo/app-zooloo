@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import LancamentosScreen from '../../app/coleta/lancamentos';
+import LancamentosScreen from '@/app/coleta/lancamentos';
 import { ColetaService } from '@/services/coletaService';
 import { PrinterService } from '@/services/PrinterService';
 

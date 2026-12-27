@@ -3,7 +3,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import DezenasScreen from '../../app/aposta/dezenas';
+import DezenasScreen from '@/app/aposta/dezenas';
 import { ApostaService } from '@/services/apostaService';
 
 jest.mock('@/services/apostaService', () => ({

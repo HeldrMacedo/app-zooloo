@@ -3,7 +3,7 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import React from 'react';
 import { Alert, FlatList } from 'react-native';
 import { router } from 'expo-router';
-import ConfiguracoesScreen from '../../app/(tabs)/configuracoes';
+import ConfiguracoesScreen from '@/app/(tabs)/configuracoes';
 import { colors } from '@/assets/styles/colors';
 import { PrinterService } from '@/services/PrinterService';
 

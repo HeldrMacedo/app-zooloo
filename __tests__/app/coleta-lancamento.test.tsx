@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import LancamentoScreen from '../../app/coleta/lancamento';
+import LancamentoScreen from '@/app/coleta/lancamento';
 import { ColetaService } from '@/services/coletaService';
 import { PrinterService } from '@/services/PrinterService';
 import { router, useLocalSearchParams } from 'expo-router';

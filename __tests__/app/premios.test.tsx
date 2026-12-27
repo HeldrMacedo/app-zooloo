@@ -3,7 +3,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import PremiosScreen from '../../app/aposta/premios';
+import PremiosScreen from '@/app/aposta/premios';
 
 jest.mock('expo-router', () => ({
   router: {

@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import ResultadosScreen from '../../app/relatorios/resultados';
+import ResultadosScreen from '@/app/relatorios/resultados';
 import { ResultadoService } from '@/services/resultadoService';
 import { ApostaService } from '@/services/apostaService';
 import { PrinterService } from '@/services/PrinterService';

@@ -1,12 +1,12 @@
 // @ts-nocheck
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { apiCall } from '../../services/apiClient';
-import AuthService from '../../services/auth';
-import { getColetor, getRefreshToken, getToken, getUser, naFila } from '../../services/secureStorage';
-import { vendedorAtual } from '../../services/vendedorAtual';
+import { apiCall } from '@/services/apiClient';
+import AuthService from '@/services/auth';
+import { getColetor, getRefreshToken, getToken, getUser, naFila } from '@/services/secureStorage';
+import { vendedorAtual } from '@/services/vendedorAtual';
 
-jest.mock('../../services/deviceSerial', () => ({ getDeviceSerial: jest.fn(async () => 'serial') }));
+jest.mock('@/services/deviceSerial', () => ({ getDeviceSerial: jest.fn(async () => 'serial') }));
 
 // Base fixa: o mesmo `jwt(...)` chamado em segundos diferentes tem de dar o mesmo token.
 let base = Math.floor(Date.now() / 1000);

@@ -4,8 +4,8 @@ import {
   getHojeLocalDate,
   montarJogosPayload,
   parsePalpitesPosicionais,
-} from '../../utils/apostaHelpers';
-import type { ApostaItem } from '../../types/aposta';
+} from '@/utils/apostaHelpers';
+import type { ApostaItem } from '@/types/aposta';
 
 describe('apostaHelpers', () => {
   describe('calcularTotalAposta', () => {

@@ -6,9 +6,9 @@ import {
   parseValor,
   rotuloTipo,
   rotuloSaldo,
-} from '../../utils/coletaHelpers';
-import { COLUNAS_CUPOM } from '../../utils/comprovante';
-import type { ReciboColeta, SaldoPonto } from '../../types/coleta';
+} from '@/utils/coletaHelpers';
+import { COLUNAS_CUPOM } from '@/utils/comprovante';
+import type { ReciboColeta, SaldoPonto } from '@/types/coleta';
 
 const recibo: ReciboColeta = {
   lancamento_id: 12,

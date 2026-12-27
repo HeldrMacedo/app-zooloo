@@ -2,7 +2,7 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import ModalidadesScreen from '../../app/aposta/modalidades';
+import ModalidadesScreen from '@/app/aposta/modalidades';
 import { ApostaService } from '@/services/apostaService';
 import { RelatorioService } from '@/services/relatorioService';
 import { CarrinhoProvider } from '@/context/CarrinhoContext';

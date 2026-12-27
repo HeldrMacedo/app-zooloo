@@ -3,7 +3,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import TrocarSenhaScreen from '../../app/conta/senha';
+import TrocarSenhaScreen from '@/app/conta/senha';
 import authService from '@/services/auth';
 
 jest.mock('@/services/auth', () => ({ __esModule: true, default: { trocarSenha: jest.fn() } }));

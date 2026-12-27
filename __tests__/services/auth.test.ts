@@ -1,7 +1,7 @@
 // @ts-nocheck
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import AuthService from '../../services/auth';
-import { getDeviceSerial } from '../../services/deviceSerial';
+import AuthService from '@/services/auth';
+import { getDeviceSerial } from '@/services/deviceSerial';
 import {
   clearRefreshToken,
   clearColetor,
@@ -20,9 +20,9 @@ import {
   savePermissoes,
   saveTerminal,
   saveToken,
-} from '../../services/secureStorage';
+} from '@/services/secureStorage';
 
-jest.mock('../../services/deviceSerial', () => ({
+jest.mock('@/services/deviceSerial', () => ({
   getDeviceSerial: jest.fn(async () => 'device-serial-mock'),
 }));
 

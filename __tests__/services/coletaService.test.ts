@@ -1,7 +1,7 @@
-import { apiCall } from '../../services/apiClient';
-import { ColetaService } from '../../services/coletaService';
+import { apiCall } from '@/services/apiClient';
+import { ColetaService } from '@/services/coletaService';
 
-jest.mock('../../services/apiClient', () => ({ apiCall: jest.fn() }));
+jest.mock('@/services/apiClient', () => ({ apiCall: jest.fn() }));
 
 describe('ColetaService', () => {
   beforeEach(() => jest.clearAllMocks());

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import SaldosScreen from '../../app/coleta/index';
+import SaldosScreen from '@/app/coleta/index';
 import { ColetaService } from '@/services/coletaService';
 import { router } from 'expo-router';
 

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Linking } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import LerBilheteScreen from '../../app/bilhete/ler';
+import LerBilheteScreen from '@/app/bilhete/ler';
 import { BilheteService } from '@/services/bilheteService';
 import { MSG_CODIGO_INVALIDO } from '@/utils/qrCode';
 

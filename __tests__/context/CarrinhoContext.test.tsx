@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
-import { CarrinhoProvider, useCarrinho } from '../../context/CarrinhoContext';
+import { CarrinhoProvider, useCarrinho } from '@/context/CarrinhoContext';
 
 describe('CarrinhoContext', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (

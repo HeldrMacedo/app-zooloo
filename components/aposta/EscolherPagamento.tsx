@@ -45,7 +45,7 @@ export default function EscolherPagamento({ meios, total, onEscolher }: Props) {
 }
 
 const styles = StyleSheet.create({
-  fundo: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.5)' },
+  fundo: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.overlay.escuro },
   caixa: { backgroundColor: colors.white, borderRadius: 12, padding: 20, gap: 12 },
   titulo: { fontSize: 18, fontWeight: '700', color: colors.gray[800], textAlign: 'center' },
   texto: { fontSize: 16, color: colors.gray[700], textAlign: 'center' },

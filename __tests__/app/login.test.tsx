@@ -3,10 +3,10 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
-import LoginScreen from '../../app/login';
-import { useAuth } from '../../context/AuthContext';
+import LoginScreen from '@/app/login';
+import { useAuth } from '@/context/AuthContext';
 
-jest.mock('../../context/AuthContext', () => ({
+jest.mock('@/context/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
 

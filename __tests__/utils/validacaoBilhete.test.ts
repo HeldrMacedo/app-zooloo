@@ -1,4 +1,4 @@
-import { errosPorItem } from '../../utils/validacaoBilhete';
+import { errosPorItem } from '@/utils/validacaoBilhete';
 
 const item = (id: string) =>
   ({

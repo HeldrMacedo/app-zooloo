@@ -3,7 +3,7 @@ import { act, configure, fireEvent, render, waitFor } from '@testing-library/rea
 import { router } from 'expo-router';
 import React from 'react';
 import { Alert, Modal } from 'react-native';
-import PreviewScreen from '../../app/aposta/preview';
+import PreviewScreen from '@/app/aposta/preview';
 import { ApostaService } from '@/services/apostaService';
 import { BilheteService } from '@/services/bilheteService';
 import { PagamentoService } from '@/services/pagamentoService';

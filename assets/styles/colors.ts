@@ -82,6 +82,25 @@ export const colors = {
     DEFAULT: '#10B981',
   },
 
+  /** Fundo escurecido atrás de modais e menus. */
+  overlay: {
+    claro: 'rgba(0,0,0,0.4)',
+    escuro: 'rgba(0,0,0,0.5)',
+  },
+
+  /** Cupom na tela, imitando papel térmico. */
+  cupom: {
+    papel: '#FFFDF0',
+    borda: '#E8E2C8',
+    texto: '#111111',
+    aviso: '#333333',
+    divisor: '#444444',
+    pontilhado: '#888888',
+  },
+
+  /** Verde da marca WhatsApp */
+  whatsapp: '#25D366',
+
   /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
   revelacao: {
     fundo: '#0B1E3F',

@@ -2,7 +2,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import PalpitesScreen from '../../app/aposta/palpites';
+import PalpitesScreen from '@/app/aposta/palpites';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },

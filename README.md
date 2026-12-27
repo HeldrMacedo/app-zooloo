@@ -13,7 +13,14 @@ Backend: repositório `zooloo` (PHP/Adianti).
 ```bash
 npm install
 npm start            # Expo dev server
-npm run check        # lint + typecheck + testes + docs:check
+npm run check        # lint + typecheck + rest:check + docs:check + testes
+```
+
+A CI (`.github/workflows/check.yml`) roda `npm run check` em todo PR. Para rodar o mesmo antes de cada
+`git push`, ative o hook uma vez por clone:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
 ## Estrutura da documentação (Obsidian)

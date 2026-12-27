@@ -27,7 +27,7 @@ Limite completo e exemplo de divergência: [ADR-004](adr/ADR-004-estimativa-e-va
 
 `fetch` só existe em `services/apiClient.ts`. Login/refresh usam `{ skipAuth: true }`.
 
-- **Verificação:** manual.
+- **Verificação:** `npm run lint` (`eslint.config.js`); os testes podem simular `fetch`.
 
 ## 3. Sessão só via `useAuth()`
 
@@ -35,18 +35,18 @@ Nenhuma tela lê token direto do storage nem chama `AuthService` (exceto boot mu
 
 - **Verificação:** manual.
 
-## 4. Sem cor hex nas telas
+## 4. Sem cor literal nas telas
 
-Cores vêm de `assets/styles/colors.ts`; fontes de `fontFamily.ts`.
+Cores vêm de `assets/styles/colors.ts`; fontes de `fontFamily.ts`. Vale para hexadecimal, `rgb()` e
+`hsl()` em `app/` e `components/`; `'transparent'` é permitido.
 
-- **Verificação:** manual. **Hoje violado** em `components/themed-text.tsx` e
-  `components/PuleTermica.tsx`.
+- **Verificação:** `npm run lint`. Cor por nome (`'red'`) não é detectada: revisão.
 
 ## 5. Imports pelo alias `@/`
 
-Nada de `../../`.
+Nada de `../../`, nem em `require`, `import()` ou `jest.mock`.
 
-- **Verificação:** manual.
+- **Verificação:** `npm run lint`.
 
 ## 6. `palpites` não é reinterpretado no cliente
 
@@ -60,7 +60,8 @@ parseia para tirar conclusões de negócio.
 Classe/método novo ou renomeado nasce em `../zooloo` e é registrado em
 `docs/references/backend-zooloo.md` no mesmo ciclo.
 
-- **Verificação:** manual.
+- **Verificação:** `npm run rest:check` confere classe e método de cada `apiCall` contra
+  `docs/generated/rest-catalogo.json`. Payload e resposta: revisão.
 
 ## 8. Documentação é código
 

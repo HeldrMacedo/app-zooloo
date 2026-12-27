@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert, Linking } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import AtualizarScreen from '../../app/atualizar';
+import AtualizarScreen from '@/app/atualizar';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { baixarEInstalar } from '@/services/atualizacaoApk';
 

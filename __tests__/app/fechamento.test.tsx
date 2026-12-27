@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import FechamentoScreen from '../../app/relatorios/fechamento';
+import FechamentoScreen from '@/app/relatorios/fechamento';
 import { RelatorioService } from '@/services/relatorioService';
 import { PrinterService } from '@/services/PrinterService';
 

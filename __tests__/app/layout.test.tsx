@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { render } from '@testing-library/react-native';
 import React from 'react';
-import RootLayout from '../../app/_layout';
+import RootLayout from '@/app/_layout';
 
 const mockAuth = { user: { id: '1' }, isAuthenticated: true, isLoading: false };
 jest.mock('@/context/AuthContext', () => ({

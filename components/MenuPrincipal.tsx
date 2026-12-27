@@ -87,7 +87,7 @@ export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_
 }
 
 const styles = StyleSheet.create({
-  fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  fundo: { flex: 1, backgroundColor: colors.overlay.claro },
   folha: {
     backgroundColor: colors.white,
     borderTopLeftRadius: 16,

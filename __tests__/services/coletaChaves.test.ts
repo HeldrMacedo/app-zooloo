@@ -1,13 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type Modulo = typeof import('../../services/coletaChaves') & { ApiError: typeof import('../../services/apiClient').ApiError };
+type Modulo = typeof import('@/services/coletaChaves') & { ApiError: typeof import('@/services/apiClient').ApiError };
 
 /** Recarrega o módulo (zera o cache em memória), como num reinício do app; o AsyncStorage fica. */
 const recarregar = (): Modulo => {
   let m: Modulo | undefined;
   jest.isolateModules(() => {
     // ApiError do mesmo registro de módulos: `instanceof` não cruza registros isolados.
-    m = { ...require('../../services/coletaChaves'), ApiError: require('../../services/apiClient').ApiError };
+    m = { ...require('@/services/coletaChaves'), ApiError: require('@/services/apiClient').ApiError };
   });
   return m as Modulo;
 };
