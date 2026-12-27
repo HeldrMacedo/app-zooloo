@@ -110,7 +110,11 @@
       "app/(tabs)/bilhetes.tsx",
       "app/bilhete/[id].tsx",
       "utils/palpiteRegras.ts",
-      "utils/revelacaoInstantanea.ts"
+      "utils/revelacaoInstantanea.ts",
+      "app/aposta/modalidades.tsx",
+      "utils/apostaHelpers.ts",
+      "components/PuleTermica.tsx",
+      "components/ui/**/*.tsx"
     ],
     "coverageThreshold": {
       "global": {
@@ -226,6 +230,30 @@
         "functions": 90,
         "lines": 90,
         "statements": 90
+      },
+      "./app/aposta/modalidades.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./utils/apostaHelpers.ts": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/PuleTermica.tsx": {
+        "branches": 90,
+        "functions": 90,
+        "lines": 90,
+        "statements": 90
+      },
+      "./components/ui/*.tsx": {
+        "branches": 70,
+        "functions": 80,
+        "lines": 80,
+        "statements": 80
       }
     },
     "modulePathIgnorePatterns": [

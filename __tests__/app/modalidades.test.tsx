@@ -1,11 +1,12 @@
 // @ts-nocheck
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import ModalidadesScreen from '@/app/aposta/modalidades';
 import { ApostaService } from '@/services/apostaService';
 import { RelatorioService } from '@/services/relatorioService';
-import { CarrinhoProvider } from '@/context/CarrinhoContext';
+import * as Carrinho from '@/context/CarrinhoContext';
+import { FlatList } from 'react-native';
 
 jest.mock('@/services/apostaService', () => ({
   ApostaService: {
@@ -66,9 +67,9 @@ describe('ModalidadesScreen', () => {
 
   const renderScreen = () => {
     return render(
-      <CarrinhoProvider>
+      <Carrinho.CarrinhoProvider>
         <ModalidadesScreen />
-      </CarrinhoProvider>,
+      </Carrinho.CarrinhoProvider>,
     );
   };
 
@@ -274,6 +275,43 @@ describe('ModalidadesScreen', () => {
 
     fireEvent.press(getByTestId('cart-button'));
     expect(router.push).toHaveBeenCalledWith('/aposta/preview');
+  });
+
+  it('falha sem mensagem usa o texto padrão', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockRejectedValueOnce('sem rede');
+    const { findByText } = renderScreen();
+    expect(await findByText('Erro ao carregar modalidades.')).toBeTruthy();
+  });
+
+  it('atualização que falha mantém a lista já carregada', async () => {
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce(mockModalidades);
+    const { findByText, getByText, queryByTestId, UNSAFE_getByType } = renderScreen();
+    await findByText('MILHAR');
+
+    (ApostaService.listarModalidades as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      UNSAFE_getByType(FlatList).props.refreshControl.props.onRefresh();
+    });
+
+    expect(ApostaService.listarModalidades).toHaveBeenCalledTimes(2);
+    expect(getByText('MILHAR')).toBeTruthy();
+    expect(queryByTestId('error-container')).toBeNull();
+    expect(UNSAFE_getByType(FlatList).props.refreshControl.props.refreshing).toBe(false);
+  });
+
+  it('mostra no carrinho a quantidade de itens', async () => {
+    const setOptions = jest.fn();
+    (useNavigation as jest.Mock).mockReturnValue({ setOptions });
+    (ApostaService.listarModalidades as jest.Mock).mockResolvedValueOnce([]);
+    const carrinho = jest.spyOn(Carrinho, 'useCarrinho').mockReturnValue({ itensQuantidade: 3 });
+    try {
+      const { findByText } = renderScreen();
+      await findByText('Nenhuma modalidade cadastrada encontrada.');
+      const HeaderRight = setOptions.mock.calls.at(-1)[0].headerRight;
+      expect(render(<HeaderRight />).getByText('3')).toBeTruthy();
+    } finally {
+      carrinho.mockRestore();
+    }
   });
 
   describe('jogo instantâneo (filtroBanca 5)', () => {

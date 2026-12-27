@@ -298,6 +298,7 @@ export default function PalpitesScreen() {
             onPress={handleAvancar}
             style={[styles.nextButton, canAdvance ? styles.nextButtonActive : styles.nextButtonDisabled]}
             activeOpacity={0.85}
+            testID="botao-proximo"
           >
             <Text style={styles.nextButtonText}>Próximo</Text>
           </TouchableOpacity>

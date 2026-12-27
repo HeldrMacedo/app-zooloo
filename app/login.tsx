@@ -82,6 +82,7 @@ export default function LoginScreen() {
                   onChangeText={setLoginInput}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  testID="login-input"
                 />
               </View>
 
@@ -94,6 +95,7 @@ export default function LoginScreen() {
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry
+                  testID="senha-input"
                 />
               </View>
 
@@ -102,6 +104,7 @@ export default function LoginScreen() {
                 onPress={handleLogin}
                 disabled={isSubmitting}
                 activeOpacity={0.8}
+                testID="botao-entrar"
               >
                 {isSubmitting ? (
                   <View style={styles.buttonContent}>

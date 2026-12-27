@@ -53,6 +53,18 @@ describe('LoginScreen', () => {
     );
   });
 
+  it('expõe IDs estáveis para a jornada Maestro', async () => {
+    const login = jest.fn().mockResolvedValue(undefined);
+    (useAuth as jest.Mock).mockReturnValue({ login });
+    const { getByTestId } = render(<LoginScreen />);
+    fireEvent.changeText(getByTestId('login-input'), 'operador');
+    fireEvent.changeText(getByTestId('senha-input'), 'segredo');
+    fireEvent.press(getByTestId('botao-entrar'));
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith({ login: 'operador', password: 'segredo' }),
+    );
+  });
+
   it('mostra Alert com mensagem de erro quando login rejeita', async () => {
     const login = jest.fn().mockRejectedValue(new Error('credenciais inválidas'));
     (useAuth as jest.Mock).mockReturnValue({ login });

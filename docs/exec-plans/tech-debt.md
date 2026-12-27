@@ -41,11 +41,9 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Cobertura e verificação de app rodando
 
-- [ ] [A35](active/2026-12-22-dt-cobertura.md) Gate de cobertura ainda não inclui `app/aposta/modalidades.tsx`, `utils/apostaHelpers.ts`,
-      `components/PuleTermica.tsx` e `components/ui/`. Preview, palpites, prêmios,
-      cartela de dezenas, seletor de data, `utils/comprovante.ts` e `utils/palpiteRegras.ts` já
-      estão com 90% por arquivo.
-- [ ] [A36](active/2026-12-22-dt-cobertura.md) Sem e2e (Maestro) para login -> aposta -> preview; agente não consegue "ver" o app.
+- [ ] A79 **Terminal exclusivo para a jornada Maestro** (`.maestro/venda.yaml`): em 2026-12-26 ela rodou com operador
+      próprio, mas no terminal multiusuário do Galaxy A71. Cadastrar aparelho e terminal só de homologação e repetir
+      com uma extração aberta.
 
 ## Venda (pendência sem resposta, ADR-001)
 
