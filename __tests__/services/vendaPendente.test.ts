@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { apiCall } from '../../services/apiClient';
-import { novaGeracao } from '../../services/secureStorage';
+import { apiCall } from '@/services/apiClient';
+import { novaGeracao } from '@/services/secureStorage';
 import {
   VendaPendente,
   aoMudarPendencia,
@@ -10,10 +10,10 @@ import {
   codigosIlegiveis,
   limparVendaPendente,
   salvarVendaPendente,
-} from '../../services/vendaPendente';
+} from '@/services/vendaPendente';
 
-jest.mock('../../services/apiClient', () => ({
-  ...jest.requireActual('../../services/apiClient'),
+jest.mock('@/services/apiClient', () => ({
+  ...jest.requireActual('@/services/apiClient'),
   apiCall: jest.fn(),
 }));
 

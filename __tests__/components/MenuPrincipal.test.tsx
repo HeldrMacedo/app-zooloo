@@ -4,8 +4,8 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { MenuPrincipal } from '../../components/MenuPrincipal';
-import { MENU_SECOES, secoesVisiveis } from '../../constants/menu-itens';
+import { MenuPrincipal } from '@/components/MenuPrincipal';
+import { MENU_SECOES, secoesVisiveis } from '@/constants/menu-itens';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),

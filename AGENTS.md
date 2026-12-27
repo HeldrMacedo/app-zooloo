@@ -40,11 +40,13 @@ Em dúvida sobre auth, regras de aposta ou banco: **leia o doc antes de deduzir 
 ```bash
 npm start              # Expo dev server
 npm run android        # Android (emulador ou device)
-npm run check          # lint + typecheck + testes + docs:check — rode antes de dizer "pronto"
+npm run check          # lint + typecheck + rest:check + docs:check + testes — rode antes de dizer "pronto"
 npm run lint           # eslint (config expo)
 npm run typecheck      # tsc --noEmit
 npm test               # Jest completo
 npm run test:coverage  # cobertura (global 80%/70% branches; 90% por arquivo na venda — ver ARCHITECTURE)
+npm run rest:check     # classe/método de cada apiCall contra o catálogo do backend
+npm run rest:exportar  # regrava docs/generated/rest-catalogo.json a partir do HEAD de ../zooloo
 npm run docs:check     # links da base de conhecimento + tamanho deste arquivo
 npx jest __tests__/services/apostaService.test.ts   # um arquivo
 npx jest -t "nome do teste"                          # um teste
@@ -70,17 +72,17 @@ Dev client no device: `npx expo start --dev-client` (mesma Wi-Fi, ou `adb revers
 4. **Ao terminar:** `npm run check` verde, plano movido para `completed/` com log de progresso,
    `tech-debt.md` atualizado se você deixou algo para depois.
 5. **Mudou o contrato REST?** A mudança nasce no backend (`../zooloo`), que é dono do contrato.
-   Atualize `docs/references/backend-zooloo.md` aqui no mesmo ciclo.
+   Atualize `docs/references/backend-zooloo.md` e rode `npm run rest:exportar` aqui no mesmo ciclo.
 6. **Doc desatualizado é bug.** Se o código contradiz um doc, corrija o doc no mesmo PR.
 
 ## Convenções rápidas
 
 - Imports pelo alias `@/` (`@/services/auth`), nunca `../../`.
-- Chamadas REST só via `apiCall` (`@/services/apiClient`); `fetch` cru só para endpoints sem
-  auth (login/refresh) com `{ skipAuth: true }`.
+- Chamadas REST só via `apiCall` (`@/services/apiClient`), com `class` e `method` em texto literal;
+  endpoints sem auth (login/refresh) usam `{ skipAuth: true }`.
 - Sessão só via `useAuth()` (`@/context/AuthContext`). Carrinho via `useCarrinho()` — limite de
   150 itens lança erro; a UI precisa tratar.
-- Sem cor hex nas telas: tokens de `assets/styles/colors.ts` / `fontFamily.ts` + `StyleSheet.create` local.
+- Sem cor literal (hex, `rgb()`, `hsl()`) nas telas: tokens de `assets/styles/colors.ts` / `fontFamily.ts` + `StyleSheet.create` local.
 - `palpites` é string posicional por modalidade — não parseie sem as amostras de `regras-jogo.md`.
 - Datas do Adianti (`system_*`) chegam como string — converta explicitamente.
 - Dev: **não** defina `expo.extra.apiBaseUrl` (o `apiConfig` deriva o IP do `hostUri`).
@@ -95,4 +97,4 @@ Dev client no device: `npx expo start --dev-client` (mesma Wi-Fi, ou `adb revers
 
 ## Artefatos gerados (não editar à mão)
 
-`graphify-out/` (grafo para IA — ver `.agents/rules/graphify.md`), `coverage/`, `android/build/`.
+`docs/generated/`, `graphify-out/` (grafo para IA — ver `.agents/rules/graphify.md`), `coverage/`, `android/build/`.

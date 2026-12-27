@@ -30,13 +30,8 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Verificação mecânica (transformar regra escrita em checagem)
 
-- [ ] [A19](active/2026-12-22-dt-qualidade.md) Regra ESLint `no-restricted-syntax` contra literais hex em `app/` e `components/`.
-      Corrigir antes `components/themed-text.tsx` e `components/PuleTermica.tsx`.
-- [ ] [A20](active/2026-12-22-dt-qualidade.md) Regra ESLint `no-restricted-globals` para `fetch` fora de `services/apiClient.ts`.
-- [ ] [A21](active/2026-12-22-dt-qualidade.md) Regra ESLint `no-restricted-imports` para `../../`.
-- [ ] [A22](active/2026-12-22-dt-qualidade.md) CI (GitHub Actions) rodando `npm run check` em PR.
-- [ ] [A23](active/2026-12-22-dt-qualidade.md) Hook (pre-commit ou Stop do Claude Code) rodando `npm run check`.
-- [ ] [A24](active/2026-12-22-dt-qualidade.md) Script que confere as classes/métodos usados em `apiCall` contra os services do backend.
+- [ ] A78 **Ver a CI rodar no GitHub**: o workflow (`.github/workflows/check.yml`) só foi reproduzido em contêiner. No
+      primeiro PR, confirmar que passa, que um erro de lint, teste ou link o reprova, e exigir o `check` na `main`.
 
 ## Jogos instantâneos
 

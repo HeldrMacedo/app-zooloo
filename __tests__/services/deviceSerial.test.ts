@@ -2,11 +2,11 @@
 import * as Application from 'expo-application';
 import { Platform } from 'react-native';
 
-import { getDeviceSerial } from '../../services/deviceSerial';
-import { getDeviceSerialStored, saveDeviceSerialStored } from '../../services/secureStorage';
+import { getDeviceSerial } from '@/services/deviceSerial';
+import { getDeviceSerialStored, saveDeviceSerialStored } from '@/services/secureStorage';
 
-jest.mock('../../services/secureStorage', () => {
-  const actual = jest.requireActual('../../services/secureStorage');
+jest.mock('@/services/secureStorage', () => {
+  const actual = jest.requireActual('@/services/secureStorage');
   return {
     ...actual,
     getDeviceSerialStored: jest.fn(),

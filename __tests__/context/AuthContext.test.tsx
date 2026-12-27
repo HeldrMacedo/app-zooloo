@@ -3,10 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { AppState } from 'react-native';
 
-import { AuthProvider, useAuth } from '../../context/AuthContext';
-import AuthService from '../../services/auth';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import AuthService from '@/services/auth';
 
-jest.mock('../../services/auth', () => ({
+jest.mock('@/services/auth', () => ({
   __esModule: true,
   default: {
     isAuthenticated: jest.fn(),

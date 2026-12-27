@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { MSG_FALHA_IMPRESSAO, MSG_SEM_IMPRESSORA, PrinterService } from '../../services/PrinterService';
-import ZoolooPrinterModule from '../../modules/zooloo-printer';
+import { MSG_FALHA_IMPRESSAO, MSG_SEM_IMPRESSORA, PrinterService } from '@/services/PrinterService';
+import ZoolooPrinterModule from '@/modules/zooloo-printer';
 
-jest.mock('../../modules/zooloo-printer', () => ({
+jest.mock('@/modules/zooloo-printer', () => ({
   getPairedDevices: jest.fn(),
   connect: jest.fn(),
   disconnect: jest.fn(),

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import LoteScreen from '../../app/coleta/lote';
+import LoteScreen from '@/app/coleta/lote';
 import { ColetaService } from '@/services/coletaService';
 import { PrinterService } from '@/services/PrinterService';
 import { limparChavesPendentes } from '@/services/coletaChaves';

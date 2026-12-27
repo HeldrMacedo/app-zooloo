@@ -1,0 +1,173 @@
+{
+  "revisao": "410ed6ed5dce750bc939290ea050a1a2443317f6",
+  "classes": {
+    "ApplicationAuthenticationRestService": {
+      "permitidos": [
+        "login",
+        "logout",
+        "logoutAll",
+        "refreshToken",
+        "trocarSenha",
+        "validateToken"
+      ],
+      "publicos": [
+        "getToken",
+        "login",
+        "logout",
+        "logoutAll",
+        "refreshToken",
+        "trocarSenha",
+        "validateToken"
+      ]
+    },
+    "AppVersaoRestService": {
+      "permitidos": [
+        "info"
+      ],
+      "publicos": [
+        "info"
+      ]
+    },
+    "BilheteRestService": {
+      "permitidos": [
+        "cancelar",
+        "detalhe",
+        "lista",
+        "porAutorizacao",
+        "porChave",
+        "registrar",
+        "repetir",
+        "resolverPendencia",
+        "validar"
+      ],
+      "publicos": [
+        "cancelar",
+        "detalhe",
+        "lerVendedorEsperado",
+        "lista",
+        "porAutorizacao",
+        "porChave",
+        "registrar",
+        "registrarPago",
+        "repetir",
+        "resolverPendencia",
+        "validar",
+        "vendedorConferido"
+      ]
+    },
+    "PremioRestService": {
+      "permitidos": [
+        "pagar",
+        "situacao"
+      ],
+      "publicos": [
+        "pagar",
+        "situacao"
+      ]
+    },
+    "PagamentoRestService": {
+      "permitidos": [
+        "meios",
+        "status"
+      ],
+      "publicos": [
+        "meios",
+        "status"
+      ]
+    },
+    "SorteioRestService": {
+      "permitidos": [
+        "abertos",
+        "datas"
+      ],
+      "publicos": [
+        "abertos",
+        "datas"
+      ]
+    },
+    "ModalidadeRestService": {
+      "permitidos": [
+        "disponiveis",
+        "jogos",
+        "listar"
+      ],
+      "publicos": [
+        "disponiveis",
+        "jogoDesligado",
+        "jogos",
+        "listar",
+        "modoResultadoInstantaneo",
+        "nomeDoJogo",
+        "palpitesCotados",
+        "sqlModalidadeNaExtracao"
+      ]
+    },
+    "ResultadoRestService": {
+      "permitidos": [
+        "recentes"
+      ],
+      "publicos": [
+        "recentes"
+      ]
+    },
+    "CaixaRestService": {
+      "permitidos": [
+        "resumo"
+      ],
+      "publicos": [
+        "resumo"
+      ]
+    },
+    "FechamentoDiaRestService": {
+      "permitidos": [
+        "fechar",
+        "situacao"
+      ],
+      "publicos": [
+        "fechar",
+        "situacao"
+      ]
+    },
+    "ColetaRestService": {
+      "permitidos": [
+        "excluir",
+        "lancamentos",
+        "lancar",
+        "saldos"
+      ],
+      "publicos": [
+        "excluir",
+        "lancamentos",
+        "lancar",
+        "saldos"
+      ]
+    },
+    "VendedorRestService": {
+      "permitidos": [
+        "me"
+      ],
+      "publicos": [
+        "me"
+      ]
+    },
+    "TerminalRestService": {
+      "permitidos": [
+        "registrar"
+      ],
+      "publicos": [
+        "registrar"
+      ]
+    },
+    "VendasJbRestService": {
+      "permitidos": [],
+      "publicos": [
+        "buscarDetalhes",
+        "buscarNsu",
+        "consultaVendasJb",
+        "getNsu",
+        "pegarDetalhesVendas",
+        "relVendasJb"
+      ]
+    }
+  }
+}

@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AVISO_VENDA_PENDENTE, ApostaService } from '../../services/apostaService';
-import { ApiError, apiCall } from '../../services/apiClient';
-import { novaGeracao } from '../../services/secureStorage';
-import { carregarVendaPendente } from '../../services/vendaPendente';
+import { AVISO_VENDA_PENDENTE, ApostaService } from '@/services/apostaService';
+import { ApiError, apiCall } from '@/services/apiClient';
+import { novaGeracao } from '@/services/secureStorage';
+import { carregarVendaPendente } from '@/services/vendaPendente';
 
-jest.mock('../../services/apiClient', () => ({
-  ...jest.requireActual('../../services/apiClient'),
+jest.mock('@/services/apiClient', () => ({
+  ...jest.requireActual('@/services/apiClient'),
   apiCall: jest.fn(),
 }));
 

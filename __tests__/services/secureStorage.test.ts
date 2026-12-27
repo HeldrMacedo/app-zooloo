@@ -21,7 +21,7 @@ import {
   saveTerminal,
   saveToken,
   saveUser,
-} from '../../services/secureStorage';
+} from '@/services/secureStorage';
 
 beforeEach(async () => {
   (SecureStore as any).__reset?.();

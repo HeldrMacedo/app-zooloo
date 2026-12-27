@@ -1,6 +1,6 @@
-import { COLUNAS_CUPOM } from '../../utils/comprovante';
-import { gerarLinhasRelatorio, linhasValor, rotuloPeriodo } from '../../utils/relatorioHelpers';
-import type { ResumoCaixaResponse } from '../../types/relatorio';
+import { COLUNAS_CUPOM } from '@/utils/comprovante';
+import { gerarLinhasRelatorio, linhasValor, rotuloPeriodo } from '@/utils/relatorioHelpers';
+import type { ResumoCaixaResponse } from '@/types/relatorio';
 
 const resumo: ResumoCaixaResponse = {
   data: '2026-11-29',

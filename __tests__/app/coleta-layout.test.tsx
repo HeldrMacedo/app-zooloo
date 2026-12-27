@@ -2,7 +2,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { render } from '@testing-library/react-native';
-import ColetaLayout from '../../app/coleta/_layout';
+import ColetaLayout from '@/app/coleta/_layout';
 import { useAuth } from '@/context/AuthContext';
 
 jest.mock('@/context/AuthContext', () => ({ useAuth: jest.fn() }));

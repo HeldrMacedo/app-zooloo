@@ -27,7 +27,6 @@ Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01�
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
 - **P2** [Homologação de impressão, relatórios e pós-venda](active/2026-12-22-dt-pos.md) — A42, A44, A45, A47, A48, A41
-- **P2** [Regras de código, contratos e automação de PR](active/2026-12-22-dt-qualidade.md) — A19, A20, A21, A24, A22, A23
 - **P2** [Cobertura por arquivo e jornada Maestro](active/2026-12-22-dt-cobertura.md) — A35, A36
 - **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
 
@@ -60,6 +59,8 @@ promoções, propaganda e o módulo Mago.
   derrota, arte dos 25 bichos e som por dígito (testado em aparelho em 2026-12-26; falta a CloudPOS, A32)
 - [2026-11-26-meio-pagamento-pix-infinitepay](completed/2026-11-26-meio-pagamento-pix-infinitepay.md) — venda em dinheiro ou
   Pix (testado em aparelho em 2026-12-26 com a InfinitePay simulada; falta a venda real, A73)
+- [2026-12-22-dt-qualidade](completed/2026-12-22-dt-qualidade.md) — A19 a A24: lint de cor, `fetch` e imports, `rest:check`
+  contra o catálogo do backend, CI e hook `pre-push` (falta ver a CI no GitHub, A78)
 - [2026-12-22-dt-coleta](completed/2026-12-22-dt-coleta.md) — A50 a A53/A43/A55: um diálogo por vez, tipo fixado no lote, motivo da
   falha de impressão e reenvio sem duplicar (testado em aparelho em 2026-12-26; falta conferir o papel)
 - [2026-12-22-dt-repeticao](completed/2026-12-22-dt-repeticao.md) — A46: "Repetir" devolve Por Cada, valor digitado e a

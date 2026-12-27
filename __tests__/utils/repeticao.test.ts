@@ -1,5 +1,5 @@
-import type { ItemRepeticao, Modalidade } from '../../types/aposta';
-import { avisoIgnorados, avisosDaRepeticao, montarItensRepeticao, repeticaoParaCarrinho } from '../../utils/repeticao';
+import type { ItemRepeticao, Modalidade } from '@/types/aposta';
+import { avisoIgnorados, avisosDaRepeticao, montarItensRepeticao, repeticaoParaCarrinho } from '@/utils/repeticao';
 
 const milhar: Modalidade = { id: 2, nome: 'Milhar', sigla: 'M', digitos: 4, ativa: true };
 const quina: Modalidade = { id: 30, nome: 'Quininha 13', sigla: 'Q13', digitos: 2, ativa: true, qtd_dezenas: 13 };

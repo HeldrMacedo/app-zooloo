@@ -3,7 +3,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import HomeScreen from '../../app/(tabs)/index';
+import HomeScreen from '@/app/(tabs)/index';
 import { ApostaService } from '@/services/apostaService';
 import { carregarVendaPendente } from '@/services/vendaPendente';
 

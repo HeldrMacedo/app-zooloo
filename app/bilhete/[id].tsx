@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.gray[700], textAlign: 'center', paddingHorizontal: 24 },
   retry: { backgroundColor: colors.blue[600], paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8 },
   retryText: { color: colors.white, fontWeight: '600' },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
+  overlay: { flex: 1, backgroundColor: colors.overlay.escuro, justifyContent: 'center', padding: 24 },
   modal: { backgroundColor: colors.white, borderRadius: 12, padding: 16, gap: 8 },
   modalTitulo: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
   input: {

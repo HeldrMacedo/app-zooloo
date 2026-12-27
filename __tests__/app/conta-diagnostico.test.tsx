@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import DiagnosticoScreen from '../../app/conta/diagnostico';
+import DiagnosticoScreen from '@/app/conta/diagnostico';
 import { verificarConexao } from '@/services/appVersao';
 import { esquecerConectividade, registrarResultado } from '@/services/conectividade';
 import { geracaoDaSessao } from '@/services/secureStorage';

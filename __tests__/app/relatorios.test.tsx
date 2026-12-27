@@ -2,9 +2,9 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import CaixaScreen from '../../app/relatorios/caixa';
-import MovimentoScreen from '../../app/relatorios/movimento';
-import ComissaoScreen from '../../app/relatorios/comissao';
+import CaixaScreen from '@/app/relatorios/caixa';
+import MovimentoScreen from '@/app/relatorios/movimento';
+import ComissaoScreen from '@/app/relatorios/comissao';
 import { RelatorioService } from '@/services/relatorioService';
 import { PrinterService } from '@/services/PrinterService';
 

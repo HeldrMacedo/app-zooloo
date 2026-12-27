@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MSG_FALHA_IMPRESSAO, PrinterService } from '../../services/PrinterService';
-import { imprimirPrimeirasVias, imprimirRecibo, registrarPendentes, reimprimirRecibo } from '../../services/coletaRecibos';
-import type { ReciboColeta } from '../../types/coleta';
+import { MSG_FALHA_IMPRESSAO, PrinterService } from '@/services/PrinterService';
+import { imprimirPrimeirasVias, imprimirRecibo, registrarPendentes, reimprimirRecibo } from '@/services/coletaRecibos';
+import type { ReciboColeta } from '@/types/coleta';
 
-jest.mock('../../services/PrinterService', () => ({
+jest.mock('@/services/PrinterService', () => ({
   MSG_FALHA_IMPRESSAO: 'Falha ao imprimir.',
   PrinterService: { imprimir: jest.fn(), colunasDoBackend: jest.fn(() => Promise.resolve(32)) },
 }));
@@ -91,12 +91,12 @@ describe('coletaRecibos', () => {
     expect(imprimir).toHaveBeenCalledTimes(2);
 
     // Processo novo: só o AsyncStorage sobrevive.
-    let novo!: typeof import('../../services/coletaRecibos');
+    let novo!: typeof import('@/services/coletaRecibos');
     let impressora!: jest.Mock;
     jest.isolateModules(() => {
       jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
-      novo = require('../../services/coletaRecibos');
-      impressora = require('../../services/PrinterService').PrinterService.imprimir;
+      novo = require('@/services/coletaRecibos');
+      impressora = require('@/services/PrinterService').PrinterService.imprimir;
     });
     impressora.mockResolvedValue({ ok: true });
     expect((await novo.reimprimirRecibo(a)).segundaVia).toBe(true);

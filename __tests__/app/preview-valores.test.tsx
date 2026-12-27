@@ -5,7 +5,7 @@ import { act, configure, fireEvent, render, waitFor } from '@testing-library/rea
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import { Alert } from 'react-native';
-import PreviewScreen from '../../app/aposta/preview';
+import PreviewScreen from '@/app/aposta/preview';
 import { PrinterService } from '@/services/PrinterService';
 import { ApiError, apiCall } from '@/services/apiClient';
 

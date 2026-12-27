@@ -3,7 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 
-import TerminalScreen from '../../app/terminal';
+import TerminalScreen from '@/app/terminal';
 import { getDeviceSerial } from '@/services/deviceSerial';
 
 jest.mock('@/services/deviceSerial', () => ({

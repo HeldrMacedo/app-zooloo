@@ -91,7 +91,7 @@ export function SeletorFaixaDatas({ hoje, inicio: inicioAtual, fim: fimAtual, on
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 16 },
+  overlay: { flex: 1, backgroundColor: colors.overlay.claro, justifyContent: 'center', padding: 16 },
   card: { backgroundColor: colors.white, borderRadius: 12, padding: 16 },
   titulo: { fontSize: 18, fontWeight: '700', color: colors.gray[800] },
   resumo: { fontSize: 15, color: colors.gray[700], marginTop: 4, marginBottom: 8 },

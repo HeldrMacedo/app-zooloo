@@ -2,7 +2,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import PerfilScreen from '../../app/conta/perfil';
+import PerfilScreen from '@/app/conta/perfil';
 import { ContaService } from '@/services/contaService';
 import { useAuth } from '@/context/AuthContext';
 

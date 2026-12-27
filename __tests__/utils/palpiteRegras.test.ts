@@ -6,7 +6,7 @@ import {
   regraDaModalidade,
   totalDigitosPalpite,
   validarPalpite,
-} from '../../utils/palpiteRegras';
+} from '@/utils/palpiteRegras';
 
 const mod = (sigla: string, digitos: number, qtdColocacao = 1) =>
   regraDaModalidade({ sigla, digitos, qtd_colocacao_premio: qtdColocacao });

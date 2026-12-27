@@ -1,8 +1,8 @@
-import { BilheteService } from '../../services/bilheteService';
-import { apiCall } from '../../services/apiClient';
-import { ApostaService } from '../../services/apostaService';
+import { BilheteService } from '@/services/bilheteService';
+import { apiCall } from '@/services/apiClient';
+import { ApostaService } from '@/services/apostaService';
 
-jest.mock('../../services/apiClient', () => ({
+jest.mock('@/services/apiClient', () => ({
   apiCall: jest.fn(),
 }));
 

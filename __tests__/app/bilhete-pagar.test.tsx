@@ -2,7 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import PagarPremioScreen from '../../app/bilhete/pagar/[id]';
+import PagarPremioScreen from '@/app/bilhete/pagar/[id]';
 import { PremioService } from '@/services/premioService';
 import { PrinterService } from '@/services/PrinterService';
 import { ApiError } from '@/services/apiClient';

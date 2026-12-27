@@ -7,7 +7,9 @@ Fonte da verdade: `app/service/rest/` e `app/service/auth/` no backend.
 Roteamento: `rest.php` chama `Classe::metodo`. `login`, `refreshToken` e
 `AppVersaoRestService::info` são públicos; o resto exige `Authorization: Bearer <jwt>`.
 Só os pares classe/método da allowlist do backend (`RestEndpoints::MAPA`) rodam; qualquer outro
-responde 404 `Endpoint not found`. Endpoint novo no backend precisa entrar nessa lista. Resposta
+responde 404 `Endpoint not found`. Endpoint novo no backend precisa entrar nessa lista. O app guarda uma
+cópia dela, com o commit do backend, em `docs/generated/rest-catalogo.json`: depois do commit no backend,
+rode `npm run rest:exportar` aqui; `npm run rest:check` confere as chamadas. Resposta
 sempre no envelope
 `{ status: 'success'|'error', data }`.
 

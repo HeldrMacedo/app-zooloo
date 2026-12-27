@@ -1,6 +1,6 @@
-import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA } from '../../utils/comprovante';
-import { gerarLinhasComprovantePremio, temPremioAPagar } from '../../utils/premioHelpers';
-import type { ComprovantePagamento } from '../../types/premio';
+import { COLUNAS_CUPOM, MARCA_SEGUNDA_VIA } from '@/utils/comprovante';
+import { gerarLinhasComprovantePremio, temPremioAPagar } from '@/utils/premioHelpers';
+import type { ComprovantePagamento } from '@/types/premio';
 
 const comprovante: ComprovantePagamento = {
   jb_id: 10,

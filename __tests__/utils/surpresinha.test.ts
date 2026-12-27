@@ -1,5 +1,5 @@
-import { regraDaModalidade, validarPalpite } from '../../utils/palpiteRegras';
-import { aleatorioComSemente, capacidadeSurpresinha, gerarSurpresinha } from '../../utils/surpresinha';
+import { regraDaModalidade, validarPalpite } from '@/utils/palpiteRegras';
+import { aleatorioComSemente, capacidadeSurpresinha, gerarSurpresinha } from '@/utils/surpresinha';
 
 const mod = (sigla: string, digitos: number, qtdColocacao = 1) =>
   regraDaModalidade({ sigla, digitos, qtd_colocacao_premio: qtdColocacao });

@@ -1,7 +1,7 @@
-import { ContaService } from '../../services/contaService';
-import { apiCall } from '../../services/apiClient';
+import { ContaService } from '@/services/contaService';
+import { apiCall } from '@/services/apiClient';
 
-jest.mock('../../services/apiClient', () => ({ apiCall: jest.fn() }));
+jest.mock('@/services/apiClient', () => ({ apiCall: jest.fn() }));
 
 describe('ContaService', () => {
   it('perfil chama VendedorRestService::me e devolve a resposta', async () => {

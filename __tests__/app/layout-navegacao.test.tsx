@@ -4,7 +4,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import RootLayout from '../../app/_layout';
+import RootLayout from '@/app/_layout';
 import { sanitizarEvento } from '@/services/relatorioFalhas';
 
 // Navegação de verdade (o setup global troca o expo-router por um dublê).

@@ -19,9 +19,9 @@ export type FaixaRelatorio = { data_inicio: string; data_fim: string };
 export class RelatorioService {
   static async resumo(periodo: PeriodoBilhetes | FaixaRelatorio): Promise<ResumoCaixaResponse> {
     return apiCall<ResumoCaixaResponse>({
+      ...(typeof periodo === 'string' ? PARAMS_DO_PERIODO[periodo] : periodo),
       class: 'CaixaRestService',
       method: 'resumo',
-      ...(typeof periodo === 'string' ? PARAMS_DO_PERIODO[periodo] : periodo),
     });
   }
 

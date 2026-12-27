@@ -362,13 +362,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ticket: {
-    backgroundColor: '#FFFDF0', // Papel térmico
+    backgroundColor: colors.cupom.papel,
     padding: 16,
     width: '100%',
     maxWidth: 360,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#E8E2C8',
+    borderColor: colors.cupom.borda,
     shadowColor: colors.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   mono: {
     fontFamily: mono,
-    color: '#111111',
+    color: colors.cupom.texto,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '700',
     fontSize: 12,
-    color: '#444444',
+    color: colors.cupom.divisor,
     marginVertical: 6,
   },
   apostaGroup: {
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   dotsText: {
-    color: '#888888',
+    color: colors.cupom.pontilhado,
   },
   valorText: {
     fontSize: 13,
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   disclaimer: {
     fontSize: 11,
     lineHeight: 15,
-    color: '#333333',
+    color: colors.cupom.aviso,
     marginVertical: 4,
   },
   disclaimerCenter: {
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#25D366', // WhatsApp Brand Green
+    backgroundColor: colors.whatsapp,
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 8,

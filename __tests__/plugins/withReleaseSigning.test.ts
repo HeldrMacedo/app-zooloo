@@ -1,5 +1,5 @@
 // @ts-nocheck
-const { aplicarAssinaturaRelease } = require('../../plugins/withReleaseSigning');
+const { aplicarAssinaturaRelease } = require('@/plugins/withReleaseSigning');
 
 const GRADLE = `
     signingConfigs {

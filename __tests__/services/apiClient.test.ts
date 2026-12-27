@@ -1,6 +1,6 @@
 // @ts-nocheck
-import { ApiError, apiCall, decodeJwt, isTokenExpiringSoon, setRefreshHandler } from '../../services/apiClient';
-import { clearToken, saveToken } from '../../services/secureStorage';
+import { ApiError, apiCall, decodeJwt, isTokenExpiringSoon, setRefreshHandler } from '@/services/apiClient';
+import { clearToken, saveToken } from '@/services/secureStorage';
 
 // helper: gera JWT sintático (header.payload.sig) com exp configurável.
 function makeJwt(expSecondsFromNow: number): string {

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { getApiBaseUrl } from '../../services/apiConfig';
+import { getApiBaseUrl } from '@/services/apiConfig';
 
 jest.mock('expo-constants', () => ({
   __esModule: true,
