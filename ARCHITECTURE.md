@@ -138,9 +138,11 @@ ZOOLOO_KEY_PASSWORD=...
 ```
 
 `plugins/withReleaseSigning.js` injeta `signingConfigs.release` no `android/app/build.gradle`
-gerado pelo `expo prebuild`, lendo essas quatro propriedades. Faltando alguma, a tarefa de
-release **falha** com "Assinatura de release ausente" (nunca cai na `debug.keystore` pública do
-template Expo; o build de debug continua usando ela normalmente). **Faça backup da keystore e
+gerado pelo `expo prebuild`, lendo essas quatro propriedades. Faltando alguma, gerar o APK ou o
+bundle de release **falha** antes de compilar, com "Assinatura de release ausente", também pelo
+nome abreviado (`./gradlew aR`): a checagem olha as tarefas resolvidas pelo Gradle. O release
+nunca cai na `debug.keystore` pública do template Expo; o build de debug continua usando ela
+normalmente. **Faça backup da keystore e
 das senhas fora desta máquina: perder a keystore é perder a capacidade de atualizar os aparelhos
 já instalados** — o Android só aceita um "update" assinado com a mesma chave do APK anterior.
 

@@ -34,12 +34,29 @@ describe('aplicarAssinaturaRelease', () => {
     expect(saida).toContain('throw new GradleException');
   });
 
+  it('sem credenciais, decide pelas tarefas resolvidas pelo Gradle e não pelo nome digitado', () => {
+    expect(saida).toContain('gradle.taskGraph.whenReady');
+    expect(saida).toMatch(/\['packageRelease', 'packageReleaseBundle'\]\.any \{ grafo\.hasTask\(project\.path \+ ':' \+ it\) \}\) recusar\(\)/);
+    expect(saida).toMatch(/contains\('installRelease'\) \}\) recusar\(\)/);
+    expect(saida).not.toContain("contains('release')");
+  });
+
   it('build release usa a assinatura de release e o debug segue com a debug', () => {
     const [, buildTypes] = saida.split('buildTypes {');
     const [debug, release] = buildTypes.split('release {');
     expect(debug).toContain('signingConfig signingConfigs.debug');
     expect(release).toContain('signingConfig signingConfigs.release');
     expect(release).not.toContain('signingConfig signingConfigs.debug');
+  });
+
+  it('atualiza o bloco de uma versão anterior do plugin (prebuild sem --clean)', () => {
+    const inicio = saida.indexOf('            } else {');
+    const fim = saida.indexOf('\n        }\n        debug {');
+    const antigo = `${saida.slice(0, inicio)}            } else if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }) {
+                throw new GradleException('Assinatura de release ausente')
+            }${saida.slice(fim)}`;
+    expect(antigo).not.toBe(saida);
+    expect(aplicarAssinaturaRelease(antigo)).toBe(saida);
   });
 
   it('é idempotente', () => {

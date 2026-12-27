@@ -27,7 +27,6 @@ Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01�
 Sessão e recuperação local podem começar juntas. Para pendência e repetição, combinar o contrato com o backend antes de publicar. A ativação da repetição depende de um cliente compatível.
 
 - **P2** [Homologação de impressão, relatórios e pós-venda](active/2026-12-22-dt-pos.md) — A42, A44, A45, A47, A48, A41
-- **P3** [Diagnóstico da assinatura Android](active/2026-12-22-dt-release.md) — A49
 
 ### Outras frentes
 
@@ -50,6 +49,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-22-dt-release](completed/2026-12-22-dt-release.md) — A49: release sem credenciais falha antes de compilar com
+  "Assinatura de release ausente", também em `aR` e `bundleR`
 - [2026-12-22-dt-cobertura](completed/2026-12-22-dt-cobertura.md) — A35/A36: gate de 90% em modalidades, `apostaHelpers` e
   pule, alvo de `components/ui/` e jornada Maestro até o Preview (falta terminal exclusivo, A79)
 - [2026-08-04-printer-hardening](completed/2026-08-04-printer-hardening.md) — Bluetooth ESC/POS: permissões, reconexão e

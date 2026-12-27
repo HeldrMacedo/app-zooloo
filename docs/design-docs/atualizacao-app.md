@@ -79,11 +79,11 @@ e instalar o APK novo sozinho. O legado faz isso em `AppDownloadActivity` (downl
 
 - `plugins/withReleaseSigning.js` injeta `signingConfigs.release` no `android/app/build.gradle`
   lendo as propriedades `ZOOLOO_STORE_FILE`, `ZOOLOO_STORE_PASSWORD`, `ZOOLOO_KEY_ALIAS` e
-  `ZOOLOO_KEY_PASSWORD` (de `~/.gradle/gradle.properties`). Faltando alguma, a tarefa de release
-  falha com mensagem clara; o debug continua com a `debug.keystore`.
+  `ZOOLOO_KEY_PASSWORD` (de `~/.gradle/gradle.properties`). Faltando alguma, gerar APK ou
+  bundle de release falha com mensagem clara, também por nome abreviado (`aR`); o debug continua com a `debug.keystore`.
 - A keystore é gerada uma vez com `keytool` (comando no `ARCHITECTURE.md`) e tem backup fora da
   máquina. Perder a keystore = nunca mais atualizar os aparelhos instalados.
-- Roteiro de release (no `ARCHITECTURE.md`): subir `android.versionCode` → `assembleRelease` →
+- Roteiro de release (no `ARCHITECTURE.md`): subir `android.versionCode` → `expo prebuild` → `assembleRelease` →
   copiar o APK para `download/` do backend → no painel, atualizar versão atual, URL e, se
   necessário, a mínima.
 
