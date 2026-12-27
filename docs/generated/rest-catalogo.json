@@ -1,5 +1,5 @@
 {
-  "revisao": "410ed6ed5dce750bc939290ea050a1a2443317f6",
+  "revisao": "e9e712bbb4aa295162ebff7474b87da5b917e3be",
   "classes": {
     "ApplicationAuthenticationRestService": {
       "permitidos": [
@@ -148,6 +148,16 @@
       ],
       "publicos": [
         "me"
+      ]
+    },
+    "CircularRestService": {
+      "permitidos": [
+        "marcarLida",
+        "pendentes"
+      ],
+      "publicos": [
+        "marcarLida",
+        "pendentes"
       ]
     },
     "TerminalRestService": {

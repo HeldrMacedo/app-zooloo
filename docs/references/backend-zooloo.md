@@ -181,7 +181,8 @@ do formato do palpite; `utils/palpiteRegras.ts` é espelho de UX. Erros 422, tam
 `Cada grupo deve ser de 01 a 25: X`, `O palpite não pode ter dezenas repetidos: X`),
 `Palpite repetido: X`, `Esta modalidade aceita no máximo N palpites por aposta.`
 (`qtd_max_palpites`), `Colocação inválida: esta extração paga do 1º ao Nº.` (`premiacao_maxima`
-do `abertos`), `Número N indisponível` (cotação 0 em `palpites_cotados`) e `Modalidade não
+do `abertos`), `Colocação inválida: esta modalidade vale do 1º ao Nº.` (duque, terno e passe; o app já fixa a
+janela), `Número N indisponível` (cotação 0 em `palpites_cotados`) e `Modalidade não
 disponível nesta extração.` (`cfg_extracao_modalidade`). O palpite é gravado sem espaços nas
 pontas. Detalhes em `../zooloo/docs/references/api-contract.md` § `registrar`.
 
@@ -228,8 +229,9 @@ com o A15, subir `app_versao_minima` no painel.
 
 - Mesmo body do `registrar`. O backend roda as mesmas regras sem gravar e devolve
   `{ valido, total_bilhete, erro_geral, erros: [{ indice, sorteio_id, modalidade_id, mensagem }] }`.
-  `indice` é a posição do jogo em `data.jogos`; `erro_geral` cobre dia fechado, terminal e limite
-  de venda.
+  `indice` é a posição do jogo em `data.jogos`; `erro_geral` cobre dia fechado, terminal, meio de
+  pagamento e limite de venda. O app valida antes de escolher o meio e não envia `meio_pagamento`: a recusa
+  só vem se nenhum meio estiver liberado.
 - Chamado por `ApostaService.validarBilhete` no "Confirmar" do Preview, antes de
   `iniciarVenda`. `errosPorItem` (`utils/validacaoBilhete.ts`) liga o `indice` ao item do
   carrinho (o payload é extração × item, na ordem de `montarJogosPayload`). O item com erro fica
@@ -458,7 +460,8 @@ nunca texto. Tipos: `types/resultado.ts`.
   (`Modalidade inativa.`, vale também para o JB), cartela sem chance de prêmio ou com prêmio garantido
   nas faixas pagas (`Qtd Números (N) nunca ganha...` / `sempre ganha...`, desde 2026-12-21; `validar`
   e `registrar` iguais; o app só exibe a mensagem). Item cujo total arredonda para zero (ex.: R$ 0,01
-  rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.` Valor em que alguma faixa ativa
+  rateado em 3 extrações) volta `Valor da aposta abaixo de R$ 0,01.` Item cuja base do prêmio arredonda para
+  zero volta `Valor muito baixo para esta aposta: ... Aumente o valor.` (JB comum, desde 2026-12-27). Valor em que alguma faixa ativa
   pagaria R$ 0,00 volta `Valor mínimo desta cartela: R$ X,XX. ...` (`validar` e `registrar`, desde
   2026-12-24; o app só exibe a mensagem).
 - Cartela: Quininha e Seninha 80, Lotinha 25 (modalidades 17 a 23). O admin limita "Qtd Números"
