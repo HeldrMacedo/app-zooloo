@@ -34,6 +34,13 @@ de compras**:
 
 ---
 
+## Avisos da banca
+
+Na home, depois do login e ao voltar para o app, os avisos não lidos aparecem um por vez, com "Li" (registra no backend) e
+"Depois" (volta na próxima abertura). Nunca bloqueiam a venda e não abrem sobre outra tela.
+
+---
+
 ## Diagrama de navegação
 
 ```mermaid

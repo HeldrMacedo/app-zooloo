@@ -43,7 +43,7 @@ Registrar decisão, responsável e condições por tópico. Somente itens aprova
 
 ### 6. Integração opcional com B54 do backend
 
-- [x] _(não aprovadas aqui; seguem no plano do backend)_ Se forem aprovadas circulares em ../zooloo/docs/exec-plans/active/2026-12-22-dt-circulares.md, coordenar exibição após login sem bloquear acesso por falha de rede.
+- [x] _(não aprovadas aqui; seguem no plano do backend)_ Se forem aprovadas circulares em ../zooloo/docs/exec-plans/completed/2026-12-22-dt-circulares.md, coordenar exibição após login sem bloquear acesso por falha de rede.
 - [ ] _(não se aplica enquanto as circulares não forem aprovadas)_ **Aceite** — Exibir aviso vigente apenas ao usuário autorizado e confirmar leitura idempotente. A entrega de circulares é independente do formato de login.
 
 ## Verificação e encerramento

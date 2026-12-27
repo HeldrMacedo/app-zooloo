@@ -28,6 +28,7 @@ sempre no envelope
 | `ResultadoRestService` | `recentes` | `services/resultadoService.ts` |
 | `PremioRestService` | `situacao`, `pagar` | `services/premioService.ts` |
 | `PagamentoRestService` | `meios`, `status` | `services/pagamentoService.ts` |
+| `CircularRestService` | `pendentes`, `marcarLida` | `services/circularService.ts` |
 
 Tipos do lado do app: `types/aposta.ts` (escritos à mão — não há geração a partir do PHP).
 
@@ -326,7 +327,17 @@ Milhar/Centena/Dezena com `componente` `M`/`C`/`D`; cotado sem `componente` (bac
   (ex.: coletor) recebe 422 `Este usuário não tem cadastro de vendedor ativo.`. Tipo: `types/conta.ts`.
 
 Telas: `app/conta/perfil.tsx` (Meu perfil) e `app/conta/senha.tsx` (Trocar senha), no menu,
-seção **Conta**. Circulares do legado: fora por ora (ver `tech-debt.md` do backend).
+seção **Conta**.
+
+## Avisos da banca (`CircularRestService`)
+
+- `pendentes` → `{ circulares: [{ circular_id, titulo, mensagem, inicio, versao }] }`: só os vigentes, da área do vendedor e
+  ainda não lidos pelo usuário. Quem recebe e quando é decisão do backend; o app só exibe. Coletor recebe a lista vazia.
+- `marcarLida` com `circular_id` e `versao` do aviso exibido. Repetir é seguro. 422 = o aviso mudou ou saiu: o app consulta
+  de novo e mostra o que vale agora.
+
+`components/AvisosBanca.tsx` consulta na home, ao entrar e ao voltar para o app, e mostra um por vez. "Depois" fecha até a
+próxima abertura. Falha na consulta não mostra nada, não mexe na sessão e é tentada de novo no próximo foco da home.
 
 ## Relatórios do vendedor (`CaixaRestService::resumo`)
 

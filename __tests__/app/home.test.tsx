@@ -33,6 +33,11 @@ jest.mock('@expo/vector-icons', () => {
 });
 
 jest.mock('@/components/IndicadorConexao', () => ({ IndicadorConexao: () => null }));
+jest.mock('@/components/AvisosBanca', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  return { AvisosBanca: () => React.createElement(Text, null, 'avisos-da-banca') };
+});
 
 jest.mock('@/services/apostaService', () => ({
   ApostaService: { listarJogos: jest.fn() },
@@ -92,6 +97,20 @@ describe('HomeScreen', () => {
     fireEvent.press(await findByTestId('jogo-JB'));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/atualizar'));
     expect(router.push).not.toHaveBeenCalledWith('/aposta/modalidades');
+  });
+
+  it('avisos da banca só com operador logado', async () => {
+    const semOperador = render(<HomeScreen />);
+    await semOperador.findByText('Quininha');
+    expect(semOperador.queryByText('avisos-da-banca')).toBeNull();
+    semOperador.unmount();
+    mockUser = { id: '7', name: 'Maria' };
+    try {
+      const { findByText } = render(<HomeScreen />);
+      expect(await findByText('avisos-da-banca')).toBeTruthy();
+    } finally {
+      mockUser = null;
+    }
   });
 
   it('mostra os jogos ligados no backend', async () => {

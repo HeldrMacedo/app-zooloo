@@ -23,7 +23,7 @@ kanban-plugin: board
 - [x] Bilhetes: listar, detalhe, reimpressão, cancelamento [[2026-11-26-bilhetes-consulta-cancelamento]] #fase/5
 - [x] Caixa e relatórios do vendedor [[2026-11-26-caixa-relatorios]] #fase/5
 - [x] Coleta: saldo e lançamentos [[2026-11-26-coleta-lancamentos]] #fase/5
-- [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares adiadas)
+- [x] Troca de senha e perfil [[2026-11-26-conta-operador]] #fase/6 (circulares entregues em 2026-12-27)
 
 
 ## 🟢 Em Andamento

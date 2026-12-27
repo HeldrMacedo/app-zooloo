@@ -1,5 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
+import { AvisosBanca } from '@/components/AvisosBanca';
 import { IndicadorConexao } from '@/components/IndicadorConexao';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
@@ -192,6 +193,8 @@ export default function HomeScreen() {
         <IndicadorConexao />
 
         <AtualizacaoBanner />
+
+        {operador !== null && <AvisosBanca key={operador} />}
 
         {operador !== null && comPendencia === operador && (
           <TouchableOpacity
