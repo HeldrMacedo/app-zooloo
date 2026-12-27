@@ -364,7 +364,7 @@ inválidos), que antes chegavam como 500 `Erro interno`. Exceções, de propósi
 ## Coleta (`ColetaRestService`)
 
 Só o **coletor/gerente** (`cad_coletor`) acessa; quem não é recebe 422 `Acesso restrito ao coletor.`.
-O login devolve `coletor` (`{ coletor_id, nome, area_id, outras_areas }` ou `null`); o app guarda em
+O login devolve `coletor` (`{ coletor_id, nome, area_id }` ou `null`); o app guarda em
 `secureStorage` (`getColetor`) e `useAuth().coletor` decide se o menu mostra a seção **Coleta**
 (`constants/menu-itens.ts`, `secoesVisiveis`) e se as rotas `/coleta/*` abrem (`app/coleta/_layout.tsx`
 redireciona para `/(tabs)` quem não é coletor, inclusive por deep link). Coletor sem `cad_vendedor`
@@ -372,9 +372,8 @@ entra só em terminal `multi_usuario = 'S'` (em `'N'` o login é recusado: "Term
 vendedor."). O perfil é lido no login. Ao abrir ou voltar ao app, `AuthService.coletorRevogado` chama
 `lancamentos` sem parâmetros e trata o 422 como perfil revogado; perfil novo só aparece no próximo login.
 Carteira (2026-12-05): os pontos são os vendedores das áreas do gerente (um gerente pode ter várias
-áreas; cada área tem no máximo um gerente). O campo `outras_areas` do login continua vindo, mas não
-tem mais efeito no backend; `area_id` é a área principal (a menor). O app não lê `outras_areas` e aceita o login
-sem ele (2026-12-26): o backend pode retirá-lo (B08).
+áreas; cada área tem no máximo um gerente). `area_id` é a área principal (a menor). O backend
+deixou de enviar `outras_areas` em 2026-12-26 (B08); o app nunca o leu e aceita o login com ou sem ele.
 Ponto inativo (2026-12-26): continua na carteira, e aceita lançamento, enquanto tiver saldo ou lançamento
 na data consultada. `pontos[]` traz `ativo` (boolean), que o app ainda não lê. O ponto pode ter início e saldo
 inicial próprios, cadastrados no painel; já vêm somados em `saldo_atual`. O app não precisa mudar.

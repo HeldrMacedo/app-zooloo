@@ -169,7 +169,6 @@ Supervisor entre área e vendedor. Pode ter acesso web.
 | `nome` | varchar(100) | |
 | `usuario_id` | bigint FK→system_users | Login no sistema |
 | `acesso_web` | char(1) | Permissão painel web |
-| `outras_areas` | char(1) | Sem efeito desde 2026-12-05 (ainda vai no login) |
 | `ativo` | char(1) | default 'S' |
 
 ### `cad_vendedor` — Vendedores (Ponto de Venda)
@@ -243,7 +242,6 @@ Define a programação de sorteios — quais dias da semana, horário, jogo.
 | `gerar_restante` | char(1) | Auto-gerar sorteios restantes |
 | `extracao_instantanea` | char(1) | N=regular, S=instantânea |
 | `calculo_id` | integer FK→int_calculo_sorteio | Método de cálculo |
-| `limite_palpite` | numeric(15,2) | Limite por palpite nesta extração |
 | `dia_sorteio_inicial` | date | Data de início |
 | `ativo` | char(1) | |
 
@@ -334,7 +332,6 @@ Tabela singleton com configurações gerais da banca.
 | `qtde_num_ci` | smallint | Qtde números Centena Invertida (default 10) |
 | `qtde_num_mci` | smallint | Qtde números Milhar+Centena Invertida (default 10) |
 | `versao_app` | varchar(30) | Versão mínima do app aceita |
-| `limite_extracao` | char(1) | Controlar limite por extração |
 
 > **Para o app:** use `cfg_parametros` na carga inicial para determinar quais modalidades
 > exibir na tela de apostas e as regras de cobertura de Quininha/Seninha.
@@ -371,15 +368,6 @@ Sobrepõe o multiplicador padrão de `cad_modalidade` para uma combinação espe
 | `modalidade_id` | integer FK→cad_modalidade | |
 | `limite_palpite` | numeric(15,2) | |
 
-### `cfg_area_comissao_modalidade` — Comissão por Área/Modalidade
-
-| Coluna | Tipo | Descrição |
-|--------|------|-----------|
-| `area_comissao_modalidade_id` | integer PK | |
-| `area_id` | integer FK→cad_area | |
-| `modalidade_id` | integer FK→cad_modalidade | |
-| `comissao` | numeric(15,2) | % comissão |
-
 ### `cfg_extracao_descarga` — Limite de descarga por Extração/Modalidade
 
 | Coluna | Tipo | Descrição |
@@ -408,20 +396,6 @@ Permite definir um multiplicador diferente para um palpite específico.
 | `palpite` | varchar(10) | Valor do palpite |
 | `cotacao` | numeric(5,2) | Multiplicador especial |
 | `ativo` | char(1) | |
-
-### `cfg_grade_comissao` / `cfg_grade_comissao_itens` — Grade de comissões
-
-| cfg_grade_comissao | Descrição |
-|---|---|
-| `grade_comissao_id` PK | |
-| `descricao` | Nome da grade |
-
-| cfg_grade_comissao_itens | Descrição |
-|---|---|
-| `grade_comissao_itens_id` PK | |
-| `grade_comissao_id` FK | |
-| `modalidade_id` FK | |
-| `comissao` numeric(5,2) | |
 
 ### `cfg_vendedor_mod_comissao` — Comissão específica por Vendedor/Modalidade/Área
 
@@ -735,28 +709,11 @@ O campo `mov_jb_sorteio.palpites` (varchar 2000) e `mov_bilhetinho_sorteio.palpi
 
 ## 10. Hierarquia de Limites (precedência)
 
-O sistema usa uma hierarquia de sobrescrita para calcular o limite e cotação efetivos:
+O servidor calcula tudo; o app só exibe.
 
-```
-cfg_palpite_cotado (palpite específico)  ← maior precedência
-    ↓
-cfg_area_cotacao (área + extração + modalidade)
-    ↓
-cfg_area_limite (área + modalidade)
-    ↓
-cad_extracao.limite_palpite (por extração)
-    ↓
-cad_modalidade.limite_palpite (padrão da modalidade)  ← menor precedência
-```
-
-A comissão segue hierarquia similar:
-```
-cfg_vendedor_mod_comissao (vendedor específico)
-    ↓
-cfg_area_comissao_modalidade (por área)
-    ↓
-cad_vendedor.comissao (% padrão do vendedor)
-```
+- **Limite por palpite:** `cfg_area_limite` (área + modalidade); senão `cad_modalidade.limite_palpite`.
+- **Comissão e cotação:** a ordem completa está em `docs/product-specs/dominio.md` do backend. Na comissão, a
+  configuração por área em `cfg_vendedor_mod_comissao` vence a do vendedor; sem nenhuma, vale `cad_vendedor.comissao`.
 
 ---
 
