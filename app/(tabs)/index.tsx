@@ -1,5 +1,6 @@
 import { colors } from '@/assets/styles/colors';
 import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
+import { IndicadorConexao } from '@/components/IndicadorConexao';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
@@ -188,6 +189,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        <IndicadorConexao />
+
         <AtualizacaoBanner />
 
         {operador !== null && comPendencia === operador && (
@@ -247,7 +250,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 12,
   },
   headerInfo: {
     flex: 1,

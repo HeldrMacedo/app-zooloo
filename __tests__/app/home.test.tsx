@@ -32,6 +32,8 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: (props) => React.createElement(Text, null, props.name) };
 });
 
+jest.mock('@/components/IndicadorConexao', () => ({ IndicadorConexao: () => null }));
+
 jest.mock('@/services/apostaService', () => ({
   ApostaService: { listarJogos: jest.fn() },
 }));

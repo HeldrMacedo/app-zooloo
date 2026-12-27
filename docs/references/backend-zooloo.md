@@ -207,7 +207,8 @@ com o A15, subir `app_versao_minima` no painel.
   `cfg_parametros.app_versao_minima/app_versao_atual/app_url_apk` (mínima `NULL` = sem
   bloqueio). Usado por `services/appVersao.ts` (`consultarVersao`) e `AppVersaoProvider`
   (`context/AppVersaoContext.tsx`), que checa ao montar e ao voltar ao foreground (no máximo uma
-  vez a cada 30 min).
+  vez a cada 30 min). Serve também de teste de conexão (`verificarConexao`): com a home aberta, no
+  máximo uma chamada por minuto por aparelho, e só sem outro tráfego.
 - Toda chamada do `apiClient` leva `X-App-Version` com o `versionCode` instalado
   (`Application.nativeBuildVersion`, nunca a `versionName`). O backend lê esse header e injeta
   `$request['_app_versao']`; o `_app_versao` que vier no corpo é descartado, como o `_auth`.

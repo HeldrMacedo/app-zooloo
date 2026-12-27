@@ -94,8 +94,8 @@ Abreviações de caminho:
   Pagar sem permissão.
 - **GPS:** o legado exigia GPS no login (erro 102) e rastreava o coletor a cada N minutos
   (`AB/a5/e2.java:216-249`). Não existe na reescrita. ✔ Decidido sem GPS em 2026-12-24 (ADR-006).
-- **Crash report / log de erros** (Sentry, `LogErroActivity`): não existe (previsto em
-  `2026-11-26-observabilidade-atualizacao.md`).
+- **Crash report / log de erros** (Sentry, `LogErroActivity`): implementado com o Sentry em 2026-12-26, desligado até
+  haver DSN (`2026-11-26-observabilidade-atualizacao.md`).
 - **Terminal:** o legado usava serial → IMEI → android_id e mandava o ICCID; a reescrita usa o
   Android ID (`services/deviceSerial.ts`), que muda com reset de fábrica e obriga a recadastrar.
   Documentar em `autenticacao.md`.

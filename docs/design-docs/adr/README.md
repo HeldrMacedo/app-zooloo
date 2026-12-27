@@ -11,5 +11,6 @@ ADR aceita não é editada — se a decisão mudar, crie outra e marque a antiga
 | [ADR-004](ADR-004-estimativa-e-valor-oficial.md) | A tela estima e orienta; o servidor decide |
 | [ADR-005](ADR-005-navegacao-expo-router.md) | Navegação pelo Expo Router, com a sessão decidindo a rota |
 | [ADR-006](ADR-006-sem-gps.md) | O app não usa GPS |
+| [ADR-007](ADR-007-relatorio-de-falhas-sentry.md) | Relatório de falhas no Sentry, com lista de campos permitidos |
 
 Candidatas em `docs/exec-plans/tech-debt.md`.

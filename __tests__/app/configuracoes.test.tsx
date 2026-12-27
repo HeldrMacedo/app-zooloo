@@ -2,6 +2,7 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { Alert, FlatList } from 'react-native';
+import { router } from 'expo-router';
 import ConfiguracoesScreen from '../../app/(tabs)/configuracoes';
 import { colors } from '@/assets/styles/colors';
 import { PrinterService } from '@/services/PrinterService';
@@ -14,6 +15,7 @@ jest.mock('@expo/vector-icons', () => {
 
 let mockAoFocar: () => void;
 jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
   useFocusEffect: (cb: () => void) => {
     mockAoFocar = cb;
     require('react').useEffect(cb, [cb]);
@@ -248,4 +250,10 @@ describe('Ajustes — largura da impressora Bluetooth', () => {
     });
     expect(svc.imprimir.mock.calls[0][0]).toContain('012345678901234567890123456789012345678901234567');
   });
+});
+
+it('abre o diagnóstico', async () => {
+  const { findByTestId } = render(<ConfiguracoesScreen />);
+  fireEvent.press(await findByTestId('abrir-diagnostico'));
+  expect(router.push).toHaveBeenCalledWith('/conta/diagnostico');
 });
