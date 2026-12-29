@@ -11,8 +11,10 @@ import { Botao } from '@/components/ui/botao';
 import { useOpcoesCabecalho } from '@/components/ui/cabecalho';
 import { Campo } from '@/components/ui/campo';
 import { Casas } from '@/components/ui/casas';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
 import { Icone } from '@/components/ui/icone';
 import { Logotipo, Simbolo } from '@/components/ui/logotipo';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen, type ScreenSafePreset } from '@/components/ui/screen';
 import { TabBarBackground } from '@/components/ui/tab-bar-background';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -169,6 +171,37 @@ describe('Campo', () => {
     expect(estilo(screen.getByLabelText('Senha'))).toMatchObject({ borderColor: coresClaras.bordaCampo, textAlign: 'right' });
     expect(screen.getByText('Mostrar')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Opcao', () => {
+  it.each(TEMAS)('no tema %s a escolhida se distingue pela cor e pelo estado', (esquema, cores) => {
+    tema(esquema);
+    const onPress = jest.fn();
+    render(
+      <>
+        <Opcao testID="a" titulo="Hoje" selecionada onPress={onPress} />
+        <Opcao testID="b" titulo="7 dias" selecionada={false} esticada onPress={onPress} />
+      </>,
+    );
+    expect(estilo(screen.getByTestId('a'))).toMatchObject({ backgroundColor: cores.botao, minHeight: 44 });
+    expect(estilo(screen.getByTestId('b'))).toMatchObject({ backgroundColor: cores.superficie, flex: 1 });
+    expect(screen.getByTestId('a')).toBeSelected();
+    expect(screen.getByTestId('b')).not.toBeSelected();
+    fireEvent.press(screen.getByText('7 dias'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ErroComRepetir', () => {
+  it('mostra a mensagem e repete; sem ação, não oferece o botão', () => {
+    const onRepetir = jest.fn();
+    const { rerender } = render(<ErroComRepetir mensagem="Falha de rede" onRepetir={onRepetir} />);
+    fireEvent.press(screen.getByText('Tentar novamente'));
+    expect(onRepetir).toHaveBeenCalledTimes(1);
+    rerender(<ErroComRepetir mensagem="Bilhete inválido." />);
+    expect(screen.getByText('Bilhete inválido.')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
 

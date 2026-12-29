@@ -1,5 +1,8 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { BilheteService } from '@/services/bilheteService';
 import { MSG_CODIGO_INVALIDO, codigoBilheteValido, normalizarCodigoBilhete } from '@/utils/qrCode';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +17,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -27,6 +29,8 @@ const mensagem = (e: unknown) => (e instanceof Error ? e.message : 'Não foi pos
  * (`BilheteRestService::porAutorizacao`). Achou: abre o detalhe do bilhete.
  */
 export default function LerBilheteScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [permissao, pedirPermissao] = useCameraPermissions();
   const [codigo, setCodigo] = useState('');
   const [buscando, setBuscando] = useState(false);
@@ -79,22 +83,23 @@ export default function LerBilheteScreen() {
     if (!permissao) {
       return (
         <View style={styles.cameraAviso}>
-          <ActivityIndicator color={colors.white} />
+          <ActivityIndicator color={cores.branco} />
         </View>
       );
     }
     if (!permissao.granted) {
       return (
         <View style={styles.cameraAviso} testID="camera-sem-permissao">
-          <Ionicons name="camera-outline" size={40} color={colors.white} />
+          <Ionicons name="camera" size={40} color={cores.branco} />
           <Text style={styles.cameraAvisoTexto}>
             Sem acesso à câmera. Permita o acesso para ler o QR Code ou digite o código abaixo.
           </Text>
           <TouchableOpacity
-            style={styles.botaoSecundario}
+            style={styles.botaoCamera}
+            accessibilityRole="button"
             onPress={() => (permissao.canAskAgain ? pedirPermissao() : Linking.openSettings())}
           >
-            <Text style={styles.botaoSecundarioTexto}>
+            <Text style={styles.botaoCameraTexto}>
               {permissao.canAskAgain ? 'Permitir câmera' : 'Abrir ajustes'}
             </Text>
           </TouchableOpacity>
@@ -124,7 +129,7 @@ export default function LerBilheteScreen() {
 
           {buscando ? (
             <View style={styles.status} testID="buscando-bilhete">
-              <ActivityIndicator color={colors.blue[600]} />
+              <ActivityIndicator color={cores.texto} />
               <Text style={styles.statusTexto}>Buscando bilhete...</Text>
             </View>
           ) : null}
@@ -132,36 +137,35 @@ export default function LerBilheteScreen() {
           {erro ? (
             <View style={styles.erroCaixa} testID="erro-leitura">
               <Text style={styles.erroTexto}>{erro}</Text>
-              <TouchableOpacity onPress={lerNovamente}>
+              <TouchableOpacity onPress={lerNovamente} style={styles.lerNovamente} accessibilityRole="button">
                 <Text style={styles.link}>Ler novamente</Text>
               </TouchableOpacity>
             </View>
           ) : null}
 
-          <Text style={styles.label}>Ou digite o código (Aut)</Text>
           <View style={styles.linhaManual}>
-            <TextInput
-              testID="codigo-manual"
-              style={styles.input}
-              value={codigo}
-              onChangeText={setCodigo}
-              placeholder="Ex.: 261115D0EBBB"
-              placeholderTextColor={colors.text.placeholder}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={60}
-              returnKeyType="search"
-              onSubmitEditing={() => buscar(codigo)}
-              editable={!buscando}
-            />
-            <TouchableOpacity
+            <View style={styles.flex}>
+              <Campo
+                rotulo="Ou digite o código (Aut)"
+                testID="codigo-manual"
+                style={styles.codigo}
+                value={codigo}
+                onChangeText={setCodigo}
+                placeholder="Ex.: 261115D0EBBB"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={60}
+                returnKeyType="search"
+                onSubmitEditing={() => buscar(codigo)}
+                editable={!buscando}
+              />
+            </View>
+            <Botao
               testID="buscar-codigo"
-              style={[styles.botao, (buscando || !codigo.trim()) && styles.botaoDesabilitado]}
+              titulo="Buscar"
               onPress={() => buscar(codigo)}
               disabled={buscando || !codigo.trim()}
-            >
-              <Text style={styles.botaoTexto}>Buscar</Text>
-            </TouchableOpacity>
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -169,76 +173,53 @@ export default function LerBilheteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   flex: { flex: 1 },
-  content: { flex: 1, backgroundColor: colors.background.screen },
+  content: { flex: 1 },
   scroll: { padding: 16, gap: 12 },
+  // A área da câmera é escura nos dois temas.
   cameraCaixa: {
     height: 300,
-    borderRadius: 12,
+    borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: colors.black,
+    backgroundColor: cores.preto,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mira: {
-    width: 200,
-    height: 200,
-    borderWidth: 3,
-    borderColor: colors.white,
-    borderRadius: 12,
-  },
+  mira: { width: 200, height: 200, borderWidth: 3, borderColor: cores.branco, borderRadius: 20 },
   cameraAviso: {
     height: 300,
-    borderRadius: 12,
-    backgroundColor: colors.gray[800],
+    borderRadius: 20,
+    backgroundColor: cores.marca,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     padding: 24,
   },
-  cameraAvisoTexto: { color: colors.white, textAlign: 'center' },
-  dica: { color: colors.text.muted, textAlign: 'center' },
-  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  statusTexto: { color: colors.text.body },
-  erroCaixa: {
-    backgroundColor: colors.red[50],
-    borderColor: colors.red[400],
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    gap: 6,
-  },
-  erroTexto: { color: colors.text.body },
-  link: { color: colors.blue[600], fontWeight: '600' },
-  label: { color: colors.text.label, fontWeight: '600', marginTop: 8 },
-  linhaManual: { flexDirection: 'row', gap: 8 },
-  input: {
-    flex: 1,
-    backgroundColor: colors.background.input,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text.body,
-    letterSpacing: 1,
-  },
-  botao: {
-    backgroundColor: colors.blue[600],
-    borderRadius: 8,
-    paddingHorizontal: 18,
+  cameraAvisoTexto: { ...tipografia.texto, color: cores.branco, textAlign: 'center' },
+  botaoCamera: {
+    minHeight: 44,
     justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: cores.branco,
+    borderRadius: 22,
+    paddingHorizontal: 20,
   },
-  botaoDesabilitado: { opacity: 0.5 },
-  botaoTexto: { color: colors.white, fontWeight: '700' },
-  botaoSecundario: {
+  botaoCameraTexto: { ...tipografia.rotulo, color: cores.branco },
+  dica: { ...tipografia.apoio, color: cores.textoApoio, textAlign: 'center' },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  statusTexto: { ...tipografia.texto, color: cores.texto },
+  erroCaixa: {
+    backgroundColor: cores.erroFundo,
+    borderColor: cores.erro,
     borderWidth: 1,
-    borderColor: colors.white,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderRadius: 14,
     paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  botaoSecundarioTexto: { color: colors.white, fontWeight: '600' },
-});
+  erroTexto: { ...tipografia.apoio, color: cores.texto },
+  lerNovamente: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { ...tipografia.rotulo, color: cores.link },
+  linhaManual: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
+  codigo: { letterSpacing: 1 },
+}));

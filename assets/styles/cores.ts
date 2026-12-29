@@ -31,6 +31,12 @@ const comuns = {
     pontilhado: '#888888',
   },
 
+  /** Recibo na tela (resultados e prêmio pago): vira a imagem compartilhada. */
+  recibo: { papel: '#FFFFFF', borda: '#E5E7EB', divisor: '#D1D5DB', texto: '#111827' },
+
+  /** Círculo atrás do bicho nos resultados. */
+  circuloBicho: '#C7D8E2',
+
   /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado e o azul da marca). */
   revelacao: {
     fundo: '#0B1E3F',

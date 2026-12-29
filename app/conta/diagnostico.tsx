@@ -1,15 +1,17 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
 import { ROTULO_CONEXAO } from '@/components/IndicadorConexao';
+import { Botao } from '@/components/ui/botao';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { PreferenciaImpressora, PrinterBackend, PrinterService } from '@/services/PrinterService';
 import { verificarConexao } from '@/services/appVersao';
 import { ErroConexao, TipoErro, useConectividade, useUltimoErro } from '@/services/conectividade';
+import { criarEstilos } from '@/hooks/use-tema';
 import { getDeviceSerial } from '@/services/deviceSerial';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 const SITUACAO_VERSAO = { ok: 'Em dia', disponivel: 'Atualização disponível', obrigatoria: 'Atualização obrigatória' };
 
@@ -34,17 +36,21 @@ const dataHora = (ms: number | null) => (ms === null ? '—' : new Date(ms).toLo
 const textoErro = (e: ErroConexao | null) =>
   e ? `${TIPO_ERRO[e.tipo]}${e.httpStatus ? ` (HTTP ${e.httpStatus})` : ''} · ${dataHora(e.em)}` : 'Nenhum';
 
-const Linha = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
-  <View style={styles.linha}>
-    <Text style={styles.rotulo}>{rotulo}</Text>
-    <Text style={styles.valor} selectable>
-      {valor}
-    </Text>
-  </View>
-);
+const Linha = ({ rotulo, valor }: { rotulo: string; valor: string }) => {
+  const styles = useStyles();
+  return (
+    <View style={styles.linha}>
+      <Text style={styles.rotulo}>{rotulo}</Text>
+      <Text style={styles.valor} selectable>
+        {valor}
+      </Text>
+    </View>
+  );
+};
 
 /** Só leitura: abrir a tela não conecta a impressora, não imprime e não chama o servidor. */
 export default function DiagnosticoScreen() {
+  const styles = useStyles();
   const { instalada, info, situacao: versao } = useAppVersao();
   const { terminal } = useAuth();
   const { situacao, ultimaResposta, ultimaVerificacao } = useConectividade();
@@ -86,7 +92,7 @@ export default function DiagnosticoScreen() {
   };
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.content}>
+    <Screen safe="withHeader">
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.cartao}>
           <Linha rotulo="Servidor" valor={situacao === 'desconhecida' ? 'Ainda sem resposta' : ROTULO_CONEXAO[situacao]} />
@@ -95,16 +101,13 @@ export default function DiagnosticoScreen() {
           <Linha rotulo="Último erro" valor={textoErro(erro)} />
         </View>
 
-        <TouchableOpacity
+        <Botao
           testID="testar-conexao"
-          accessibilityRole="button"
-          style={[styles.botao, testando && styles.botaoInativo]}
+          titulo="Testar conexão"
+          textoCarregando="Testando..."
+          carregando={testando}
           onPress={testar}
-          disabled={testando}
-        >
-          {testando && <ActivityIndicator color={colors.white} />}
-          <Text style={styles.botaoTexto}>{testando ? 'Testando...' : 'Testar conexão'}</Text>
-        </TouchableOpacity>
+        />
 
         <View style={styles.cartao}>
           <Linha rotulo="Versão instalada" valor={instalada === null ? '—' : String(instalada)} />
@@ -138,14 +141,13 @@ export default function DiagnosticoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { backgroundColor: colors.gray[50] },
+const useStyles = criarEstilos((cores) => ({
   scroll: { padding: 16, gap: 16 },
   cartao: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
+    backgroundColor: cores.superficie,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
     paddingHorizontal: 16,
   },
   linha: {
@@ -153,20 +155,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border.light,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
   },
-  rotulo: { fontSize: 15, color: colors.gray[600] },
-  valor: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.gray[900], textAlign: 'right' },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoInativo: { opacity: 0.7 },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-});
+  rotulo: { ...tipografia.texto, fontSize: 15, lineHeight: 20, color: cores.textoApoio },
+  valor: { ...tipografia.rotulo, flexShrink: 1, color: cores.texto, textAlign: 'right' },
+}));

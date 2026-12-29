@@ -1,9 +1,15 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import PuleTermica from '@/components/PuleTermica';
 import { confirmarRepeticao } from '@/components/aposta/confirmar';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
 import { useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteDetalheResponse } from '@/types/aposta';
 import { formatarDataHora, formatarMoeda } from '@/utils/bilheteHelpers';
@@ -20,10 +26,7 @@ import {
   Modal,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -33,6 +36,8 @@ const mensagem = (e: unknown, padrao: string) => (e instanceof Error ? e.message
 const MOTIVO_MAX = 200;
 
 export default function BilheteDetalheScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const bruto = Array.isArray(params.id) ? params.id[0] : params.id;
   const bilheteId = Number(bruto);
@@ -202,7 +207,7 @@ export default function BilheteDetalheScreen() {
   if (loading) {
     return (
       <Screen safe="withHeader" contentStyle={styles.center}>
-        <ActivityIndicator size="large" color={colors.blue[600]} testID="loading-indicator" />
+        <ActivityIndicator size="large" color={cores.texto} testID="loading-indicator" />
       </Screen>
     );
   }
@@ -210,14 +215,12 @@ export default function BilheteDetalheScreen() {
   if (error || !bilhete) {
     return (
       <Screen safe="withHeader" contentStyle={styles.center}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
-        <Text style={styles.errorText}>{error ?? 'Bilhete não encontrado.'}</Text>
         {/* Com id inválido, repetir a consulta não muda nada. */}
-        {idValido ? (
-          <TouchableOpacity style={styles.retry} onPress={carregar} activeOpacity={0.8}>
-            <Text style={styles.retryText}>Tentar Novamente</Text>
-          </TouchableOpacity>
-        ) : null}
+        <ErroComRepetir
+          mensagem={error ?? 'Bilhete não encontrado.'}
+          onRepetir={idValido ? carregar : undefined}
+          textoBotao="Tentar Novamente"
+        />
       </Screen>
     );
   }
@@ -274,15 +277,13 @@ export default function BilheteDetalheScreen() {
         {falha ? (
           <View style={styles.acoes}>
             <Text style={styles.erroAcao}>{FALHA_RESULTADO}</Text>
-            <TouchableOpacity
-              style={[styles.botao, styles.botaoSecundario]}
+            <Botao
+              variante="contorno"
+              titulo="Consultar resultado"
               onPress={carregar}
-              activeOpacity={0.85}
+              icone={<Ionicons name="refresh" size={22} color={cores.texto} />}
               testID="consultar-resultado"
-            >
-              <Ionicons name="refresh-outline" size={20} color={colors.gray[700]} />
-              <Text style={styles.botaoSecundarioTexto}>Consultar resultado</Text>
-            </TouchableOpacity>
+            />
           </View>
         ) : null}
 
@@ -295,63 +296,45 @@ export default function BilheteDetalheScreen() {
 
         {podePagar && temPremioAPagar({ ...bilhete, sorteios: comSituacao }) ? (
           <View style={styles.acoes}>
-            <TouchableOpacity
-              style={[styles.botao, styles.botaoPrimario]}
+            <Botao
+              titulo="Pagar prêmio"
               onPress={() =>
                 router.push({ pathname: '/bilhete/pagar/[id]', params: { id: String(bilheteId) } })
               }
-              activeOpacity={0.85}
+              icone={<Ionicons name="cash" size={22} color={cores.botaoTexto} />}
               testID="botao-pagar-premio"
-            >
-              <Ionicons name="cash-outline" size={20} color={colors.white} />
-              <Text style={styles.botaoTexto}>Pagar prêmio</Text>
-            </TouchableOpacity>
+            />
           </View>
         ) : null}
 
         <View style={styles.acoes}>
-          <TouchableOpacity
-            style={[styles.botao, styles.botaoSecundario, repetindo && styles.desabilitado]}
+          <Botao
+            variante="contorno"
+            titulo="Repetir aposta"
             onPress={repetir}
-            disabled={repetindo}
-            activeOpacity={0.85}
+            carregando={repetindo}
+            icone={<Icone nome="repetir" tamanho={22} />}
             testID="botao-repetir"
-          >
-            {repetindo ? (
-              <ActivityIndicator color={colors.gray[700]} />
-            ) : (
-              <Ionicons name="repeat-outline" size={20} color={colors.gray[700]} />
-            )}
-            <Text style={styles.botaoSecundarioTexto}>Repetir aposta</Text>
-          </TouchableOpacity>
+          />
         </View>
 
         {!cancelado && (podeReimprimir || podeCancelar) ? (
           <View style={styles.acoes}>
             {podeReimprimir ? (
-              <TouchableOpacity
-                style={[styles.botao, styles.botaoPrimario, reimprimindo && styles.desabilitado]}
+              <Botao
+                titulo="Reimprimir"
                 onPress={confirmarReimpressao}
-                disabled={reimprimindo}
-                activeOpacity={0.85}
-              >
-                {reimprimindo ? (
-                  <ActivityIndicator color={colors.white} />
-                ) : (
-                  <Ionicons name="print-outline" size={20} color={colors.white} />
-                )}
-                <Text style={styles.botaoTexto}>Reimprimir</Text>
-              </TouchableOpacity>
+                carregando={reimprimindo}
+                icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+              />
             ) : null}
             {podeCancelar ? (
-              <TouchableOpacity
-                style={[styles.botao, styles.botaoPerigo]}
+              <Botao
+                variante="contorno"
+                titulo="Cancelar bilhete"
                 onPress={() => setCancelando(true)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="close-circle-outline" size={20} color={colors.red[500]} />
-                <Text style={styles.botaoPerigoTexto}>Cancelar bilhete</Text>
-              </TouchableOpacity>
+                icone={<Ionicons name="close-circle" size={22} color={cores.erro} />}
+              />
             ) : null}
           </View>
         ) : null}
@@ -362,12 +345,12 @@ export default function BilheteDetalheScreen() {
           <View style={styles.modal}>
             <Text style={styles.modalTitulo}>Cancelar bilhete</Text>
             <Text style={styles.sub}>Informe o motivo. O cancelamento não pode ser desfeito.</Text>
-            <TextInput
-              style={styles.input}
+            <Campo
+              rotulo="Motivo"
+              style={styles.motivo}
               value={motivo}
               onChangeText={setMotivo}
               placeholder="Motivo do cancelamento"
-              placeholderTextColor={colors.gray[400]}
               multiline
               maxLength={MOTIVO_MAX}
               editable={!enviandoCancelamento}
@@ -377,25 +360,18 @@ export default function BilheteDetalheScreen() {
             </Text>
             {cancelamentoErro ? <Text style={styles.erroAcao}>{cancelamentoErro}</Text> : null}
             <View style={styles.modalAcoes}>
-              <TouchableOpacity
-                style={[styles.botao, styles.botaoSecundario]}
-                onPress={fecharCancelamento}
-                disabled={enviandoCancelamento}
-              >
-                <Text style={styles.botaoSecundarioTexto}>Voltar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.botao,
-                  styles.botaoDanger,
-                  (!motivo.trim() || enviandoCancelamento) && styles.desabilitado,
-                ]}
-                onPress={confirmarCancelamento}
-                disabled={!motivo.trim() || enviandoCancelamento}
-              >
-                {enviandoCancelamento ? <ActivityIndicator color={colors.white} /> : null}
-                <Text style={styles.botaoTexto}>Confirmar cancelamento</Text>
-              </TouchableOpacity>
+              <View style={styles.modalAcao}>
+                <Botao variante="contorno" titulo="Voltar" onPress={fecharCancelamento} disabled={enviandoCancelamento} />
+              </View>
+              <View style={styles.modalAcao}>
+                <Botao
+                  variante="perigo"
+                  titulo="Confirmar cancelamento"
+                  onPress={confirmarCancelamento}
+                  carregando={enviandoCancelamento}
+                  disabled={!motivo.trim()}
+                />
+              </View>
             </View>
           </View>
         </View>
@@ -404,65 +380,38 @@ export default function BilheteDetalheScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   flex: { flex: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scroll: { padding: 16, gap: 4 },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  titulo: { fontSize: 22, fontWeight: '700', color: colors.gray[900] },
-  badgeCancelado: { color: colors.red[500], fontWeight: '700' },
-  sub: { color: colors.text.muted },
+  cabecalho: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  titulo: { ...tipografia.secao, color: cores.texto },
+  badgeCancelado: { ...tipografia.rotulo, color: cores.erro },
+  sub: { ...tipografia.apoio, color: cores.textoApoio },
   item: {
     marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.white,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
     borderWidth: 1,
-    borderColor: colors.gray[200],
+    borderColor: cores.borda,
     gap: 2,
   },
-  itemTitulo: { fontWeight: '700', color: colors.gray[900] },
-  itemMod: { color: colors.gray[700] },
-  itemPalpites: { fontSize: 16, fontWeight: '600', color: colors.gray[900] },
-  itemValor: { fontWeight: '700', color: colors.gray[900], marginTop: 4 },
-  premiado: { fontWeight: '700', color: colors.green[600], marginTop: 4 },
-  contador: { alignSelf: 'flex-end', color: colors.text.muted, fontSize: 12 },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  totalLabel: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
-  totalValor: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
-  erroAcao: { color: colors.red[500], marginTop: 8 },
+  itemTitulo: { ...tipografia.rotulo, color: cores.texto },
+  itemMod: { ...tipografia.apoio, color: cores.texto },
+  itemPalpites: { ...tipografia.rotulo, fontSize: 16, lineHeight: 24, color: cores.link },
+  itemValor: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.texto, marginTop: 4 },
+  premiado: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.sucesso, marginTop: 4 },
+  contador: { ...tipografia.apoio, alignSelf: 'flex-end', color: cores.textoApoio },
+  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
+  totalLabel: { ...tipografia.secao, color: cores.texto },
+  totalValor: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.texto },
+  erroAcao: { ...tipografia.apoio, fontFamily: fontFamily.medio, color: cores.erro, marginTop: 8 },
   acoes: { gap: 10, marginTop: 20 },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-  },
-  botaoPrimario: { backgroundColor: colors.blue[600] },
-  botaoPerigo: { borderWidth: 1, borderColor: colors.red[400], backgroundColor: colors.red[50] },
-  botaoPerigoTexto: { color: colors.red[500], fontWeight: '600', fontSize: 15 },
-  botaoDanger: { backgroundColor: colors.red[500], flex: 1 },
-  botaoSecundario: { backgroundColor: colors.gray[100] },
-  botaoSecundarioTexto: { color: colors.gray[700], fontWeight: '600', fontSize: 15 },
-  botaoTexto: { color: colors.white, fontWeight: '600', fontSize: 15 },
-  desabilitado: { opacity: 0.5 },
-  errorText: { color: colors.gray[700], textAlign: 'center', paddingHorizontal: 24 },
-  retry: { backgroundColor: colors.blue[600], paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8 },
-  retryText: { color: colors.white, fontWeight: '600' },
-  overlay: { flex: 1, backgroundColor: colors.overlay.escuro, justifyContent: 'center', padding: 24 },
-  modal: { backgroundColor: colors.white, borderRadius: 12, padding: 16, gap: 8 },
-  modalTitulo: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.gray[300],
-    borderRadius: 8,
-    padding: 10,
-    minHeight: 72,
-    textAlignVertical: 'top',
-    color: colors.gray[900],
-  },
+  overlay: { flex: 1, backgroundColor: cores.veu, justifyContent: 'center', padding: 20 },
+  modal: { backgroundColor: cores.superficie, borderRadius: 20, padding: 20, gap: 8 },
+  modalTitulo: { ...tipografia.secao, color: cores.texto },
+  motivo: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },
   modalAcoes: { flexDirection: 'row', gap: 10, marginTop: 8 },
-});
+  modalAcao: { flex: 1 },
+}));

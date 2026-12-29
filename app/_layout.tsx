@@ -1,6 +1,7 @@
 import { AppVersaoProvider } from '@/context/AppVersaoContext';
 import { AuthProvider, useAuth } from '@/context/AuthContext'; // Importar AuthProvider e useAuth
 import { CarrinhoProvider } from '@/context/CarrinhoContext';
+import { useOpcoesCabecalho } from '@/components/ui/cabecalho';
 import { useSystemBars } from '@/hooks/use-system-bars';
 import { aplicarPreferenciaTema, carregarPreferenciaTema } from '@/services/preferenciaTema';
 import { identificarTerminal, iniciarRelatorios } from '@/services/relatorioFalhas';
@@ -47,6 +48,7 @@ function CarrinhoDaSessao({ children }: { children: ReactNode }) {
 function RootLayoutNav() {
   const { isAuthenticated, isLoading, terminal } = useAuth();
   const segments = useSegments();
+  const opcoesCabecalho = useOpcoesCabecalho();
 
   // Vale também para telas sem `Screen`.
   useSystemBars();
@@ -101,7 +103,7 @@ function RootLayoutNav() {
         <Stack.Screen name="login" />
         <Stack.Screen name="terminal" />
       </Stack.Protected>
-      <Stack.Screen name="atualizar" options={{ headerShown: true, title: 'Atualizar app' }} />
+      <Stack.Screen name="atualizar" options={{ ...opcoesCabecalho, headerShown: true, title: 'Atualizar app' }} />
     </Stack>
   );
 }

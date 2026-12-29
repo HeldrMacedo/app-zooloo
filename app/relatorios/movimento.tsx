@@ -1,13 +1,12 @@
-import { LinhaValor, RelatorioBase, relatorioStyles } from '@/components/relatorio/RelatorioBase';
-import { Text } from 'react-native';
+import { AvisoRelatorio, LinhaValor, RelatorioBase, SecaoRelatorio } from '@/components/relatorio/RelatorioBase';
 
 export default function MovimentoScreen() {
   return (
     <RelatorioBase tipo="movimento">
       {(r) => (
         <>
-          <Text style={relatorioStyles.secao}>Por extração</Text>
-          {r.por_extracao.length === 0 ? <Text>Sem vendas no período.</Text> : null}
+          <SecaoRelatorio titulo="Por extração" />
+          {r.por_extracao.length === 0 ? <AvisoRelatorio texto="Sem vendas no período." /> : null}
           {r.por_extracao.map((e) => (
             <LinhaValor
               key={e.extracao_id}
@@ -15,8 +14,8 @@ export default function MovimentoScreen() {
               valor={e.total_vendido}
             />
           ))}
-          <Text style={relatorioStyles.secao}>Por modalidade</Text>
-          {r.por_modalidade.length === 0 ? <Text>Sem vendas no período.</Text> : null}
+          <SecaoRelatorio titulo="Por modalidade" />
+          {r.por_modalidade.length === 0 ? <AvisoRelatorio texto="Sem vendas no período." /> : null}
           {r.por_modalidade.map((m) => (
             <LinhaValor
               key={m.modalidade_id}

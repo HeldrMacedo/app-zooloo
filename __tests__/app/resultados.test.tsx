@@ -1,14 +1,16 @@
 // @ts-nocheck
 import React from 'react';
-import { Alert } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import ResultadosScreen from '@/app/relatorios/resultados';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ResultadoService } from '@/services/resultadoService';
 import { ApostaService } from '@/services/apostaService';
 import { PrinterService } from '@/services/PrinterService';
 
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
 jest.mock('@/services/resultadoService', () => ({
   ResultadoService: { consultar: jest.fn() },
 }));
@@ -55,6 +57,9 @@ const JOGOS = [
   { filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea' },
 ];
 
+/** O cupom só existe para virar imagem: fora da tela e do leitor de tela. */
+const OCULTO = { includeHiddenElements: true };
+
 const capture = captureRef as jest.Mock;
 const disponivel = Sharing.isAvailableAsync as jest.Mock;
 const compartilhar = Sharing.shareAsync as jest.Mock;
@@ -72,10 +77,11 @@ describe('tela de resultados', () => {
   });
 
   it('abre em "hoje" do servidor e mostra os prêmios vindos do backend', async () => {
-    const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    const { findByText, getByText, getByLabelText } = render(<ResultadosScreen />);
+    await findByText(' 2º 4300  25 VACA');
     expect(ResultadoService.consultar).toHaveBeenCalledWith(undefined, 1);
-    expect(getByText(' 2º 4300  25 VACA')).toBeTruthy();
+    expect(getByLabelText('5724')).toBeTruthy();
+    expect(getByText('06 · CABRA')).toBeTruthy();
     expect(getByText('PB10:40')).toBeTruthy();
     expect(getByText('Hoje')).toBeTruthy();
   });
@@ -89,9 +95,63 @@ describe('tela de resultados', () => {
     expect(queryByText('Mod. Instantânea')).toBeNull();
   });
 
+  const comPrimeiro = (primeiro) =>
+    resposta({
+      resultados: [
+        { ...resposta().resultados[0], numeros: [{ posicao: 1, numero: '5724', ...primeiro }, resposta().resultados[0].numeros[1]] },
+      ],
+    });
+
+  it('primeiro prêmio com grupo mostra o bicho', async () => {
+    const { findByTestId, queryByText } = render(<ResultadosScreen />);
+    expect(await findByTestId('bicho-6')).toBeTruthy();
+    expect(queryByText(' 1º 5724  06 CABRA')).toBeNull();
+  });
+
+  it.each([
+    ['sem grupo', { grupo: null, grupo_descricao: null }, ' 1º 5724'],
+    ['de grupo sem imagem', { grupo: 77, grupo_descricao: 'Novo' }, ' 1º 5724  77 NOVO'],
+  ])('primeiro prêmio %s fica no texto de antes', async (_caso, primeiro, linha) => {
+    ResultadoService.consultar.mockResolvedValue(comPrimeiro(primeiro));
+    const { findByText, queryByTestId } = render(<ResultadosScreen />);
+    expect(await findByText(linha)).toBeTruthy();
+    expect(queryByTestId(/^bicho-/)).toBeNull();
+  });
+
+  it('imagem do bicho que não carrega dá lugar ao texto', async () => {
+    const { findByTestId, getByText } = render(<ResultadosScreen />);
+    fireEvent(await findByTestId('bicho-6'), 'error');
+    expect(getByText(' 1º 5724  06 CABRA')).toBeTruthy();
+  });
+
+  it('o cupom compartilhado tem o mesmo texto e as mesmas cores nos dois temas', async () => {
+    const cupom = async (tema) => {
+      useColorScheme.mockReturnValue(tema);
+      const tela = render(<ResultadosScreen />);
+      await tela.findByText(' 2º 4300  25 VACA');
+      const no = tela.getByTestId('resultados-cupom', OCULTO);
+      const textos = within(no).getAllByText(/./, OCULTO).map((t) => [t.props.children, StyleSheet.flatten(t.props.style)]);
+      const papel = StyleSheet.flatten(no.props.style);
+      tela.unmount();
+      return { textos, papel };
+    };
+    const claro = await cupom('light');
+    const escuro = await cupom('dark');
+    useColorScheme.mockReturnValue('light');
+    expect(escuro).toEqual(claro);
+    expect(claro.papel.backgroundColor).toBe('#FFFFFF');
+    expect(claro.textos.map(([t]) => t)).toEqual([
+      'ZOOLOO - RESULTADOS',
+      '03/12/2026',
+      'PB10:40',
+      ' 1º 5724  06 CABRA',
+      ' 2º 4300  25 VACA',
+    ]);
+  });
+
   it('trocar de jogo consulta o filtro_banca no mesmo dia e identifica o jogo no cupom', async () => {
-    const { findByText, getByText, getByLabelText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    const { findByText, getByText, getByLabelText, getByTestId } = render(<ResultadosScreen />);
+    await findByText(' 2º 4300  25 VACA');
     ResultadoService.consultar.mockResolvedValue(resposta({ data: '2026-12-02' }));
     fireEvent.press(getByLabelText('Dia anterior'));
     await waitFor(() => expect(getByLabelText('Próximo dia')).not.toBeDisabled());
@@ -103,7 +163,7 @@ describe('tela de resultados', () => {
     fireEvent.press(getByText('Quininha'));
     expect(await findByText(' 1º 05')).toBeTruthy();
     expect(ResultadoService.consultar).toHaveBeenLastCalledWith('2026-12-02', 2);
-    expect(getByText('QUININHA')).toBeTruthy();
+    expect(within(getByTestId('resultados-cupom', OCULTO)).getByText('QUININHA', OCULTO)).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(getByText('Imprimir'));
@@ -113,15 +173,14 @@ describe('tela de resultados', () => {
 
   it('com o Jogo do Bicho desligado abre no primeiro jogo da lista', async () => {
     ApostaService.listarJogos.mockResolvedValue(JOGOS.slice(1, 3));
-    const { findByText } = render(<ResultadosScreen />);
-    await findByText('QUININHA');
-    expect(ResultadoService.consultar).toHaveBeenLastCalledWith(undefined, 2);
+    render(<ResultadosScreen />);
+    await waitFor(() => expect(ResultadoService.consultar).toHaveBeenLastCalledWith(undefined, 2));
   });
 
   it('sem a lista de jogos continua no Jogo do Bicho', async () => {
     ApostaService.listarJogos.mockRejectedValue(new Error('Falha de rede'));
     const { findByText, queryByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     expect(queryByText('Quininha')).toBeNull();
   });
 
@@ -137,7 +196,7 @@ describe('tela de resultados', () => {
 
   it('em hoje não avança; voltar consulta o dia anterior pela data do servidor', async () => {
     const { findByText, getByLabelText, queryByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     expect(getByLabelText('Próximo dia')).toBeDisabled();
 
     ResultadoService.consultar.mockResolvedValueOnce(resposta({ data: '2026-12-02', resultados: [] }));
@@ -153,9 +212,8 @@ describe('tela de resultados', () => {
 
   it('no primeiro dia consultável não volta mais', async () => {
     ResultadoService.consultar.mockResolvedValue(resposta({ data: '2026-11-03' }));
-    const { findAllByText, getByLabelText } = render(<ResultadosScreen />);
-    // Data aparece na navegação e no cupom.
-    expect(await findAllByText('03/11/2026')).toHaveLength(2);
+    const { findByText, getByLabelText } = render(<ResultadosScreen />);
+    await findByText('03/11/2026');
     expect(getByLabelText('Dia anterior')).toBeDisabled();
   });
 
@@ -171,7 +229,7 @@ describe('tela de resultados', () => {
     const { findByText } = render(<ResultadosScreen />);
     await findByText('Falha de rede');
     fireEvent.press(await findByText('Tentar novamente'));
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     expect(ResultadoService.consultar).toHaveBeenCalledTimes(2);
   });
 
@@ -183,7 +241,7 @@ describe('tela de resultados', () => {
 
   it('imprimir manda as linhas do cupom para a impressora', async () => {
     const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     await act(async () => {
       fireEvent.press(getByText('Imprimir'));
     });
@@ -198,7 +256,7 @@ describe('tela de resultados', () => {
   it('falha na impressão mostra a mensagem da impressora', async () => {
     PrinterService.imprimir.mockResolvedValue({ ok: false, motivo: 'sem-papel', mensagem: 'Impressora sem papel.' });
     const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     await act(async () => {
       fireEvent.press(getByText('Imprimir'));
     });
@@ -209,7 +267,7 @@ describe('tela de resultados', () => {
     let terminar;
     PrinterService.imprimir.mockReturnValue(new Promise((r) => (terminar = r)));
     const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     fireEvent.press(getByText('Imprimir'));
     fireEvent.press(getByText('Imprimir'));
     await act(async () => terminar({ ok: true }));
@@ -218,7 +276,7 @@ describe('tela de resultados', () => {
 
   it('compartilhar envia a imagem do cupom, nunca texto', async () => {
     const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
     await act(async () => {
       fireEvent.press(getByText('Compartilhar'));
     });
@@ -232,7 +290,7 @@ describe('tela de resultados', () => {
 
   it('compartilhar avisa quando não gera a imagem, não há compartilhamento ou ele falha', async () => {
     const { findByText, getByText } = render(<ResultadosScreen />);
-    await findByText(' 1º 5724  06 CABRA');
+    await findByText(' 2º 4300  25 VACA');
 
     capture.mockRejectedValueOnce(new Error('view sem tamanho'));
     await act(async () => {

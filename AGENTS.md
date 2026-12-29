@@ -82,7 +82,9 @@ Dev client no device: `npx expo start --dev-client` (mesma Wi-Fi, ou `adb revers
   endpoints sem auth (login/refresh) usam `{ skipAuth: true }`.
 - Sessão só via `useAuth()` (`@/context/AuthContext`). Carrinho via `useCarrinho()` — limite de
   150 itens lança erro; a UI precisa tratar.
-- Sem cor literal (hex, `rgb()`, `hsl()`) nas telas: tokens de `assets/styles/colors.ts` / `fontFamily.ts` + `StyleSheet.create` local.
+- Sem cor literal (hex, `rgb()`, `hsl()`) nas telas: paleta clara e escura em `assets/styles/cores.ts`, lida com `useTema()` e
+  `criarEstilos()` (`@/hooks/use-tema`). Tela nova usa as peças de `components/ui/` e é conferida nos dois temas.
+- Peso do texto pela família (`tipografia.ts` / `fontFamily.ts`), nunca `fontWeight`; exceção só nos cupons.
 - `palpites` é string posicional por modalidade — não parseie sem as amostras de `regras-jogo.md`.
 - Datas do Adianti (`system_*`) chegam como string — converta explicitamente.
 - Dev: **não** defina `expo.extra.apiBaseUrl` (o `apiConfig` deriva o IP do `hostUri`).

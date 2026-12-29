@@ -22,6 +22,11 @@ app/                     Expo Router (rotas por arquivo)
   (tabs)/                abas principais (home, bilhetes, configurações)
   aposta/                fluxo de aposta: modalidades -> palpites -> premios -> preview
   bilhete/               pós-venda: detalhe do bilhete ([id]) com 2ª via e cancelamento
+assets/styles/
+  cores.ts               paleta clara e escura, cores fixas dos cupons e da revelação
+  tipografia.ts          tamanhos de texto; o peso vem da família (fontFamily.ts)
+components/ui/           peças comuns: Screen, Botao, Campo, Opcao, Icone, Casas, ErroComRepetir, cabeçalho
+hooks/use-tema.ts        useTema() e criarEstilos(): todo estilo com cor passa por aqui
 context/
   AuthContext.tsx        fonte única do estado de sessão (useAuth)
   CarrinhoContext.tsx    carrinho em memória (useCarrinho); limite de 150 itens
@@ -35,6 +40,7 @@ services/
   apostaService.ts       envio/consulta de apostas no backend
   bilheteService.ts      pós-venda: lista, detalhe (2ª via) e cancelamento de bilhetes
   resultadoService.ts    resultados das extrações do JB por dia (ResultadoRestService::recentes)
+  preferenciaTema.ts     Automático, Claro ou Escuro: guarda a escolha de Ajustes e aplica no app
   deviceSerial.ts        identidade do device (terminais POS)
   PrinterService.ts      orquestra impressão do comprovante
 modules/zooloo-printer/  módulo nativo Expo: Bluetooth ESC/POS + ponte para impressora interna (CloudPOS)
@@ -199,7 +205,8 @@ O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camada
   `components/aposta/`, `components/revelacao/`, `components/ui/`, `utils/datasSorteio.ts`,
   `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
 - **80% (70% branches), por arquivo**, nos componentes genéricos de `components/ui/`: `screen`,
-  `tab-bar-background`, `botao`, `campo`, `casas`, `icone` e `logotipo`;
+  `tab-bar-background`, `botao`, `campo`, `casas`, `icone`, `logotipo`, `opcao` e
+  `erro-com-repetir`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
   `app/aposta/modalidades.tsx`, `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`,
   `app/aposta/dezenas.tsx`, `components/PuleTermica.tsx`, `utils/apostaHelpers.ts`,

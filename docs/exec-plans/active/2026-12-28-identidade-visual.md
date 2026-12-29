@@ -307,10 +307,10 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
 - Alterar: `app/(tabs)/bilhetes.tsx`, `app/bilhete/{_layout,[id],ler}.tsx`, `app/bilhete/pagar/[id].tsx`, `app/relatorios/resultados.tsx`
 - Teste: testes existentes dessas telas
 
-- [ ] Converter. Situação do bilhete sempre com texto, não só cor. A leitura por câmera mantém o fundo escuro.
-- [ ] Resultados: o primeiro prêmio de cada sorteio do JB mostra o bicho do grupo sobre círculo `#C7D8E2` e o número em `Casas`. Usar
+- [x] Converter. Situação do bilhete sempre com texto, não só cor. A leitura por câmera mantém o fundo escuro.
+- [x] Resultados: o primeiro prêmio de cada sorteio do JB mostra o bicho do grupo sobre círculo `#C7D8E2` e o número em `Casas`. Usar
       `IMAGEM_BICHO`; sem grupo ou sem imagem, fica o texto de hoje. Os demais prêmios seguem em linhas. Nos jogos de dezenas, sem bicho.
-- [ ] Teste: resultado com grupo mostra a imagem; sem grupo, não quebra; texto impresso e compartilhado não muda.
+- [x] Teste: resultado com grupo mostra a imagem; sem grupo, não quebra; texto impresso e compartilhado não muda.
 
 ### Tarefa 10: relatórios, coleta, conta e ajustes
 
@@ -319,10 +319,10 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
   `app/conta/{_layout,diagnostico,perfil,senha}.tsx`, `app/atualizar.tsx`, `app/(tabs)/configuracoes.tsx`
 - Teste: testes existentes e `__tests__/app/configuracoes.test.tsx`
 
-- [ ] Converter. Dinheiro em `tipografia.valor`, com algarismos tabulares e alinhado à direita nas listas. Sem bicho nestas telas.
-- [ ] Ajustes ganha "Aparência" no topo, com Automático, Claro e Escuro, no mesmo formato das escolhas da impressora e `testID`
+- [x] Converter. Dinheiro em `tipografia.valor`, com algarismos tabulares e alinhado à direita nas listas. Sem bicho nestas telas.
+- [x] Ajustes ganha "Aparência" no topo, com Automático, Claro e Escuro, no mesmo formato das escolhas da impressora e `testID`
       `tema-automatico`, `tema-claro`, `tema-escuro`. Vale na hora.
-- [ ] Teste: tocar em Escuro aplica e salva; reabrir a tela mostra Escuro marcado; se salvar falhar, avisa e mantém a escolha
+- [x] Teste: tocar em Escuro aplica e salva; reabrir a tela mostra Escuro marcado; se salvar falhar, avisa e mantém a escolha
       na sessão.
 
 ### Tarefa 11: retirar o sistema antigo
@@ -331,11 +331,11 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
 - Apagar: `assets/styles/colors.ts`
 - Alterar: `eslint.config.js`, `__tests__/scripts/regrasLint.test.ts`, `AGENTS.md`, `docs/design-docs/golden-principles.md`, `ARCHITECTURE.md`
 
-- [ ] Escrever o teste de lint e vê-lo falhar: `fontWeight` em `app/` e `components/` é erro; em `components/PuleTermica.tsx` é permitido; a mensagem de
+- [x] Escrever o teste de lint e vê-lo falhar: `fontWeight` em `app/` e `components/` é erro; em `components/PuleTermica.tsx` é permitido; a mensagem de
       cor literal aponta para `cores.ts`.
-- [ ] Conferir que `grep -rn "styles/colors" app components hooks constants utils __tests__` não acha nada e apagar o arquivo.
-- [ ] Atualizar os três documentos: paleta em `cores.ts`, `criarEstilos` obrigatório, peso pela família da fonte.
-- [ ] `npm run check` verde. Commit da fase.
+- [x] Conferir que `grep -rn "styles/colors" app components hooks constants utils __tests__` não acha nada e apagar o arquivo.
+- [x] Atualizar os três documentos: paleta em `cores.ts`, `criarEstilos` obrigatório, peso pela família da fonte.
+- [x] `npm run check` verde. Commit da fase.
 
 ---
 
@@ -437,3 +437,17 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
     pelo acabamento.
   - Pendente da fase 5: a jornada Maestro (não está instalada aqui, pede a senha de um operador e apaga os dados do app no aparelho) e a
     leitura dos QR com outro aparelho. Fazer antes da publicação; a tarefa 12 já repete a jornada.
+- 2026-12-29 — Tarefas 9, 10 e 11 prontas; commit da fase 6. Bilhetes, resultados, relatórios, coleta, conta, atualização e Ajustes vistos no A71
+  com dados de exemplo e sem rede, parte em claro e parte em escuro, e em 360×640 simulado: nenhuma venda, cancelamento, pagamento ou
+  lançamento foi enviado. Decisões:
+  - Os recibos compartilhados (resultados, 2 tipos, e pagamento de prêmio) saíram idênticos byte a byte aos de antes. Os de resultados são
+    desenhados por `CupomResultados`, fora da área visível: a tela mostra os cards com o bicho.
+  - `CupomResultados` é a segunda exceção à regra de `fontWeight`, além da `PuleTermica`, porque também é cupom.
+  - `Opcao` (escolha única) e `ErroComRepetir` são novos, para não repetir o mesmo bloco em nove telas.
+  - Nas listas o dinheiro usa `tipografia.valor` em tamanho menor (16 a 18 px); só os totais ficam em 24.
+  - Aparência fica no topo de Ajustes e rola com a lista. Conferido no aparelho: a troca vale na hora, continua depois de fechar o app, e
+    Automático volta ao tema do sistema. Se a escolha não puder ser salva, um aviso diz que ela vale até fechar o app.
+  - "Atualizar app" ainda tinha o cabeçalho branco padrão no escuro: recebeu o cabeçalho comum.
+  - No rodapé de Ajustes, Desconectar e Imprimir ficam lado a lado: empilhados, tomavam quase metade da área útil em 360×640.
+  - `colors.ts` saiu. `docs/design-docs/plano.md` ainda o cita, mas é documento histórico.
+  - Não conferido: leitura por câmera com a permissão concedida (só a tela sem permissão, no escuro) e a fonte do sistema ampliada (tarefa 12).

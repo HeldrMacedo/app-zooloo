@@ -1,6 +1,10 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { podeTerSidoGravado } from '@/services/apiClient';
 import { PremioService } from '@/services/premioService';
 import { PrinterService } from '@/services/PrinterService';
@@ -18,9 +22,7 @@ import {
   Alert,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -46,6 +48,8 @@ function situacaoItem(item: SituacaoPremio['itens'][number]): string {
  * prazo ou prêmio é calculado aqui — tudo vem pronto do backend.
  */
 export default function PagarPremioScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const bruto = Array.isArray(params.id) ? params.id[0] : params.id;
   const bilheteId = Number(bruto);
@@ -205,33 +209,20 @@ export default function PagarPremioScreen() {
           </View>
         </ScrollView>
         <View style={styles.acoes}>
-          <TouchableOpacity
-            style={[styles.botao, imprimindo && styles.desabilitado]}
+          <Botao
+            titulo="Imprimir novamente"
             onPress={reimprimir}
-            disabled={imprimindo}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="print-outline" size={20} color={colors.white} />
-            <Text style={styles.botaoTexto}>Imprimir novamente</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.botao, styles.botaoCompartilhar, compartilhando && styles.desabilitado]}
+            carregando={imprimindo}
+            icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+          />
+          <Botao
+            variante="suave"
+            titulo="Compartilhar"
             onPress={compartilhar}
-            disabled={compartilhando}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="share-social-outline" size={20} color={colors.white} />
-            <Text style={styles.botaoTexto}>Compartilhar</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.acoes}>
-          <TouchableOpacity
-            style={[styles.botao, styles.botaoSecundario]}
-            onPress={() => router.back()}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.botaoSecundarioTexto}>Concluir</Text>
-          </TouchableOpacity>
+            carregando={compartilhando}
+            icone={<Icone nome="compartilhar" tamanho={22} cor={cores.abaAtivaTexto} />}
+          />
+          <Botao variante="contorno" titulo="Concluir" onPress={() => router.back()} />
         </View>
       </Screen>
     );
@@ -240,7 +231,7 @@ export default function PagarPremioScreen() {
   if (loading) {
     return (
       <Screen safe="withHeader" contentStyle={styles.center}>
-        <ActivityIndicator size="large" color={colors.blue[600]} testID="loading-indicator" />
+        <ActivityIndicator size="large" color={cores.texto} testID="loading-indicator" />
       </Screen>
     );
   }
@@ -248,13 +239,7 @@ export default function PagarPremioScreen() {
   if (error || !situacao) {
     return (
       <Screen safe="withHeader" contentStyle={styles.center}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
-        <Text style={styles.errorText}>{error ?? 'Bilhete não encontrado.'}</Text>
-        {idValido ? (
-          <TouchableOpacity style={styles.retry} onPress={carregar} activeOpacity={0.8}>
-            <Text style={styles.retryText}>Tentar novamente</Text>
-          </TouchableOpacity>
-        ) : null}
+        <ErroComRepetir mensagem={error ?? 'Bilhete não encontrado.'} onRepetir={idValido ? carregar : undefined} />
       </Screen>
     );
   }
@@ -276,7 +261,7 @@ export default function PagarPremioScreen() {
             <Text style={styles.itemPalpites}>{item.palpites.join(', ')}</Text>
             <Text style={styles.sub}>{item.sorteado_colocacao}º prêmio</Text>
             <Text style={styles.itemValor}>{formatarMoeda(item.sorteado_valor)}</Text>
-            <Text style={styles.itemSituacao}>{situacaoItem(item)}</Text>
+            <Text style={[styles.itemSituacao, item.pago !== 'S' && item.expirado && styles.itemExpirado]}>{situacaoItem(item)}</Text>
           </View>
         ))}
 
@@ -289,19 +274,12 @@ export default function PagarPremioScreen() {
           <Text style={styles.motivo}>{situacao.motivo ?? SEM_PERMISSAO}</Text>
         ) : (
           <View style={styles.acoes}>
-            <TouchableOpacity
-              style={[styles.botao, pagando && styles.desabilitado]}
+            <Botao
+              titulo="Confirmar pagamento"
               onPress={confirmar}
-              disabled={pagando}
-              activeOpacity={0.85}
-            >
-              {pagando ? (
-                <ActivityIndicator color={colors.white} />
-              ) : (
-                <Ionicons name="cash-outline" size={20} color={colors.white} />
-              )}
-              <Text style={styles.botaoTexto}>Confirmar pagamento</Text>
-            </TouchableOpacity>
+              carregando={pagando}
+              icone={<Ionicons name="cash" size={22} color={cores.botaoTexto} />}
+            />
           </View>
         )}
       </ScrollView>
@@ -309,60 +287,44 @@ export default function PagarPremioScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   flex: { flex: 1 },
-  content: { flex: 1, padding: 16, backgroundColor: colors.gray[50] },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  content: { flex: 1, padding: 16 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scroll: { padding: 16, gap: 4 },
-  titulo: { fontSize: 22, fontWeight: '700', color: colors.gray[900] },
-  sub: { color: colors.text.muted },
+  titulo: { ...tipografia.secao, color: cores.texto },
+  sub: { ...tipografia.apoio, color: cores.textoApoio },
   item: {
     marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.white,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
     borderWidth: 1,
-    borderColor: colors.gray[200],
+    borderColor: cores.borda,
     gap: 2,
   },
-  itemTitulo: { fontWeight: '700', color: colors.gray[900] },
-  itemMod: { color: colors.gray[700] },
-  itemPalpites: { fontSize: 16, fontWeight: '600', color: colors.gray[900] },
-  itemValor: { fontWeight: '700', color: colors.gray[900], marginTop: 4 },
-  itemSituacao: { fontWeight: '700', color: colors.green[600], marginTop: 4 },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  totalLabel: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
-  totalValor: { fontSize: 18, fontWeight: '700', color: colors.gray[900] },
-  motivo: { color: colors.red[500], marginTop: 16, fontSize: 15 },
+  itemTitulo: { ...tipografia.rotulo, color: cores.texto },
+  itemMod: { ...tipografia.apoio, color: cores.texto },
+  itemPalpites: { ...tipografia.rotulo, fontSize: 16, lineHeight: 24, color: cores.link },
+  itemValor: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.texto, marginTop: 4 },
+  itemSituacao: { ...tipografia.rotulo, color: cores.sucesso, marginTop: 4 },
+  itemExpirado: { color: cores.erro },
+  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
+  totalLabel: { ...tipografia.secao, color: cores.texto },
+  totalValor: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.texto },
+  motivo: { ...tipografia.texto, color: cores.erro, marginTop: 16 },
   acoes: { gap: 10, marginTop: 20 },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.blue[600],
-  },
-  botaoCompartilhar: { backgroundColor: colors.green[600] },
-  botaoSecundario: { backgroundColor: colors.gray[100] },
-  botaoSecundarioTexto: { color: colors.gray[700], fontWeight: '600', fontSize: 15 },
-  botaoTexto: { color: colors.white, fontWeight: '600', fontSize: 15 },
-  desabilitado: { opacity: 0.5 },
-  errorText: { color: colors.gray[700], textAlign: 'center', paddingHorizontal: 24 },
-  retry: { backgroundColor: colors.blue[600], paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8 },
-  retryText: { color: colors.white, fontWeight: '600' },
-  avisoReenvio: { color: colors.gray[700], fontStyle: 'italic', marginBottom: 8, textAlign: 'center' },
+  avisoReenvio: { ...tipografia.apoio, color: cores.texto, marginBottom: 8, textAlign: 'center' },
   corpo: { paddingBottom: 16, alignItems: 'center' },
+  // Papel, fonte e medidas do recibo não mudam com o tema: ele vira a imagem compartilhada.
   cupom: {
     width: '100%',
     maxWidth: 360,
     padding: 16,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.border.light,
-    backgroundColor: colors.white,
+    borderColor: cores.recibo.borda,
+    backgroundColor: cores.recibo.papel,
   },
-  mono: { fontFamily: mono, fontSize: 13, lineHeight: 18, color: colors.gray[900] },
-});
+  mono: { fontFamily: mono, fontSize: 13, lineHeight: 18, color: cores.recibo.texto },
+}));
