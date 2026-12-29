@@ -2,8 +2,10 @@
 import { act, configure, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import React from 'react';
-import { Alert, Modal } from 'react-native';
+import { Alert, Modal, StyleSheet } from 'react-native';
+import { coresEscuras } from '@/assets/styles/cores';
 import PreviewScreen from '@/app/aposta/preview';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ApostaService } from '@/services/apostaService';
 import { BilheteService } from '@/services/bilheteService';
 import { PagamentoService } from '@/services/pagamentoService';
@@ -14,6 +16,8 @@ const HOJE = '2026-11-15';
 
 // a primeira renderização da tela (carga dos módulos, cache frio do Jest) pode levar mais de 5 s
 configure({ asyncUtilTimeout: 15000 });
+
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissAll: jest.fn() },
@@ -179,6 +183,18 @@ beforeEach(() => {
   // O vendedor confirma o total; os testes do diálogo trocam esta resposta.
   jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botoes) => {
     botoes?.find((b) => b.text === 'Enviar')?.onPress?.();
+  });
+});
+
+describe('PreviewScreen — tema', () => {
+  it('no escuro o carrinho segue a paleta e o total fica em laranja', async () => {
+    useColorScheme.mockReturnValue('dark');
+    const { findByText, getByText, getByTestId } = renderPreview();
+    await findByText('Extração PT 10:40');
+    const cor = (no) => StyleSheet.flatten(no.props.style).color;
+    expect(cor(getByText('Revisar Apostas'))).toBe(coresEscuras.texto);
+    expect(cor(getByTestId('total-bilhete'))).toBe(coresEscuras.destaque);
+    useColorScheme.mockReturnValue('light');
   });
 });
 
@@ -391,9 +407,9 @@ describe('PreviewScreen — extrações e totais', () => {
   });
 
   it('remover item chama removerItem', async () => {
-    const { findByText, getByText } = renderPreview();
+    const { findByText, getByLabelText } = renderPreview();
     await findByText('Extração PT 10:40');
-    fireEvent.press(getByText('trash-outline'));
+    fireEvent.press(getByLabelText('Remover aposta'));
     expect(mockCarrinho.removerItem).toHaveBeenCalledWith('a1');
   });
 

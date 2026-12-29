@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AuthService from '@/services/auth';
 import { getDeviceSerial } from '@/services/deviceSerial';
+import { carregarPreferenciaTema, salvarPreferenciaTema } from '@/services/preferenciaTema';
 import {
   clearRefreshToken,
   clearColetor,
@@ -247,6 +248,12 @@ describe('AuthService.login — coletor', () => {
 });
 
 describe('AuthService.logout', () => {
+  it('não apaga o tema: a escolha é do aparelho', async () => {
+    await salvarPreferenciaTema('escuro');
+    await AuthService.logout();
+    expect(await carregarPreferenciaTema()).toBe('escuro');
+  });
+
   it('envia token+refresh ao servidor e limpa local incluindo terminal', async () => {
     await saveToken(makeJwt(900));
     await saveRefreshToken(makeJwt(2592000));

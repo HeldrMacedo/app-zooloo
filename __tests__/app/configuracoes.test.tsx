@@ -4,7 +4,8 @@ import React from 'react';
 import { Alert, FlatList } from 'react-native';
 import { router } from 'expo-router';
 import ConfiguracoesScreen from '@/app/(tabs)/configuracoes';
-import { colors } from '@/assets/styles/colors';
+import { coresClaras } from '@/assets/styles/cores';
+import { aplicarPreferenciaTema, carregarPreferenciaTema, salvarPreferenciaTema } from '@/services/preferenciaTema';
 import { PrinterService } from '@/services/PrinterService';
 
 jest.mock('@expo/vector-icons', () => {
@@ -41,11 +42,19 @@ jest.mock('@/services/PrinterService', () => ({
   },
 }));
 
+jest.mock('@/services/preferenciaTema', () => ({
+  carregarPreferenciaTema: jest.fn(),
+  aplicarPreferenciaTema: jest.fn(),
+  salvarPreferenciaTema: jest.fn(),
+}));
+
 const svc = PrinterService as jest.Mocked<typeof PrinterService>;
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  carregarPreferenciaTema.mockResolvedValue('automatico');
+  salvarPreferenciaTema.mockResolvedValue(undefined);
   svc.isInternalPrinterAvailable.mockResolvedValue(true);
   svc.getPreferenciaImpressora.mockResolvedValue('auto');
   svc.getColunasBluetooth.mockResolvedValue(32);
@@ -57,15 +66,61 @@ beforeEach(() => {
   svc.ensureConnected.mockImplementation(() => svc.isConnected());
 });
 
+describe('Ajustes — aparência', () => {
+  it('tocar em Escuro aplica na hora, salva e marca', async () => {
+    const { getByTestId } = render(<ConfiguracoesScreen />);
+    await waitFor(() => expect(getByTestId('tema-automatico')).toBeSelected());
+    await act(async () => {
+      fireEvent.press(getByTestId('tema-escuro'));
+    });
+    expect(aplicarPreferenciaTema).toHaveBeenCalledWith('escuro');
+    expect(salvarPreferenciaTema).toHaveBeenCalledWith('escuro');
+    expect(getByTestId('tema-escuro')).toBeSelected();
+    expect(getByTestId('tema-automatico')).not.toBeSelected();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('reabrir a tela mostra a escolha salva', async () => {
+    carregarPreferenciaTema.mockResolvedValue('escuro');
+    const { getByTestId } = render(<ConfiguracoesScreen />);
+    await waitFor(() => expect(getByTestId('tema-escuro')).toBeSelected());
+    expect(getByTestId('tema-claro')).not.toBeSelected();
+  });
+
+  it('se salvar falhar, avisa e mantém a escolha na sessão', async () => {
+    salvarPreferenciaTema.mockRejectedValue(new Error('disco cheio'));
+    const { getByTestId } = render(<ConfiguracoesScreen />);
+    await waitFor(() => expect(getByTestId('tema-automatico')).toBeSelected());
+    await act(async () => {
+      fireEvent.press(getByTestId('tema-claro'));
+    });
+    expect(aplicarPreferenciaTema).toHaveBeenCalledWith('claro');
+    expect(getByTestId('tema-claro')).toBeSelected();
+    expect(Alert.alert).toHaveBeenCalledWith('Aparência', expect.stringContaining('até fechar o app'));
+  });
+
+  it('leitura atrasada não desfaz a escolha já tocada', async () => {
+    let responder;
+    carregarPreferenciaTema.mockReturnValue(new Promise((r) => (responder = r)));
+    const { findByTestId, getByTestId } = render(<ConfiguracoesScreen />);
+    const escuro = await findByTestId('tema-escuro');
+    await act(async () => {
+      fireEvent.press(escuro);
+    });
+    await act(async () => responder('automatico'));
+    expect(getByTestId('tema-escuro')).toBeSelected();
+  });
+});
+
 describe('Ajustes — impressora interna da maquineta', () => {
   it('na maquineta mostra a escolha com a opção salva marcada', async () => {
     svc.getPreferenciaImpressora.mockResolvedValue('internal');
     const { findByTestId, getByTestId } = render(<ConfiguracoesScreen />);
     expect(await findByTestId('escolha-impressora')).toBeTruthy();
     await waitFor(() =>
-      expect(getByTestId('impressora-internal')).toHaveStyle({ backgroundColor: colors.blue[600] }),
+      expect(getByTestId('impressora-internal')).toHaveStyle({ backgroundColor: coresClaras.botao }),
     );
-    expect(getByTestId('impressora-auto')).toHaveStyle({ backgroundColor: colors.white });
+    expect(getByTestId('impressora-auto')).toHaveStyle({ backgroundColor: coresClaras.superficie });
   });
 
   it('escolher Bluetooth salva a preferência', async () => {
@@ -174,8 +229,8 @@ describe('Ajustes — largura da impressora Bluetooth', () => {
     svc.getColunasBluetooth.mockResolvedValue(48);
     const { findByTestId, getByTestId } = render(<ConfiguracoesScreen />);
     await findByTestId('colunas-48');
-    await waitFor(() => expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: colors.blue[600] }));
-    expect(getByTestId('colunas-32')).toHaveStyle({ backgroundColor: colors.white });
+    await waitFor(() => expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: coresClaras.botao }));
+    expect(getByTestId('colunas-32')).toHaveStyle({ backgroundColor: coresClaras.superficie });
   });
 
   it('controles rolam junto com a lista, para caber em tela baixa', async () => {
@@ -196,7 +251,7 @@ describe('Ajustes — largura da impressora Bluetooth', () => {
       fireEvent.press(botao);
     });
     expect(svc.setColunasBluetooth).toHaveBeenCalledWith(48);
-    expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: colors.blue[600] });
+    expect(getByTestId('colunas-48')).toHaveStyle({ backgroundColor: coresClaras.botao });
   });
 
   it('− e + ajustam de uma em uma coluna e salvam', async () => {

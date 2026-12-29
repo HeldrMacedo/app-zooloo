@@ -2,16 +2,27 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Icone } from '@/components/ui/icone';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
+import {
+  aplicarPreferenciaTema,
+  carregarPreferenciaTema,
+  salvarPreferenciaTema,
+  type PreferenciaTema,
+} from '@/services/preferenciaTema';
 import {
   PreferenciaImpressora,
   PreferredPrinter,
@@ -19,6 +30,12 @@ import {
 } from '@/services/PrinterService';
 import { COLUNAS_MAX, COLUNAS_MIN, quebrarTexto } from '@/utils/comprovante';
 import { BluetoothDevice } from '@/modules/zooloo-printer';
+
+const TEMAS: { valor: PreferenciaTema; rotulo: string }[] = [
+  { valor: 'automatico', rotulo: 'Automático' },
+  { valor: 'claro', rotulo: 'Claro' },
+  { valor: 'escuro', rotulo: 'Escuro' },
+];
 
 const ESCOLHAS: { valor: PreferenciaImpressora; rotulo: string }[] = [
   { valor: 'auto', rotulo: 'Automática' },
@@ -33,6 +50,10 @@ const LARGURAS: { valor: number; rotulo: string }[] = [
 ];
 
 export default function ConfiguracoesScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
+  const { fontScale } = useWindowDimensions();
+  const [tema, setTema] = useState<PreferenciaTema | null>(null);
   const [devices, setDevices] = useState<BluetoothDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [connectingTo, setConnectingTo] = useState<string | null>(null);
@@ -42,6 +63,11 @@ export default function ConfiguracoesScreen() {
   const [internalAvailable, setInternalAvailable] = useState(false);
   const [preferencia, setPreferencia] = useState<PreferenciaImpressora>('auto');
   const [colunasBluetooth, setColunasBluetooth] = useState(32);
+
+  // Separado das impressoras: não espera a permissão de Bluetooth. Toque antes da leitura prevalece.
+  useEffect(() => {
+    carregarPreferenciaTema().then((salva) => setTema((atual) => atual ?? salva));
+  }, []);
 
   const loadDevices = useCallback(async () => {
     setLoading(true);
@@ -132,6 +158,16 @@ export default function ConfiguracoesScreen() {
     setPreferred(null);
   };
 
+  const handleEscolherTema = async (escolha: PreferenciaTema) => {
+    setTema(escolha);
+    aplicarPreferenciaTema(escolha);
+    try {
+      await salvarPreferenciaTema(escolha);
+    } catch {
+      Alert.alert('Aparência', 'Não foi possível salvar a escolha. Ela vale até fechar o app.');
+    }
+  };
+
   const handleEscolherImpressora = async (escolha: PreferenciaImpressora) => {
     setPreferencia(escolha);
     await PrinterService.setPreferenciaImpressora(escolha);
@@ -179,23 +215,21 @@ export default function ConfiguracoesScreen() {
         style={[styles.deviceCard, isConnected && styles.deviceCardConnected]}
         onPress={() => handleConnect(item)}
         disabled={isConnecting}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isConnected, busy: isConnecting }}
       >
         <View style={styles.deviceInfo}>
-          <Ionicons
-            name="print-outline"
-            size={24}
-            color={isConnected ? colors.white : colors.gray[700]}
-          />
+          <Icone nome="imprimir" cor={isConnected ? cores.botaoTexto : cores.texto} />
           <View style={styles.deviceTextContainer}>
             <Text
-              style={[styles.deviceName, isConnected && styles.textWhite]}
+              style={[styles.deviceName, isConnected && styles.textoConectada]}
               numberOfLines={2}
             >
               {item.name}
               {isPreferred && !isConnected ? ' (preferida)' : ''}
             </Text>
             <Text
-              style={[styles.deviceMac, isConnected && styles.textWhite]}
+              style={[styles.deviceMac, isConnected && styles.textoConectada]}
               numberOfLines={1}
             >
               {item.macAddress}
@@ -204,12 +238,12 @@ export default function ConfiguracoesScreen() {
         </View>
 
         {isConnecting ? (
-          <ActivityIndicator color={isConnected ? colors.white : colors.blue[500]} />
+          <ActivityIndicator color={isConnected ? cores.botaoTexto : cores.texto} />
         ) : (
           <Ionicons
             name={isConnected ? 'checkmark-circle' : 'chevron-forward'}
             size={24}
-            color={isConnected ? colors.white : colors.gray[400]}
+            color={isConnected ? cores.botaoTexto : cores.textoApoio}
           />
         )}
       </TouchableOpacity>
@@ -218,14 +252,6 @@ export default function ConfiguracoesScreen() {
 
   return (
     <Screen safe="withTabBar" contentStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Impressoras Bluetooth</Text>
-        <TouchableOpacity onPress={loadDevices} style={styles.refreshButton}>
-          <Ionicons name="refresh" size={20} color={colors.blue[600]} />
-          <Text style={styles.refreshText}>Atualizar</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Os controles rolam com a lista: em maquineta de tela baixa, fixos, não sobraria espaço para ela. */}
       <FlatList
         data={loading ? [] : devices}
@@ -235,60 +261,83 @@ export default function ConfiguracoesScreen() {
         ListHeaderComponentStyle={styles.listHeader}
         ListHeaderComponent={
           <>
+            <Text style={styles.title}>Ajustes</Text>
+
+            <View style={styles.card}>
+              <Text style={styles.cardTitulo}>Aparência</Text>
+              <View style={styles.escolhas}>
+                {TEMAS.map((t) => (
+                  <Opcao
+                    key={t.valor}
+                    esticada
+                    testID={`tema-${t.valor}`}
+                    titulo={t.rotulo}
+                    selecionada={tema === t.valor}
+                    onPress={() => handleEscolherTema(t.valor)}
+                  />
+                ))}
+              </View>
+              <Text style={styles.cardTexto}>Automático segue o tema do aparelho.</Text>
+            </View>
+
+            <View style={styles.secao}>
+              <Text style={styles.secaoTitulo}>Impressoras Bluetooth</Text>
+              <TouchableOpacity onPress={loadDevices} style={styles.refreshButton} accessibilityRole="button">
+                <Ionicons name="refresh" size={20} color={cores.link} />
+                <Text style={styles.refreshText}>Atualizar</Text>
+              </TouchableOpacity>
+            </View>
+
             {preferred && (
               <View style={styles.preferredBanner}>
-                <Ionicons name="star" size={16} color={colors.blue[600]} />
+                <Ionicons name="star" size={18} color={cores.link} />
                 <Text style={styles.preferredText} numberOfLines={2}>
                   Preferida: {preferred.name} ({preferred.macAddress})
                 </Text>
-                <TouchableOpacity onPress={handleClearPreferred} hitSlop={8}>
+                <TouchableOpacity onPress={handleClearPreferred} style={styles.limpar} accessibilityRole="button">
                   <Text style={styles.clearPreferred}>Limpar</Text>
                 </TouchableOpacity>
               </View>
             )}
 
             {internalAvailable ? (
-              <View style={styles.internalBanner} testID="escolha-impressora">
-                <Text style={styles.internalBannerText}>
+              <View style={styles.card} testID="escolha-impressora">
+                <Text style={styles.cardTexto}>
                   Esta maquineta tem impressora interna. Onde imprimir:
                 </Text>
                 <View style={styles.escolhas}>
                   {ESCOLHAS.map((e) => (
-                    <TouchableOpacity
+                    <Opcao
                       key={e.valor}
+                      esticada
                       testID={`impressora-${e.valor}`}
-                      style={[styles.escolha, preferencia === e.valor && styles.escolhaAtiva]}
+                      titulo={e.rotulo}
+                      selecionada={preferencia === e.valor}
                       onPress={() => handleEscolherImpressora(e.valor)}
-                    >
-                      <Text style={[styles.escolhaTexto, preferencia === e.valor && styles.textWhite]}>
-                        {e.rotulo}
-                      </Text>
-                    </TouchableOpacity>
+                    />
                   ))}
                 </View>
               </View>
             ) : (
-              <View style={styles.internalBanner}>
-                <Text style={styles.internalBannerText}>
+              <View style={styles.card}>
+                <Text style={styles.cardTexto}>
                   Este aparelho não tem impressora interna. Use uma impressora Bluetooth.
                 </Text>
               </View>
             )}
 
-            <View style={styles.internalBanner}>
-              <Text style={styles.internalBannerText}>Largura do papel da impressora Bluetooth:</Text>
+            <View style={styles.card}>
+              <Text style={styles.cardTexto}>Largura do papel da impressora Bluetooth:</Text>
               <View style={styles.escolhas}>
                 {LARGURAS.map((l) => (
-                  <TouchableOpacity
+                  <Opcao
                     key={l.valor}
+                    esticada
                     testID={`colunas-${l.valor}`}
-                    style={[styles.escolha, colunasBluetooth === l.valor && styles.escolhaAtiva]}
+                    titulo={l.rotulo}
+                    selecionada={colunasBluetooth === l.valor}
                     onPress={() => handleEscolherLargura(l.valor)}
-                  >
-                    <Text style={[styles.escolhaTexto, colunasBluetooth === l.valor && styles.textWhite]}>
-                      {l.rotulo}
-                    </Text>
-                  </TouchableOpacity>
+                  />
                 ))}
               </View>
               <View style={styles.ajusteLargura}>
@@ -296,25 +345,25 @@ export default function ConfiguracoesScreen() {
                   testID="colunas-menos"
                   accessibilityRole="button"
                   accessibilityLabel="Diminuir uma coluna"
-                  style={[styles.botaoAjuste, colunasBluetooth <= COLUNAS_MIN && styles.testButtonDisabled]}
+                  style={[styles.botaoAjuste, colunasBluetooth <= COLUNAS_MIN && styles.botaoAjusteInativo]}
                   onPress={() => handleEscolherLargura(colunasBluetooth - 1)}
                   disabled={colunasBluetooth <= COLUNAS_MIN}
                 >
-                  <Ionicons name="remove" size={22} color={colors.gray[700]} />
+                  <Ionicons name="remove" size={22} color={cores.texto} />
                 </TouchableOpacity>
                 <Text style={styles.larguraAtual}>{`${colunasBluetooth} colunas`}</Text>
                 <TouchableOpacity
                   testID="colunas-mais"
                   accessibilityRole="button"
                   accessibilityLabel="Aumentar uma coluna"
-                  style={[styles.botaoAjuste, colunasBluetooth >= COLUNAS_MAX && styles.testButtonDisabled]}
+                  style={[styles.botaoAjuste, colunasBluetooth >= COLUNAS_MAX && styles.botaoAjusteInativo]}
                   onPress={() => handleEscolherLargura(colunasBluetooth + 1)}
                   disabled={colunasBluetooth >= COLUNAS_MAX}
                 >
-                  <Ionicons name="add" size={22} color={colors.gray[700]} />
+                  <Ionicons name="add" size={22} color={cores.texto} />
                 </TouchableOpacity>
               </View>
-              <Text style={styles.internalBannerText}>
+              <Text style={styles.cardTexto}>
                 Outra largura: ajuste com − e + e imprima o cupom de teste. A linha de números deve ocupar a largura
                 do papel sem quebrar.
               </Text>
@@ -326,21 +375,21 @@ export default function ConfiguracoesScreen() {
               style={styles.diagnostico}
               onPress={() => router.push('/conta/diagnostico')}
             >
-              <Ionicons name="pulse-outline" size={20} color={colors.blue[600]} />
+              <Ionicons name="pulse" size={20} color={cores.link} />
               <Text style={styles.diagnosticoTexto}>Diagnóstico do app</Text>
-              <Ionicons name="chevron-forward" size={20} color={colors.gray[400]} />
+              <Ionicons name="chevron-forward" size={20} color={cores.textoApoio} />
             </TouchableOpacity>
           </>
         }
         ListEmptyComponent={
           loading ? (
             <View style={styles.centerContainer}>
-              <ActivityIndicator size="large" color={colors.blue[500]} />
+              <ActivityIndicator size="large" color={cores.texto} />
               <Text style={styles.loadingText}>Buscando dispositivos...</Text>
             </View>
           ) : (
             <View style={styles.centerContainer}>
-              <Ionicons name="bluetooth-outline" size={48} color={colors.gray[400]} />
+              <Ionicons name="bluetooth" size={48} color={cores.textoApoio} />
               <Text style={styles.emptyText}>Nenhuma impressora pareada encontrada.</Text>
               <Text style={styles.emptySubText}>
                 1. Conceda permissão de Bluetooth ao app.{'\n'}
@@ -355,270 +404,112 @@ export default function ConfiguracoesScreen() {
       {(connectedDevice || preferred || internalAvailable) && (
         <View style={styles.footer}>
           {connectedDevice && (
-            <TouchableOpacity style={styles.disconnectButton} onPress={handleDisconnect}>
-              <Ionicons name="close-circle-outline" size={20} color={colors.gray[700]} />
-              <Text style={styles.disconnectButtonText}>Desconectar</Text>
-            </TouchableOpacity>
+            <View style={[styles.footerDesconectar, { flexBasis: 138 * fontScale }]}>
+              <Botao variante="contorno" titulo="Desconectar" onPress={handleDisconnect} />
+            </View>
           )}
-          <TouchableOpacity
-            style={[styles.testButton, printing && styles.testButtonDisabled]}
-            onPress={handleTestPrint}
-            disabled={printing}
-          >
-            {printing ? (
-              <ActivityIndicator color={colors.white} style={{ marginRight: 8 }} />
-            ) : (
-              <Ionicons
-                name="receipt-outline"
-                size={20}
-                color={colors.white}
-                style={{ marginRight: 8 }}
-              />
-            )}
-            <Text style={styles.testButtonText}>
-              {printing ? 'Imprimindo...' : 'Imprimir Cupom de Teste'}
-            </Text>
-          </TouchableOpacity>
+          <View style={[styles.footerImprimir, { flexBasis: 176 * fontScale }]}>
+            <Botao
+              titulo="Imprimir Cupom de Teste"
+              textoCarregando="Imprimindo..."
+              carregando={printing}
+              onPress={handleTestPrint}
+            />
+          </View>
         </View>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.screen,
+const useStyles = criarEstilos((cores) => ({
+  container: { flex: 1 },
+  title: { ...tipografia.titulo, color: cores.texto },
+  card: {
+    gap: 10,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.superficie,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.background.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.gray[800],
-  },
-  refreshButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 8,
-    backgroundColor: colors.blue[50],
-    borderRadius: 8,
-  },
-  refreshText: {
-    marginLeft: 4,
-    color: colors.blue[600],
-    fontWeight: '600',
-  },
+  cardTitulo: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, color: cores.texto },
+  cardTexto: { ...tipografia.apoio, color: cores.textoApoio },
+  secao: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  secaoTitulo: { ...tipografia.secao, flexShrink: 1, color: cores.texto },
+  refreshButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 },
+  refreshText: { ...tipografia.rotulo, color: cores.link },
   preferredBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: colors.blue[50],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderRadius: 14,
+    backgroundColor: cores.superficieApoio,
   },
-  preferredText: {
-    flex: 1,
-    fontSize: 13,
-    color: colors.gray[700],
-  },
-  clearPreferred: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.blue[600],
-  },
-  internalBanner: {
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: colors.gray[50],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  escolhas: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  escolha: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.white,
-  },
-  ajusteLargura: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-  },
+  preferredText: { ...tipografia.apoio, flex: 1, color: cores.texto },
+  limpar: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  clearPreferred: { ...tipografia.rotulo, color: cores.link },
+  escolhas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ajusteLargura: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   botaoAjuste: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.white,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
   },
-  larguraAtual: {
-    minWidth: 96,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.gray[800],
-  },
-  escolhaAtiva: {
-    backgroundColor: colors.blue[600],
-    borderColor: colors.blue[600],
-  },
-  escolhaTexto: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.gray[700],
-  },
-  internalBannerText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.gray[600],
-  },
-  centerContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  loadingText: {
-    marginTop: 12,
-    color: colors.gray[600],
-    fontSize: 16,
-  },
-  emptyText: {
-    marginTop: 16,
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.gray[700],
-    textAlign: 'center',
-  },
-  emptySubText: {
-    marginTop: 8,
-    fontSize: 14,
-    color: colors.gray[500],
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  listContainer: {
-    flexGrow: 1,
-    paddingBottom: 24,
-  },
-  listHeader: {
-    marginBottom: 16,
-  },
+  botaoAjusteInativo: { opacity: 0.4 },
+  larguraAtual: { ...tipografia.rotulo, fontSize: 16, minWidth: 96, textAlign: 'center', color: cores.texto },
+  centerContainer: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20, gap: 12 },
+  loadingText: { ...tipografia.texto, color: cores.textoApoio },
+  emptyText: { ...tipografia.texto, fontFamily: fontFamily.forte, color: cores.texto, textAlign: 'center' },
+  emptySubText: { ...tipografia.apoio, color: cores.textoApoio, textAlign: 'center' },
+  listContainer: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
+  listHeader: { gap: 12, marginBottom: 16 },
   deviceCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background.card,
     padding: 16,
-    borderRadius: 12,
-    marginHorizontal: 16,
-    marginBottom: 12,
+    borderRadius: 20,
+    marginBottom: 10,
     borderWidth: 1,
-    borderColor: colors.border.light,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    borderColor: cores.borda,
+    backgroundColor: cores.superficie,
   },
-  deviceCardConnected: {
-    backgroundColor: colors.blue[500],
-    borderColor: colors.blue[600],
-  },
-  deviceInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  deviceTextContainer: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  deviceName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.gray[800],
-  },
-  deviceMac: {
-    fontSize: 12,
-    color: colors.gray[500],
-    marginTop: 2,
-  },
-  textWhite: {
-    color: colors.white,
-  },
+  deviceCardConnected: { backgroundColor: cores.botao, borderColor: cores.botao },
+  deviceInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: 12 },
+  deviceTextContainer: { flex: 1, marginLeft: 12 },
+  deviceName: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, color: cores.texto },
+  deviceMac: { ...tipografia.apoio, color: cores.textoApoio },
+  textoConectada: { color: cores.botaoTexto },
+  // Lado a lado: empilhados, tomariam metade da área útil da maquineta. Só empilham com fonte grande.
   footer: {
-    padding: 16,
-    backgroundColor: colors.background.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.light,
-    gap: 10,
-  },
-  disconnectButton: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    backgroundColor: colors.gray[50],
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: cores.borda,
   },
-  disconnectButtonText: {
-    color: colors.gray[700],
-    fontSize: 15,
-    fontWeight: '600',
-  },
+  footerDesconectar: { flexGrow: 2 },
+  footerImprimir: { flexGrow: 3 },
   diagnostico: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    margin: 16,
-    padding: 14,
-    borderRadius: 10,
-    backgroundColor: colors.white,
+    minHeight: 54,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
   },
-  diagnosticoTexto: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.blue[600] },
-  testButton: {
-    flexDirection: 'row',
-    backgroundColor: colors.green[600],
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  testButtonDisabled: {
-    opacity: 0.7,
-  },
-  testButtonText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-});
+  diagnosticoTexto: { ...tipografia.rotulo, flex: 1, color: cores.link },
+}));

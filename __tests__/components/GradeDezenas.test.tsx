@@ -1,5 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import { fontFamily } from '@/assets/styles/fontFamily';
 import GradeDezenas from '@/components/aposta/GradeDezenas';
 
 function renderGrade(props: Partial<React.ComponentProps<typeof GradeDezenas>> = {}) {
@@ -24,6 +26,13 @@ describe('GradeDezenas', () => {
     expect(getByTestId('dezena-07').props.accessibilityState).toEqual({ checked: true, disabled: false });
     expect(getByTestId('dezena-08').props.accessibilityState).toEqual({ checked: false, disabled: false });
     expect(getByTestId('dezena-07').props.accessibilityLabel).toBe('Dezena 07');
+  });
+
+  it('a marcada se distingue também pelo peso do número, não só pela cor', () => {
+    const { getByText } = renderGrade();
+    const fonte = (dezena: string) => StyleSheet.flatten(getByText(dezena).props.style).fontFamily;
+    expect(fonte('07')).toBe(fontFamily.forte);
+    expect(fonte('08')).toBe(fontFamily.texto);
   });
 
   it('toque avisa qual dezena foi alternada', () => {

@@ -1,5 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { PrinterService } from '@/services/PrinterService';
 import { RelatorioService } from '@/services/relatorioService';
 import type { FechamentoDiaResponse } from '@/types/relatorio';
@@ -7,7 +11,7 @@ import { formatarDataBR } from '@/utils/datasSorteio';
 import { gerarLinhasRelatorio } from '@/utils/relatorioHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 
 const mensagemErro = (e: unknown, padrao: string) => (e instanceof Error ? e.message : padrao);
 
@@ -22,6 +26,8 @@ const agoraLocal = () => {
 };
 
 export default function FechamentoScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [situacao, setSituacao] = useState<FechamentoDiaResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -130,27 +136,18 @@ export default function FechamentoScreen() {
     <Screen safe="withHeader" contentStyle={styles.content}>
       {loading ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-          <Text style={styles.texto}>{error}</Text>
-          <TouchableOpacity
-            style={styles.botao}
-            onPress={carregar}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-          >
-            <Text style={styles.botaoTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={carregar} />
         </View>
       ) : situacao ? (
         <View style={styles.center}>
           <Ionicons
-            name={situacao.fechado ? 'lock-closed-outline' : 'lock-open-outline'}
+            name={situacao.fechado ? 'lock-closed' : 'lock-open'}
             size={48}
-            color={situacao.fechado ? colors.red[500] : colors.green[600]}
+            color={situacao.fechado ? cores.erro : cores.sucesso}
           />
           <Text style={styles.titulo}>
             {situacao.fechado
@@ -163,47 +160,23 @@ export default function FechamentoScreen() {
               : 'Fechar o dia encerra as vendas de hoje e imprime o comprovante.'}
           </Text>
 
-          <TouchableOpacity
-            style={[styles.botao, ocupado && styles.desabilitado]}
+          <Botao
+            titulo={situacao.fechado ? 'Imprimir comprovante' : 'Fechar dia'}
             onPress={() =>
               situacao.fechado ? reimprimir(situacao.data) : confirmarFechamento(situacao.data)
             }
-            disabled={ocupado}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: ocupado, busy: ocupado }}
-          >
-            {ocupado ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Ionicons name="print-outline" size={20} color={colors.white} />
-            )}
-            <Text style={styles.botaoTexto}>
-              {situacao.fechado ? 'Imprimir comprovante' : 'Fechar dia'}
-            </Text>
-          </TouchableOpacity>
+            carregando={ocupado}
+            icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+          />
         </View>
       ) : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, backgroundColor: colors.gray[50] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  titulo: { fontSize: 20, fontWeight: '700', color: colors.gray[900], textAlign: 'center' },
-  texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  desabilitado: { opacity: 0.6 },
-});
+const useStyles = criarEstilos((cores) => ({
+  content: { padding: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  titulo: { ...tipografia.secao, color: cores.texto, textAlign: 'center' },
+  texto: { ...tipografia.texto, color: cores.textoApoio, textAlign: 'center' },
+}));

@@ -1,17 +1,18 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ColetaService } from '@/services/coletaService';
 import type { SaldosResponse } from '@/types/coleta';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { filtrarPontos, rotuloSaldo, type FiltroSaldo } from '@/utils/coletaHelpers';
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -24,6 +25,8 @@ const FILTROS: { id: FiltroSaldo; rotulo: string }[] = [
 ];
 
 export default function SaldosScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [dados, setDados] = useState<SaldosResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
@@ -62,15 +65,11 @@ export default function SaldosScreen() {
     <Screen safe="withHeader" contentStyle={styles.content}>
       {loading && !dados ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error && !dados ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-          <Text style={styles.texto}>{error}</Text>
-          <TouchableOpacity style={styles.botao} onPress={() => carregar()} accessibilityRole="button">
-            <Text style={styles.botaoTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={() => carregar()} />
         </View>
       ) : dados ? (
         <>
@@ -85,22 +84,14 @@ export default function SaldosScreen() {
 
           <View style={styles.filtros}>
             {FILTROS.map((f) => (
-              <TouchableOpacity
-                key={f.id}
-                onPress={() => setFiltro(f.id)}
-                style={[styles.chip, filtro === f.id && styles.chipAtivo]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: filtro === f.id }}
-              >
-                <Text style={[styles.chipTexto, filtro === f.id && styles.chipTextoAtivo]}>{f.rotulo}</Text>
-              </TouchableOpacity>
+              <Opcao key={f.id} titulo={f.rotulo} selecionada={filtro === f.id} onPress={() => setFiltro(f.id)} />
             ))}
           </View>
 
           <FlatList
             data={pontos}
             keyExtractor={(p) => String(p.vendedor_id)}
-            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar(true)} />}
+            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar(true)} tintColor={cores.texto} />}
             ListEmptyComponent={
               <Text style={styles.vazio}>
                 {dados.pontos.length === 0 ? 'Nenhum ponto na sua carteira.' : 'Nenhum ponto neste filtro.'}
@@ -109,7 +100,6 @@ export default function SaldosScreen() {
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={styles.card}
-                activeOpacity={0.8}
                 accessibilityRole="button"
                 onPress={() =>
                   router.push({
@@ -120,7 +110,7 @@ export default function SaldosScreen() {
               >
                 <View style={styles.cardTopo}>
                   <Text style={styles.nome}>{item.nome}</Text>
-                  <Text style={[styles.saldo, item.saldo_atual < 0 && styles.saldoReceber]}>
+                  <Text style={[styles.saldo, item.saldo_atual > 0 && styles.saldoDeve, item.saldo_atual < 0 && styles.saldoReceber]}>
                     {rotuloSaldo(item.saldo_atual)}
                   </Text>
                 </View>
@@ -136,49 +126,27 @@ export default function SaldosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, padding: 12, backgroundColor: colors.gray[50] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
-  botao: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  resumo: {
-    padding: 12,
-    borderRadius: 10,
-    backgroundColor: colors.blue[50],
-    gap: 2,
-    marginBottom: 8,
-  },
-  resumoTitulo: { fontSize: 16, fontWeight: '700', color: colors.gray[900] },
-  resumoLinha: { fontSize: 14, color: colors.gray[700] },
-  filtros: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: colors.gray[200],
-  },
-  chipAtivo: { backgroundColor: colors.blue[600] },
-  chipTexto: { fontSize: 14, color: colors.gray[700] },
-  chipTextoAtivo: { color: colors.white, fontWeight: '600' },
-  vazio: { textAlign: 'center', marginTop: 32, color: colors.gray[500], fontSize: 15 },
+const useStyles = criarEstilos((cores) => ({
+  content: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  resumo: { padding: 16, borderRadius: 20, backgroundColor: cores.superficieApoio, gap: 2, marginBottom: 12 },
+  resumoTitulo: { ...tipografia.secao, color: cores.texto },
+  resumoLinha: { ...tipografia.apoio, fontVariant: ['tabular-nums'], color: cores.texto },
+  filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  vazio: { ...tipografia.texto, textAlign: 'center', marginTop: 32, color: cores.textoApoio },
   card: {
-    padding: 12,
-    marginBottom: 8,
-    borderRadius: 10,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gray[200],
+    padding: 16,
+    marginBottom: 10,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.borda,
     gap: 4,
   },
-  cardTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  nome: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.gray[900] },
-  saldo: { fontSize: 15, fontWeight: '700', color: colors.red[500] },
-  saldoReceber: { color: colors.green[700] },
-  detalhe: { fontSize: 13, color: colors.gray[500] },
-});
+  cardTopo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  nome: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, flexShrink: 1, color: cores.texto },
+  saldo: { ...tipografia.valor, fontSize: 16, lineHeight: 22, marginLeft: 'auto', textAlign: 'right', color: cores.textoApoio },
+  saldoDeve: { color: cores.erro },
+  saldoReceber: { color: cores.sucesso },
+  detalhe: { ...tipografia.apoio, fontVariant: ['tabular-nums'], color: cores.textoApoio },
+}));

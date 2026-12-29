@@ -12,6 +12,22 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Venda
 
+- [ ] A80 **Grade dos 25 bichos para escolher o palpite**: ideia da prancha de bichos, fora da
+  [identidade visual](completed/2026-12-28-identidade-visual.md) porque muda o fluxo da venda. Avaliar depois da homologação.
+- [ ] A81 **Janela recriada com o app aberto derruba a navegação**: "Attempted to navigate before mounting the Root Layout", em
+  `router.replace('/login')` do `app/_layout.tsx`. Reproduzido no A71 mudando a densidade da tela; trocar o idioma do
+  aparelho também recria a janela (não testado). Fechar e abrir o app resolve. Visto de novo em 2026-12-29 ao mudar o
+  tamanho da fonte ([identidade visual](completed/2026-12-28-identidade-visual.md)).
+- [ ] A82 **Teclado cobre metade do "Confirmar cancelamento"**: no detalhe do bilhete, a janela do motivo não sobe com o teclado
+  (A71). Ainda dá para tocar. Os formulários de venda já usam `KeyboardAvoidingView`.
+- [ ] A83 **Leitor de tela recebe o ícone junto do texto do botão**: botões com Ionicons, como "Cancelar bilhete" e "Pagar prêmio",
+  chegam como ", Cancelar bilhete". Em `Botao`, usar o título como `accessibilityLabel` padrão.
+- [ ] A84 **Conferências que faltaram na [identidade visual](completed/2026-12-28-identidade-visual.md)**: jornada Maestro com o visual novo (depende de
+  A79), leitura dos QR do bilhete e do Pix com outro aparelho e o app no escuro, e atualização por cima com venda pendente.
+- [ ] A85 **Duas chaves de assinatura em uso**: os APKs 4 e 6 publicados têm certificado `a7019912...`; o 5 e o 7, `577502f2...`.
+  O Android recusa atualizar entre elas, então quem está no 4 ou no 6 precisa desinstalar. Descobrir onde está a outra chave, não
+  publicar mais com ela e guardar cópia da keystore atual fora da máquina de build.
+
 - [ ] A72 **Milhar brinde sem ensaio no aparelho** (A08, 2026-12-24): coberta por testes automáticos. Ligar a Milhar Premiada
       num ambiente de teste, vender a partir do mínimo e conferir o item na tela, na reimpressão e na impressora térmica.
 

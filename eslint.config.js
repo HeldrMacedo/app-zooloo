@@ -19,13 +19,18 @@ const CAMINHO_ASCENDENTE = [
 const MSG_FETCH = 'Use apiCall de "@/services/apiClient".';
 const EXPO_FETCH = { selector: ':matches(CallExpression[callee.name="require"], ImportExpression) > Literal[value="expo/fetch"]', message: MSG_FETCH };
 
-const MSG_COR = 'Use um token de "@/assets/styles/colors" no lugar da cor literal.';
+const MSG_COR = 'Use um token de "@/assets/styles/cores" no lugar da cor literal.';
 const COR = String.raw`^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|\b(rgb|hsl)a?\(`;
 const COR_LITERAL = [
   { selector: `Literal[value=/${COR}/i]`, message: MSG_COR },
   { selector: `TemplateElement[value.raw=/${COR}/i]`, message: MSG_COR },
 ];
 
+// No Android, `fontWeight` com família própria troca a fonte pela do sistema ou engrossa o traço por conta própria.
+const PESO = {
+  selector: 'Property:matches([key.name="fontWeight"], [key.value="fontWeight"])',
+  message: 'Use a família de "@/assets/styles/fontFamily" (ou "tipografia") no lugar de fontWeight.',
+};
 
 module.exports = defineConfig([
   expoConfig,
@@ -47,6 +52,11 @@ module.exports = defineConfig([
   },
   {
     files: ['app/**', 'components/**'],
+    rules: { 'no-restricted-syntax': ['error', ...CAMINHO_ASCENDENTE, EXPO_FETCH, ...COR_LITERAL, PESO] },
+  },
+  {
+    // Cupons: fonte monoespaçada do sistema, iguais ao papel.
+    files: ['components/PuleTermica.tsx', 'components/relatorio/CupomResultados.tsx'],
     rules: { 'no-restricted-syntax': ['error', ...CAMINHO_ASCENDENTE, EXPO_FETCH, ...COR_LITERAL] },
   },
   {

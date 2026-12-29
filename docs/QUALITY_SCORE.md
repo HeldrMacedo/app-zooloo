@@ -1,7 +1,7 @@
 # Nota de qualidade por área
 
 Nota de A (sólido, testado, documentado) a D (frágil ou sem teste). Revise ao fechar um
-exec-plan que mexe na área. Última revisão: 2026-12-26.
+exec-plan que mexe na área. Última revisão: 2026-12-29.
 
 | Área | Nota | Por quê | Próximo passo |
 |---|---|---|---|
@@ -17,6 +17,6 @@ exec-plan que mexe na área. Última revisão: 2026-12-26.
 | Caixa / relatórios / fechamento | B+ | Caixa, movimento, comissão, resultados e fechamento entregues com testes; comissão segue a permissão devolvida pelo servidor na última consulta (tela conferida em aparelho em 2026-12-22) | Conferir a impressão na térmica |
 | Coleta | B+ | Saldos, lançamento, lote e lançamentos do dia com testes; reenvio sem duplicar, inclusive com o app morto no meio, conferido em aparelho em 2026-12-26 | Conferir o recibo no papel (A55) |
 | Conexão / diagnóstico / relatório de falhas | B | Sinal, diagnóstico e sanitização com testes; conferido em aparelho em 2026-12-26, com receptor local no lugar do Sentry | Ativar com o DSN real ([plano](exec-plans/active/2026-11-26-observabilidade-atualizacao.md)) e ver na CloudPOS (A77) |
-| Design system | B | Cores só por token, com regra de lint | Unificar `constants/theme.ts` com `colors.ts` |
+| Design system | A- | Paleta clara e escura única, com lint de cor e de peso de fonte; todas as telas conferidas no A71 e em 360×640, com fonte até 1,3x (2026-12-29) | Teclado sobre o cancelamento e nome lido nos botões (A82, A83); conferências restantes (A84) |
 | Automação de PR | B | `npm run check` em workflow e hook `pre-push`, conferidos em cópia limpa | Ver a CI no GitHub (A78) |
 | Base de conhecimento | B | Reorganizada em 2026-10-05; `docs:check`; limite dos valores (ADR-004) e navegação (ADR-005) registrados | Agente de doc-gardening |

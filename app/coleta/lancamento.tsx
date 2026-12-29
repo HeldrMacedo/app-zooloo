@@ -1,6 +1,13 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import { confirmar as perguntar } from '@/components/aposta/confirmar';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ColetaService } from '@/services/coletaService';
 import {
   assinaturaLancamento,
@@ -15,7 +22,6 @@ import type { SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { avisoTipoContrario, parseValor, rotuloTipo } from '@/utils/coletaHelpers';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { numberParam } from '@/utils/routeParams';
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -24,10 +30,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -38,6 +41,8 @@ const TIPOS: TipoLancamento[] = ['coleta', 'pagamento'];
  * mostrar um ponto e lançar em outro.
  */
 export default function LancamentoScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const params = useLocalSearchParams<{ vendedor_id?: string }>();
   const vendedorId = numberParam(params.vendedor_id, 0);
   const [ponto, setPonto] = useState<SaldoPonto | null>(null);
@@ -69,20 +74,17 @@ export default function LancamentoScreen() {
   return (
     <Screen safe="withHeader" contentStyle={[styles.content, styles.centro]}>
       {erro ? (
-        <>
-          <Text style={styles.erro}>{erro}</Text>
-          <TouchableOpacity style={styles.botao} onPress={carregar} accessibilityRole="button">
-            <Text style={styles.botaoTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
-        </>
+        <ErroComRepetir mensagem={erro} onRepetir={carregar} />
       ) : (
-        <ActivityIndicator size="large" color={colors.blue[600]} testID="loading-indicator" />
+        <ActivityIndicator size="large" color={cores.texto} testID="loading-indicator" />
       )}
     </Screen>
   );
 }
 
 function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
+  const styles = useStyles();
+  const { cores } = useTema();
   const { vendedor_id: vendedorId, nome, tipo_sugerido: sugerido } = ponto;
 
   const [tipo, setTipo] = useState<TipoLancamento>(sugerido ?? 'coleta');
@@ -180,21 +182,13 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
 
           <View style={styles.tipos}>
             {TIPOS.map((t) => (
-              <TouchableOpacity
-                key={t}
-                onPress={() => setTipo(t)}
-                style={[styles.tipo, tipo === t && styles.tipoAtivo]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: tipo === t }}
-              >
-                <Text style={[styles.tipoTexto, tipo === t && styles.tipoTextoAtivo]}>{rotuloTipo(t)}</Text>
-              </TouchableOpacity>
+              <Opcao key={t} esticada titulo={rotuloTipo(t)} selecionada={tipo === t} onPress={() => setTipo(t)} />
             ))}
           </View>
 
-          <Text style={styles.rotulo}>Valor (R$)</Text>
-          <TextInput
-            style={styles.input}
+          <Campo
+            rotulo="Valor (R$)"
+            style={styles.valor}
             value={valorTexto}
             onChangeText={setValorTexto}
             placeholder="0,00"
@@ -203,9 +197,9 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
           />
           {valorLido !== null ? <Text style={styles.valorLido}>{`Valor: ${formatarMoeda(valorLido)}`}</Text> : null}
 
-          <Text style={styles.rotulo}>Observação</Text>
-          <TextInput
-            style={[styles.input, styles.inputObs]}
+          <Campo
+            rotulo="Observação"
+            style={styles.observacao}
             value={observacao}
             onChangeText={setObservacao}
             placeholder="Observação (opcional)"
@@ -214,68 +208,26 @@ function FormLancamento({ ponto }: { ponto: SaldoPonto }) {
             multiline
           />
 
-          <TouchableOpacity
-            style={[styles.botao, ocupado && styles.desabilitado]}
+          <Botao
+            titulo="Lançar"
             onPress={confirmar}
-            disabled={ocupado}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: ocupado, busy: ocupado }}
-          >
-            {ocupado ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Ionicons name="print-outline" size={20} color={colors.white} />
-            )}
-            <Text style={styles.botaoTexto}>Lançar</Text>
-          </TouchableOpacity>
+            carregando={ocupado}
+            icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, backgroundColor: colors.gray[50] },
+const useStyles = criarEstilos((cores) => ({
+  content: { flex: 1 },
   centro: { alignItems: 'center', justifyContent: 'center', padding: 16 },
-  erro: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
   flex: { flex: 1 },
-  form: { padding: 16, gap: 8 },
-  ponto: { fontSize: 20, fontWeight: '700', color: colors.gray[900], marginBottom: 8 },
-  tipos: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  tipo: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: colors.gray[200],
-  },
-  tipoAtivo: { backgroundColor: colors.blue[600] },
-  tipoTexto: { fontSize: 16, color: colors.gray[700] },
-  tipoTextoAtivo: { color: colors.white, fontWeight: '700' },
-  rotulo: { fontSize: 14, color: colors.gray[600] },
-  valorLido: { fontSize: 14, fontWeight: '600', color: colors.blue[700] },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.gray[300],
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 18,
-    backgroundColor: colors.white,
-  },
-  inputObs: { minHeight: 64, fontSize: 15, textAlignVertical: 'top' },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  desabilitado: { opacity: 0.6 },
-});
+  form: { padding: 16, gap: 16 },
+  ponto: { ...tipografia.secao, color: cores.texto },
+  tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  valor: { fontFamily: fontFamily.forte, fontSize: 24, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  valorLido: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], textAlign: 'right', color: cores.link },
+  observacao: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },
+}));

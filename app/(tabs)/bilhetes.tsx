@@ -1,6 +1,11 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import { SeletorFaixaDatas } from '@/components/SeletorFaixaDatas';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { BilheteService } from '@/services/bilheteService';
 import type { BilheteResumo, SituacaoBilhete } from '@/types/aposta';
 import {
@@ -12,14 +17,12 @@ import {
   type PeriodoBilhetes,
 } from '@/utils/bilheteHelpers';
 import { rotuloPeriodo } from '@/utils/relatorioHelpers';
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -41,6 +44,8 @@ const SITUACOES: { valor: SituacaoBilhete; rotulo: string }[] = [
 const mensagemErro = (e: unknown) => (e instanceof Error ? e.message : 'Erro ao carregar bilhetes.');
 
 export default function BilhetesScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [periodo, setPeriodo] = useState<PeriodoBilhetes | { dataInicio: string; dataFim: string }>('hoje');
   const [escolhendoFaixa, setEscolhendoFaixa] = useState(false);
   const faixa = typeof periodo === 'string' ? null : periodo;
@@ -161,7 +166,7 @@ export default function BilhetesScreen() {
     return (
       <TouchableOpacity
         style={styles.card}
-        activeOpacity={0.85}
+        accessibilityRole="button"
         onPress={() => router.push({ pathname: '/bilhete/[id]', params: { id: String(item.jb_id) } })}
         testID={`bilhete-${item.jb_id}`}
       >
@@ -187,33 +192,24 @@ export default function BilhetesScreen() {
         <TouchableOpacity
           style={styles.lerQr}
           onPress={() => router.push('/bilhete/ler')}
-          activeOpacity={0.8}
           testID="abrir-leitor"
+          accessibilityRole="button"
           accessibilityLabel="Ler QR Code do bilhete"
         >
-          <Ionicons name="qr-code-outline" size={20} color={colors.white} />
+          <Icone nome="ler-qr" tamanho={20} cor={cores.botaoTexto} />
           <Text style={styles.lerQrText}>Ler QR</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.chips}>
         {PERIODOS.map((p) => (
-          <TouchableOpacity
-            key={p.valor}
-            style={[styles.chip, periodo === p.valor && styles.chipAtivo]}
-            onPress={() => setPeriodo(p.valor)}
-          >
-            <Text style={[styles.chipText, periodo === p.valor && styles.chipTextAtivo]}>{p.rotulo}</Text>
-          </TouchableOpacity>
+          <Opcao key={p.valor} titulo={p.rotulo} selecionada={periodo === p.valor} onPress={() => setPeriodo(p.valor)} />
         ))}
-        <TouchableOpacity
-          style={[styles.chip, faixa && styles.chipAtivo]}
+        <Opcao
+          titulo={faixa ? rotuloPeriodo(faixa.dataInicio, faixa.dataFim) : 'Período...'}
+          selecionada={!!faixa}
           onPress={() => setEscolhendoFaixa(true)}
-        >
-          <Text style={[styles.chipText, faixa && styles.chipTextAtivo]}>
-            {faixa ? rotuloPeriodo(faixa.dataInicio, faixa.dataFim) : 'Período...'}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
       {escolhendoFaixa ? (
         <SeletorFaixaDatas
@@ -229,27 +225,17 @@ export default function BilhetesScreen() {
       ) : null}
       <View style={styles.chips}>
         {SITUACOES.map((s) => (
-          <TouchableOpacity
-            key={s.valor}
-            style={[styles.chip, situacao === s.valor && styles.chipAtivo]}
-            onPress={() => setSituacao(s.valor)}
-          >
-            <Text style={[styles.chipText, situacao === s.valor && styles.chipTextAtivo]}>{s.rotulo}</Text>
-          </TouchableOpacity>
+          <Opcao key={s.valor} titulo={s.rotulo} selecionada={situacao === s.valor} onPress={() => setSituacao(s.valor)} />
         ))}
       </View>
 
       {loading && !refreshing ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error && bilhetes.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retry} onPress={() => carregar(1)} activeOpacity={0.8}>
-            <Text style={styles.retryText}>Tentar Novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={() => carregar(1)} textoBotao="Tentar Novamente" />
         </View>
       ) : (
         <FlatList
@@ -261,22 +247,15 @@ export default function BilhetesScreen() {
           onEndReached={carregarMais}
           onEndReachedThreshold={0.4}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => carregar(1, 'refresh')} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => carregar(1, 'refresh')} tintColor={cores.texto} />
           }
           ListEmptyComponent={<Text style={styles.vazio}>Nenhum bilhete no período.</Text>}
           ListFooterComponent={
             loadingMais ? (
-              <ActivityIndicator style={styles.rodape} color={colors.blue[600]} />
+              <ActivityIndicator style={styles.rodape} color={cores.texto} />
             ) : error && bilhetes.length > 0 ? (
-              <View style={styles.rodapeErro} testID="erro-rodape">
-                <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity
-                  style={styles.retry}
-                  onPress={() => repetirFalha.current()}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.retryText}>Tentar novamente</Text>
-                </TouchableOpacity>
+              <View testID="erro-rodape">
+                <ErroComRepetir mensagem={error} onRepetir={() => repetirFalha.current()} />
               </View>
             ) : null
           }
@@ -286,59 +265,39 @@ export default function BilhetesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   content: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.gray[900] },
+  title: { ...tipografia.titulo, flexShrink: 1, color: cores.texto },
   lerQr: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.blue[600],
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: cores.botao,
   },
-  lerQrText: { color: colors.white, fontWeight: '600' },
+  lerQrText: { ...tipografia.rotulo, color: cores.botaoTexto },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: colors.gray[100],
-    borderWidth: 1,
-    borderColor: colors.gray[200],
-  },
-  chipAtivo: { backgroundColor: colors.blue[600], borderColor: colors.blue[600] },
-  chipText: { color: colors.gray[700], fontWeight: '600' },
-  chipTextAtivo: { color: colors.white },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  errorText: { color: colors.gray[700], textAlign: 'center', paddingHorizontal: 24 },
-  retry: {
-    backgroundColor: colors.blue[600],
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-  },
-  retryText: { color: colors.white, fontWeight: '600' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   lista: { paddingTop: 8, paddingBottom: 24, gap: 10 },
-  vazio: { textAlign: 'center', color: colors.text.muted, marginTop: 32 },
+  vazio: { ...tipografia.texto, textAlign: 'center', color: cores.textoApoio, marginTop: 32 },
   rodape: { marginVertical: 16 },
-  rodapeErro: { alignItems: 'center', gap: 8, marginVertical: 16 },
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: cores.superficie,
+    borderRadius: 20,
+    padding: 16,
     borderWidth: 1,
-    borderColor: colors.gray[200],
+    borderColor: cores.borda,
   },
   cardInfo: { flex: 1, marginRight: 12 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.gray[900] },
-  cardSub: { color: colors.text.muted, marginTop: 2 },
+  cardTitle: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, color: cores.texto },
+  cardSub: { ...tipografia.apoio, color: cores.textoApoio },
   cardValor: { alignItems: 'flex-end', justifyContent: 'center' },
-  valor: { fontSize: 16, fontWeight: '700', color: colors.gray[900] },
-  valorCancelado: { color: colors.gray[400], textDecorationLine: 'line-through' },
-  badgeCancelado: { marginTop: 4, color: colors.red[500], fontSize: 11, fontWeight: '700' },
-});
+  valor: { ...tipografia.valor, fontSize: 18, lineHeight: 24, color: cores.texto },
+  valorCancelado: { color: cores.textoApoio, textDecorationLine: 'line-through' },
+  badgeCancelado: { ...tipografia.apoio, fontFamily: fontFamily.forte, color: cores.erro },
+}));

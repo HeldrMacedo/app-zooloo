@@ -1,5 +1,4 @@
-import { LinhaValor, RelatorioBase } from '@/components/relatorio/RelatorioBase';
-import { Text } from 'react-native';
+import { AvisoRelatorio, LinhaValor, RelatorioBase } from '@/components/relatorio/RelatorioBase';
 
 export default function ComissaoScreen() {
   return (
@@ -12,7 +11,7 @@ export default function ComissaoScreen() {
             <LinhaValor rotulo="Comissão" valor={r.total_comissao} destaque />
           </>
         ) : (
-          <Text>Comissão não habilitada para este vendedor.</Text>
+          <AvisoRelatorio texto="Comissão não habilitada para este vendedor." />
         )
       }
     </RelatorioBase>

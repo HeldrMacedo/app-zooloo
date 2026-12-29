@@ -1,10 +1,12 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { baixarEInstalar } from '@/services/atualizacaoApk';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
 
 const TITULOS = {
   obrigatoria: 'Atualização obrigatória',
@@ -13,10 +15,11 @@ const TITULOS = {
 } as const;
 
 export default function AtualizarScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const { situacao, instalada, info, verificar } = useAppVersao();
   const [progresso, setProgresso] = useState<number | null>(null);
   const url = info?.url_apk ?? null;
-  const baixando = progresso !== null;
 
   const baixar = async () => {
     if (!url) return;
@@ -38,12 +41,12 @@ export default function AtualizarScreen() {
   };
 
   return (
-    <Screen contentStyle={styles.container}>
+    <Screen safe="withHeader" contentStyle={styles.container}>
       <View style={styles.card}>
         <Ionicons
-          name={situacao === 'ok' ? 'checkmark-circle' : 'cloud-download-outline'}
+          name={situacao === 'ok' ? 'checkmark-circle' : 'cloud-download'}
           size={48}
-          color={situacao === 'obrigatoria' ? colors.danger.DEFAULT : colors.blue[600]}
+          color={situacao === 'obrigatoria' ? cores.erro : cores.link}
         />
         <Text style={styles.titulo}>{TITULOS[situacao]}</Text>
         {situacao === 'obrigatoria' && (
@@ -59,82 +62,33 @@ export default function AtualizarScreen() {
       </View>
 
       {situacao !== 'ok' && (
-        <TouchableOpacity
+        <Botao
           testID="btn-baixar"
-          style={[styles.botao, (!url || baixando) && styles.botaoDesabilitado]}
+          titulo="Baixar e instalar"
+          textoCarregando={`Baixando... ${Math.round((progresso ?? 0) * 100)}%`}
+          carregando={progresso !== null}
           onPress={baixar}
-          disabled={!url || baixando}
-          accessibilityState={{ disabled: !url || baixando }}
-        >
-          {baixando ? <ActivityIndicator color={colors.white} /> : null}
-          <Text style={styles.botaoTexto}>
-            {baixando ? `Baixando... ${Math.round((progresso ?? 0) * 100)}%` : 'Baixar e instalar'}
-          </Text>
-        </TouchableOpacity>
+          disabled={!url}
+        />
       )}
 
-      <TouchableOpacity testID="btn-verificar" style={styles.botaoSecundario} onPress={() => verificar(true)}>
-        <Text style={styles.botaoSecundarioTexto}>Verificar de novo</Text>
-      </TouchableOpacity>
+      <Botao variante="contorno" testID="btn-verificar" titulo="Verificar de novo" onPress={() => verificar(true)} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    gap: 16,
-    backgroundColor: colors.background.screen,
-  },
+const useStyles = criarEstilos((cores) => ({
+  container: { flex: 1, padding: 24, gap: 16 },
   card: {
     alignItems: 'center',
     gap: 8,
     padding: 24,
-    borderRadius: 16,
-    backgroundColor: colors.background.card,
+    borderRadius: 24,
+    backgroundColor: cores.superficie,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
   },
-  titulo: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.gray[900],
-    textAlign: 'center',
-  },
-  texto: {
-    fontSize: 14,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  versao: {
-    fontSize: 15,
-    color: colors.text.body,
-  },
-  botao: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: colors.green[600],
-  },
-  botaoDesabilitado: {
-    opacity: 0.6,
-  },
-  botaoTexto: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  botaoSecundario: {
-    alignItems: 'center',
-    padding: 12,
-  },
-  botaoSecundarioTexto: {
-    color: colors.blue[600],
-    fontSize: 15,
-    fontWeight: '600',
-  },
-});
+  titulo: { ...tipografia.secao, color: cores.texto, textAlign: 'center' },
+  texto: { ...tipografia.apoio, color: cores.textoApoio, textAlign: 'center' },
+  versao: { ...tipografia.texto, color: cores.texto },
+}));

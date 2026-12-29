@@ -49,6 +49,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-28-identidade-visual](completed/2026-12-28-identidade-visual.md) — cores claro/escuro, fontes, ícones e todas as telas; APK 7 publicado
+  na homologação em 2026-12-29 (faltam Maestro, QR com outro aparelho e atualização com venda pendente, A84)
 - [2026-12-22-dt-release](completed/2026-12-22-dt-release.md) — A49: release sem credenciais falha antes de compilar com
   "Assinatura de release ausente", também em `aR` e `bundleR`
 - [2026-12-22-dt-cobertura](completed/2026-12-22-dt-cobertura.md) — A35/A36: gate de 90% em modalidades, `apostaHelpers` e

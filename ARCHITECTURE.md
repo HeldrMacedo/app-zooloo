@@ -22,6 +22,11 @@ app/                     Expo Router (rotas por arquivo)
   (tabs)/                abas principais (home, bilhetes, configurações)
   aposta/                fluxo de aposta: modalidades -> palpites -> premios -> preview
   bilhete/               pós-venda: detalhe do bilhete ([id]) com 2ª via e cancelamento
+assets/styles/
+  cores.ts               paleta clara e escura, cores fixas dos cupons e da revelação
+  tipografia.ts          tamanhos de texto; o peso vem da família (fontFamily.ts)
+components/ui/           peças comuns: Screen, Botao, Campo, Opcao, Icone, Casas, ErroComRepetir, cabeçalho
+hooks/use-tema.ts        useTema() e criarEstilos(): todo estilo com cor passa por aqui
 context/
   AuthContext.tsx        fonte única do estado de sessão (useAuth)
   CarrinhoContext.tsx    carrinho em memória (useCarrinho); limite de 150 itens
@@ -35,6 +40,7 @@ services/
   apostaService.ts       envio/consulta de apostas no backend
   bilheteService.ts      pós-venda: lista, detalhe (2ª via) e cancelamento de bilhetes
   resultadoService.ts    resultados das extrações do JB por dia (ResultadoRestService::recentes)
+  preferenciaTema.ts     Automático, Claro ou Escuro: guarda a escolha de Ajustes e aplica no app
   deviceSerial.ts        identidade do device (terminais POS)
   PrinterService.ts      orquestra impressão do comprovante
 modules/zooloo-printer/  módulo nativo Expo: Bluetooth ESC/POS + ponte para impressora interna (CloudPOS)
@@ -148,7 +154,8 @@ já instalados** — o Android só aceita um "update" assinado com a mesma chave
 
 **Roteiro de uma versão nova:**
 
-1. Subir `expo.android.versionCode` em `app.json`.
+1. Subir `expo.android.versionCode` em `app.json`, acima do que `AppVersaoRestService::info` anuncia no servidor. Só durante o build,
+   trocar `extra.apiBaseUrl` para a URL HTTPS do servidor e `allowInsecureHttp` para `false`; restaurar depois.
 2. `npx expo prebuild --platform android` (regenera `android/` já com a assinatura de release).
 3. `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
 4. Copiar o APK gerado para `../zooloo/download/zooloo-<versionCode>.apk` no servidor.
@@ -199,8 +206,8 @@ O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camada
   `components/aposta/`, `components/revelacao/`, `components/ui/`, `utils/datasSorteio.ts`,
   `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
 - **80% (70% branches), por arquivo**, nos componentes genéricos de `components/ui/`: `screen`,
-  `tab-bar-background`, `collapsible` e `icon-symbol` (iOS e Android/web). `collapsible` e
-  `icon-symbol` vieram do template do Expo e nenhuma tela os usa hoje;
+  `tab-bar-background`, `botao`, `campo`, `casas`, `icone`, `logotipo`, `opcao` e
+  `erro-com-repetir`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
   `app/aposta/modalidades.tsx`, `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`,
   `app/aposta/dezenas.tsx`, `components/PuleTermica.tsx`, `utils/apostaHelpers.ts`,

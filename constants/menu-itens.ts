@@ -5,7 +5,8 @@ import type { Ionicons } from '@expo/vector-icons';
 export type MenuItem = {
   id: string;
   titulo: string;
-  icone: ComponentProps<typeof Ionicons>['name'];
+  /** `caixa` é ícone próprio; os outros são do Ionicons, em peso cheio. */
+  icone: ComponentProps<typeof Ionicons>['name'] | 'caixa';
   /** Sem rota = tela ainda não existe; o item aparece desabilitado ("Em breve"). */
   rota?: Href;
 };
@@ -28,13 +29,13 @@ export const MENU_SECOES: MenuSecao[] = [
       {
         id: 'perfil',
         titulo: 'Meu perfil',
-        icone: 'person-circle-outline',
+        icone: 'person-circle',
         rota: '/conta/perfil',
       },
       {
         id: 'trocar-senha',
         titulo: 'Trocar senha',
-        icone: 'key-outline',
+        icone: 'key',
         rota: '/conta/senha',
       },
     ],
@@ -46,19 +47,19 @@ export const MENU_SECOES: MenuSecao[] = [
       {
         id: 'coleta-lote',
         titulo: 'Lançamento em lote',
-        icone: 'layers-outline',
+        icone: 'layers',
         rota: '/coleta/lote',
       },
       {
         id: 'coleta-lancamentos',
         titulo: 'Lançamentos do dia',
-        icone: 'receipt-outline',
+        icone: 'receipt',
         rota: '/coleta/lancamentos',
       },
       {
         id: 'coleta-saldos',
         titulo: 'Saldos dos pontos',
-        icone: 'people-outline',
+        icone: 'people',
         rota: '/coleta',
       },
     ],
@@ -69,31 +70,31 @@ export const MENU_SECOES: MenuSecao[] = [
       {
         id: 'caixa',
         titulo: 'Caixa',
-        icone: 'cash-outline',
+        icone: 'caixa',
         rota: '/relatorios/caixa',
       },
       {
         id: 'movimento-dia',
         titulo: 'Movimento',
-        icone: 'calendar-outline',
+        icone: 'calendar',
         rota: '/relatorios/movimento',
       },
       {
         id: 'fechamento-dia',
         titulo: 'Fechamento do dia',
-        icone: 'lock-closed-outline',
+        icone: 'lock-closed',
         rota: '/relatorios/fechamento',
       },
       {
         id: 'comissao',
         titulo: 'Comissão',
-        icone: 'wallet-outline',
+        icone: 'wallet',
         rota: '/relatorios/comissao',
       },
       {
         id: 'resultados',
         titulo: 'Resultados',
-        icone: 'trophy-outline',
+        icone: 'trophy',
         rota: '/relatorios/resultados',
       },
     ],

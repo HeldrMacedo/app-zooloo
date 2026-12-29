@@ -1,23 +1,22 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos } from '@/hooks/use-tema';
 import authService from '@/services/auth';
 import { validarTrocaSenha } from '@/utils/contaHelpers';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from 'react-native';
 
 export default function TrocarSenhaScreen() {
+  const styles = useStyles();
   const [atual, setAtual] = useState('');
   const [nova, setNova] = useState('');
   const [confirmacao, setConfirmacao] = useState('');
@@ -60,27 +59,24 @@ export default function TrocarSenhaScreen() {
     setValor: (v: string) => void,
     testID: string,
   ) => (
-    <View style={styles.campo}>
-      <Text style={styles.rotulo}>{rotulo}</Text>
-      <TextInput
-        style={styles.input}
-        value={valor}
-        onChangeText={(v) => {
-          setValor(v);
-          if (erro) setErro(null);
-        }}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!enviando}
-        accessibilityLabel={rotulo}
-        testID={testID}
-      />
-    </View>
+    <Campo
+      rotulo={rotulo}
+      value={valor}
+      onChangeText={(v) => {
+        setValor(v);
+        if (erro) setErro(null);
+      }}
+      secureTextEntry
+      autoCapitalize="none"
+      autoCorrect={false}
+      editable={!enviando}
+      accessibilityLabel={rotulo}
+      testID={testID}
+    />
   );
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.content}>
+    <Screen safe="withHeader">
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -97,51 +93,16 @@ export default function TrocarSenhaScreen() {
             </Text>
           ) : null}
 
-          <TouchableOpacity
-            style={[styles.botao, enviando && styles.desabilitado]}
-            onPress={enviar}
-            disabled={enviando}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: enviando, busy: enviando }}
-          >
-            {enviando ? <ActivityIndicator color={colors.white} /> : null}
-            <Text style={styles.botaoTexto}>{enviando ? 'Trocando...' : 'Trocar senha'}</Text>
-          </TouchableOpacity>
+          <Botao titulo="Trocar senha" textoCarregando="Trocando..." onPress={enviar} carregando={enviando} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { backgroundColor: colors.gray[50] },
+const useStyles = criarEstilos((cores) => ({
   flex: { flex: 1 },
-  scroll: { padding: 16, gap: 4 },
-  campo: { marginBottom: 12 },
-  rotulo: { fontSize: 14, fontWeight: '600', color: colors.gray[700], marginBottom: 6 },
-  input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.gray[900],
-  },
-  dica: { fontSize: 13, color: colors.gray[500] },
-  erro: { fontSize: 14, color: colors.red[500], marginTop: 8 },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 16,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  desabilitado: { opacity: 0.6 },
-});
+  scroll: { padding: 16, gap: 16 },
+  dica: { ...tipografia.apoio, color: cores.textoApoio },
+  erro: { ...tipografia.apoio, color: cores.erro },
+}));

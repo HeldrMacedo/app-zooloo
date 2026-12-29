@@ -1,6 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { BotaoCarrinho } from '@/components/aposta/BotaoCarrinho';
+import { Botao } from '@/components/ui/botao';
 import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ApostaService } from '@/services/apostaService';
 import { RelatorioService } from '@/services/relatorioService';
 import { Modalidade } from '@/types/aposta';
@@ -15,7 +18,6 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -42,6 +44,8 @@ const descricaoEntrada = (mod: Modalidade): string => {
 };
 
 export default function ModalidadesScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const navigation = useNavigation();
   const params = useLocalSearchParams();
   // 1 = Jogo do Bicho; 5 = jogos instantâneos (mesmo fluxo, carrinho próprio).
@@ -96,20 +100,7 @@ export default function ModalidadesScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       ...(instantaneo ? { title: 'Mod. Instantânea' } : {}),
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={() => router.push('/aposta/preview')}
-          style={styles.cartButton}
-          testID="cart-button"
-        >
-          <Ionicons name="cart-outline" size={28} color={colors.white} />
-          {itensQuantidade > 0 && (
-            <View style={styles.cartBadge}>
-              <Text style={styles.cartBadgeText}>{itensQuantidade}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      ),
+      headerRight: () => <BotaoCarrinho quantidade={itensQuantidade} />,
     });
   }, [navigation, itensQuantidade, instantaneo]);
 
@@ -139,11 +130,11 @@ export default function ModalidadesScreen() {
   };
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.screenContent} styleBarBottom={colors.black}>
+    <Screen safe="withHeader" contentStyle={styles.screenContent}>
       <Text style={styles.title}>Selecione a Modalidade</Text>
       {diaFechado ? (
         <View style={styles.avisoFechado} testID="aviso-dia-fechado" accessibilityRole="alert">
-          <Ionicons name="lock-closed-outline" size={18} color={colors.red[500]} />
+          <Ionicons name="lock-closed" size={20} color={cores.erro} />
           <Text style={styles.avisoFechadoTexto}>
             Dia {formatarDataBR(diaFechado)} fechado. Novas vendas só a partir do próximo dia.
           </Text>
@@ -152,21 +143,14 @@ export default function ModalidadesScreen() {
 
       {loading && !refreshing ? (
         <View style={styles.centerContainer} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
           <Text style={styles.loadingText}>Carregando modalidades...</Text>
         </View>
       ) : error && modalidades.length === 0 ? (
         <View style={styles.centerContainer} testID="error-container">
-          <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
+          <Ionicons name="alert-circle" size={48} color={cores.erro} />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={() => carregarModalidades()}
-            activeOpacity={0.8}
-            testID="retry-button"
-          >
-            <Text style={styles.retryButtonText}>Tentar Novamente</Text>
-          </TouchableOpacity>
+          <Botao titulo="Tentar Novamente" onPress={() => carregarModalidades()} testID="retry-button" />
         </View>
       ) : (
         <FlatList
@@ -177,7 +161,9 @@ export default function ModalidadesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => carregarModalidades(true)}
-              colors={[colors.blue[600]]}
+              colors={[cores.botaoTexto]}
+              progressBackgroundColor={cores.botao}
+              tintColor={cores.texto}
             />
           }
           ListEmptyComponent={
@@ -191,18 +177,20 @@ export default function ModalidadesScreen() {
               <TouchableOpacity
                 onPress={() => handleSelect(item)}
                 disabled={!ok}
-                style={[styles.card, ok ? styles.cardActive : styles.cardInactive]}
+                style={[styles.card, !ok && styles.cardInactive]}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !ok }}
                 testID={`modalidade-card-${item.id}`}
               >
                 <View style={styles.cardInfo}>
-                  <Text style={[styles.cardName, !ok && styles.cardNameInactive]}>
+                  <Text style={[styles.cardName, !ok && styles.textoInativo]}>
                     {item.nome}
                   </Text>
                   <Text style={styles.cardDigits}>{descricaoEntrada(item)}</Text>
                 </View>
-                <View style={[styles.siglaWrap, ok ? styles.siglaActive : styles.siglaInactive]}>
-                  <Text style={[styles.siglaText, !ok && styles.siglaTextInactive]}>
+                <View style={[styles.siglaWrap, !ok && styles.siglaInactive]}>
+                  <Text style={[styles.siglaText, !ok && styles.textoInativo]}>
                     {item.sigla}
                   </Text>
                 </View>
@@ -215,153 +203,52 @@ export default function ModalidadesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   avisoFechado: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginHorizontal: 16,
-    marginBottom: 8,
+    marginBottom: 12,
     padding: 12,
-    borderRadius: 8,
-    backgroundColor: colors.red[50],
+    borderRadius: 14,
+    backgroundColor: cores.erroFundo,
   },
-  avisoFechadoTexto: { flex: 1, fontSize: 14, color: colors.gray[800] },
-  screenContent: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  listContent: {
-    paddingBottom: 24,
-  },
-  cartButton: {
-    marginRight: 16,
-    position: 'relative',
-    padding: 8,
-  },
-  cartBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    backgroundColor: colors.red[500],
-    borderRadius: 999,
-    // minWidth (nao width) porque o carrinho chega a 150 itens.
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cartBadgeText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.gray[500],
-    marginBottom: 12,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: colors.gray[600],
-  },
-  errorText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: colors.red[500],
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  retryButton: {
-    backgroundColor: colors.blue[600],
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: colors.white,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  emptyContainer: {
-    padding: 32,
-    alignItems: 'center',
-  },
-  emptyText: {
-    color: colors.gray[500],
-    fontSize: 14,
-    textAlign: 'center',
-  },
+  avisoFechadoTexto: { ...tipografia.apoio, flex: 1, color: cores.texto },
+  screenContent: { flex: 1, paddingHorizontal: 16, paddingTop: 8 },
+  listContent: { paddingBottom: 24 },
+  title: { ...tipografia.texto, color: cores.textoApoio, marginBottom: 12 },
+  centerContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  loadingText: { ...tipografia.apoio, marginTop: 12, color: cores.textoApoio },
+  errorText: { ...tipografia.texto, marginTop: 12, marginBottom: 16, color: cores.erro, textAlign: 'center' },
+  emptyContainer: { padding: 32, alignItems: 'center' },
+  emptyText: { ...tipografia.texto, color: cores.textoApoio, textAlign: 'center' },
   card: {
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     marginBottom: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.superficie,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
+    gap: 12,
   },
-  cardActive: {
-    backgroundColor: colors.white,
-    borderColor: colors.blue[200],
-    opacity: 1,
-  },
-  cardInactive: {
-    backgroundColor: colors.gray[100],
-    borderColor: colors.border.light,
-    opacity: 0.5,
-  },
-  cardInfo: {
-    flex: 1,
-  },
-  cardName: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[900],
-  },
-  cardNameInactive: {
-    color: colors.gray[400],
-  },
-  cardDigits: {
-    color: colors.gray[500],
-    fontSize: 14,
-    marginTop: 4,
-  },
+  cardInactive: { backgroundColor: cores.fundo },
+  cardInfo: { flex: 1 },
+  cardName: { ...tipografia.secao, color: cores.texto },
+  cardDigits: { ...tipografia.apoio, color: cores.textoApoio, marginTop: 2 },
   siglaWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 999,
+    minWidth: 48,
+    minHeight: 44,
+    paddingHorizontal: 8,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 12,
+    backgroundColor: cores.abaAtiva,
   },
-  siglaActive: {
-    backgroundColor: colors.blue[100],
-  },
-  siglaInactive: {
-    backgroundColor: colors.gray[200],
-  },
-  siglaText: {
-    fontWeight: '700',
-    fontSize: 14,
-    color: colors.blue[700],
-  },
-  siglaTextInactive: {
-    color: colors.gray[400],
-  },
-});
+  siglaInactive: { backgroundColor: 'transparent' },
+  siglaText: { ...tipografia.rotulo, color: cores.abaAtivaTexto },
+  textoInativo: { color: cores.textoApoio },
+}));

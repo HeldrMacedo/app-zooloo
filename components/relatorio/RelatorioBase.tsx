@@ -1,20 +1,22 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
 import { SeletorFaixaDatas } from '@/components/SeletorFaixaDatas';
+import { Botao } from '@/components/ui/botao';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
+import { Opcao } from '@/components/ui/opcao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { PrinterService } from '@/services/PrinterService';
 import { RelatorioService, type FaixaRelatorio } from '@/services/relatorioService';
 import type { ResumoCaixaResponse } from '@/types/relatorio';
 import { formatarMoeda, intervaloDoPeriodo, type PeriodoBilhetes } from '@/utils/bilheteHelpers';
 import { gerarLinhasRelatorio, rotuloPeriodo, type TipoRelatorio } from '@/utils/relatorioHelpers';
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -31,6 +33,8 @@ type Props = {
 
 /** Filtro de período (padrão "hoje"), consulta, estados de carga/erro e impressão. */
 export function RelatorioBase({ tipo, children }: Props) {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [periodo, setPeriodo] = useState<PeriodoBilhetes | FaixaRelatorio>('hoje');
   const [escolhendoFaixa, setEscolhendoFaixa] = useState(false);
   const faixa = typeof periodo === 'string' ? null : periodo;
@@ -84,24 +88,9 @@ export function RelatorioBase({ tipo, children }: Props) {
     <Screen safe="withHeader" contentStyle={styles.content}>
       <View style={styles.chips}>
         {PERIODOS.map((p) => (
-          <TouchableOpacity
-            key={p.valor}
-            style={[styles.chip, periodo === p.valor && styles.chipAtivo]}
-            onPress={() => setPeriodo(p.valor)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: periodo === p.valor }}
-          >
-            <Text style={[styles.chipText, periodo === p.valor && styles.chipTextAtivo]}>{p.rotulo}</Text>
-          </TouchableOpacity>
+          <Opcao key={p.valor} titulo={p.rotulo} selecionada={periodo === p.valor} onPress={() => setPeriodo(p.valor)} />
         ))}
-        <TouchableOpacity
-          style={[styles.chip, faixa && styles.chipAtivo]}
-          onPress={() => setEscolhendoFaixa(true)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: !!faixa }}
-        >
-          <Text style={[styles.chipText, faixa && styles.chipTextAtivo]}>Período...</Text>
-        </TouchableOpacity>
+        <Opcao titulo="Período..." selecionada={!!faixa} onPress={() => setEscolhendoFaixa(true)} />
       </View>
       {escolhendoFaixa ? (
         <SeletorFaixaDatas
@@ -118,20 +107,11 @@ export function RelatorioBase({ tipo, children }: Props) {
 
       {loading ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retry}
-            onPress={carregar}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <Text style={styles.retryText}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={carregar} />
         </View>
       ) : resumo ? (
         <>
@@ -139,21 +119,12 @@ export function RelatorioBase({ tipo, children }: Props) {
             <Text style={styles.periodo}>{rotuloPeriodo(resumo.data_inicio, resumo.data_fim)}</Text>
             {children(resumo)}
           </ScrollView>
-          <TouchableOpacity
-            style={[styles.botao, imprimindo && styles.desabilitado]}
+          <Botao
+            titulo="Imprimir"
             onPress={imprimir}
-            disabled={imprimindo}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: imprimindo, busy: imprimindo }}
-          >
-            {imprimindo ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Ionicons name="print-outline" size={20} color={colors.white} />
-            )}
-            <Text style={styles.botaoTexto}>Imprimir</Text>
-          </TouchableOpacity>
+            carregando={imprimindo}
+            icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+          />
         </>
       ) : null}
     </Screen>
@@ -171,55 +142,44 @@ export function LinhaValor({
   valor: number | null;
   destaque?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.linha}>
-      <Text style={[styles.linhaRotulo, destaque && styles.destaque]}>{rotulo}</Text>
-      <Text style={[styles.linhaValor, destaque && styles.destaque]}>{valor === null ? '—' : formatarMoeda(valor)}</Text>
+      <Text style={[styles.linhaRotulo, destaque && styles.rotuloDestaque]}>{rotulo}</Text>
+      <Text style={[styles.linhaValor, destaque && styles.valorDestaque]}>{valor === null ? '—' : formatarMoeda(valor)}</Text>
     </View>
   );
 }
 
-export const relatorioStyles = StyleSheet.create({
-  secao: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', color: colors.gray[500], marginTop: 16 },
-});
+export function SecaoRelatorio({ titulo }: { titulo: string }) {
+  const styles = useStyles();
+  return <Text style={styles.secao}>{titulo}</Text>;
+}
 
-const styles = StyleSheet.create({
-  content: { padding: 16, backgroundColor: colors.gray[50] },
+export function AvisoRelatorio({ texto }: { texto: string }) {
+  const styles = useStyles();
+  return <Text style={styles.aviso}>{texto}</Text>;
+}
+
+const useStyles = criarEstilos((cores) => ({
+  content: { padding: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: colors.gray[200],
-  },
-  chipAtivo: { backgroundColor: colors.blue[600] },
-  chipText: { fontSize: 14, color: colors.gray[700] },
-  chipTextAtivo: { color: colors.white, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  errorText: { fontSize: 15, color: colors.gray[700], textAlign: 'center' },
-  retry: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.blue[600] },
-  retryText: { color: colors.white, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   corpo: { paddingBottom: 16 },
-  periodo: { fontSize: 14, color: colors.gray[500], marginBottom: 8 },
+  periodo: { ...tipografia.apoio, color: cores.textoApoio, marginBottom: 8 },
+  secao: { ...tipografia.secao, color: cores.texto, marginTop: 20 },
+  aviso: { ...tipografia.texto, color: cores.textoApoio, paddingVertical: 8 },
   linha: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.gray[200],
-  },
-  linhaRotulo: { flex: 1, fontSize: 16, color: colors.gray[800] },
-  linhaValor: { fontSize: 16, color: colors.gray[900], fontVariant: ['tabular-nums'] },
-  destaque: { fontWeight: '700' },
-  botao: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
   },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  desabilitado: { opacity: 0.6 },
-});
+  linhaRotulo: { ...tipografia.texto, flex: 1, color: cores.texto },
+  linhaValor: { ...tipografia.valor, fontSize: 18, lineHeight: 24, textAlign: 'right', color: cores.texto },
+  rotuloDestaque: { ...tipografia.rotulo, fontSize: 17, lineHeight: 24 },
+  valorDestaque: { fontSize: 24, lineHeight: 30 },
+}));

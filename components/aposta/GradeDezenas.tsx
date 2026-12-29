@@ -1,7 +1,8 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { criarEstilos } from '@/hooks/use-tema';
 import { formatarDezena } from '@/utils/cartelaDezenas';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 type Props = {
   /** Cartela de 01 até `grade` (`qtd_dezenas_grade` da modalidade). */
@@ -18,11 +19,12 @@ type CelulaProps = {
   dezena: string;
   marcada: boolean;
   bloqueada: boolean;
+  styles: ReturnType<typeof useStyles>;
   onAlternar: (dezena: string) => void;
 };
 
-/** Célula do volante: a dezena marcada vira um círculo preenchido, como a caneta no papel. */
-const Celula = memo(function Celula({ dezena, marcada, bloqueada, onAlternar }: CelulaProps) {
+/** Célula do volante: só a dezena marcada tem círculo, preenchido como a caneta no papel. */
+const Celula = memo(function Celula({ dezena, marcada, bloqueada, styles, onAlternar }: CelulaProps) {
   return (
     <Pressable
       testID={`dezena-${dezena}`}
@@ -33,7 +35,7 @@ const Celula = memo(function Celula({ dezena, marcada, bloqueada, onAlternar }: 
       onPress={() => onAlternar(dezena)}
       style={({ pressed }) => [styles.celula, pressed && styles.celulaPressionada]}
     >
-      <View style={[styles.marca, marcada && styles.marcaCheia, bloqueada && styles.marcaBloqueada]}>
+      <View style={[styles.marca, marcada && styles.marcaCheia]}>
         <Text style={[styles.numero, marcada && styles.numeroMarcado, bloqueada && styles.numeroBloqueado]}>
           {dezena}
         </Text>
@@ -43,6 +45,7 @@ const Celula = memo(function Celula({ dezena, marcada, bloqueada, onAlternar }: 
 });
 
 export default function GradeDezenas({ grade, marcadas, limite, onAlternar }: Props) {
+  const styles = useStyles();
   const cheia = marcadas.length >= limite;
   const dezenas = Array.from({ length: grade }, (_, i) => formatarDezena(i + 1));
 
@@ -56,6 +59,7 @@ export default function GradeDezenas({ grade, marcadas, limite, onAlternar }: Pr
             dezena={dezena}
             marcada={marcada}
             bloqueada={cheia && !marcada}
+            styles={styles}
             onAlternar={onAlternar}
           />
         );
@@ -64,14 +68,14 @@ export default function GradeDezenas({ grade, marcadas, limite, onAlternar }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   grade: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border.default,
-    backgroundColor: colors.background.card,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.superficie,
   },
   celula: {
     width: `${100 / COLUNAS}%`,
@@ -79,39 +83,29 @@ const styles = StyleSheet.create({
     minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border.default,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: cores.borda,
   },
-  celulaPressionada: {
-    backgroundColor: colors.blue[50],
-  },
+  celulaPressionada: { backgroundColor: cores.superficieApoio },
   marca: {
     width: '74%',
     aspectRatio: 1,
     borderRadius: 999,
+    // Borda invisível: sem ela o Android desenha um quadrado quando o fundo aparece no toque.
+    borderWidth: 1.5,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.blue[200],
   },
-  marcaCheia: {
-    backgroundColor: colors.brand.primary,
-    borderColor: colors.brand.primary,
-  },
-  marcaBloqueada: {
-    borderColor: colors.gray[200],
-  },
+  marcaCheia: { backgroundColor: cores.botao, borderColor: cores.botao },
   numero: {
+    fontFamily: fontFamily.texto,
     fontSize: 22,
-    fontWeight: '700',
+    lineHeight: 28,
     fontVariant: ['tabular-nums'],
-    color: colors.brand.primary,
+    color: cores.texto,
   },
-  numeroMarcado: {
-    color: colors.white,
-  },
-  numeroBloqueado: {
-    color: colors.gray[300],
-  },
-});
+  numeroMarcado: { fontFamily: fontFamily.forte, color: cores.botaoTexto },
+  numeroBloqueado: { color: cores.textoApoio },
+}));

@@ -34,16 +34,38 @@ describe('literais de cor', () => {
   });
 
   it.each([
-    ['token pelo alias', `import { colors } from '@/assets/styles/colors';\nexport const s = { color: colors.white };`],
+    ['token pelo alias', `import { coresClaras } from '@/assets/styles/cores';\nexport const s = { color: coresClaras.branco };`],
     ['transparent', `export const s = { backgroundColor: 'transparent' };`],
     ['texto com cerquilha', `export const t = ['#1', 'Bilhete #123456', '#ganhou'];`],
   ])('aceita %s', (_nome, codigo) => {
     expect(violacoes('app/tela.tsx', codigo)).toEqual([]);
   });
 
-  it('aceita literal no arquivo de tokens', () => {
-    expect(violacoes('assets/styles/colors.ts', `export const colors = { white: '#FFFFFF' };`)).toEqual([]);
+  it('a mensagem aponta para a paleta atual', () => {
+    const [m] = linter.verify(`export const s = { color: '#fff' };`, config, { filename: path.resolve(__dirname, '../../app/tela.tsx') });
+    expect(m.message).toContain('assets/styles/cores');
   });
+
+  it('aceita literal no arquivo de tokens', () => {
+    expect(violacoes('assets/styles/cores.ts', `export const cores = { branco: '#FFFFFF' };`)).toEqual([]);
+  });
+});
+
+describe('peso de fonte', () => {
+  const peso = `export const s = { titulo: { fontWeight: '700' } };`;
+
+  it('recusa em app e components, com a chave entre aspas ou não', () => {
+    expect(violacoes('app/tela.tsx', peso)).toEqual(['no-restricted-syntax']);
+    expect(violacoes('components/ui/peca.tsx', `export const s = { 'fontWeight': 'bold' };`)).toEqual(['no-restricted-syntax']);
+  });
+
+  it.each(['components/PuleTermica.tsx', 'components/relatorio/CupomResultados.tsx'])(
+    'aceita no cupom %s, que continua sem cor literal',
+    (arquivo) => {
+      expect(violacoes(arquivo, peso)).toEqual([]);
+      expect(violacoes(arquivo, `export const s = { color: '#fff' };`)).toEqual(['no-restricted-syntax']);
+    },
+  );
 });
 
 describe('fetch', () => {

@@ -1,6 +1,6 @@
-import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
 import { IMAGEM_BICHO, IMAGEM_MOLDURA, IMAGEM_VERSO } from '@/components/revelacao/efeitos';
+import { criarEstilos } from '@/hooks/use-tema';
 import {
   fasesDaCarta,
   partesDoNumero,
@@ -11,7 +11,7 @@ import {
   type FaseCarta,
 } from '@/utils/revelacaoInstantanea';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, {
   BounceIn,
   Easing,
@@ -39,10 +39,14 @@ type Props = {
 
 const ORDEM: FaseCarta[] = ['suspense', 'verso', 'girando', 'bicho', 'rolando', 'aberta'];
 const chegou = (fase: FaseCarta, alvo: FaseCarta) => ORDEM.indexOf(fase) >= ORDEM.indexOf(alvo);
-const ALTURA_DIGITO = 44;
+const CASA = 36;
+const BORDA_CASA = 2;
+/** Passo da rolagem: a altura visível dentro da casa. */
+const ALTURA_DIGITO = CASA - 2 * BORDA_CASA;
 
 /** Uma carta do resultado: verso, giro, bicho, milhar rolando e frente aberta. */
 export default function CartaResultado({ carta, destaque, fase, animada, leve, pequena = false, pulsar = false }: Props) {
+  const styles = useStyles();
   const voltas = voltasDaCarta(carta.posicao);
   const giroFinal = voltas * 360 + 180;
   const rot = useSharedValue(animada ? 0 : giroFinal);
@@ -102,10 +106,72 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
   const [imagemFalhou, setImagemFalhou] = useState(false);
   const imagem = carta.grupo !== null && !imagemFalhou ? IMAGEM_BICHO[carta.grupo] : undefined;
   const { antes, marcado } = partesDoNumero(carta.numero, destaque);
-  const rolar = animada && fase === 'rolando' && carta.numeroValido;
+  const emCasas = !pequena && carta.numeroValido;
+  const rolar = animada && fase === 'rolando' && emCasas;
   const seloPequeno = pequena && aberta && carta.premiada;
   // Moldura dourada: premiada, e sempre no 1º prêmio aberto.
   const dourada = aberta && (carta.premiada || carta.posicao === 1);
+
+  const grupo = chegou(fase, 'bicho') && (
+    <Text
+      style={[styles.grupo, pequena && styles.grupoPequeno, seloPequeno && styles.grupoComSelo]}
+      numberOfLines={1}
+      maxFontSizeMultiplier={1.2}
+    >
+      {carta.grupo !== null
+        ? `${pequena ? carta.grupo : String(carta.grupo).padStart(2, '0')} · ${carta.grupoDescricao ?? ''}`
+        : (carta.grupoDescricao ?? '')}
+    </Text>
+  );
+
+  let numero = null;
+  if (!chegou(fase, 'rolando')) {
+    // Lugar guardado: o bicho não salta quando as casas aparecem.
+    if (emCasas) numero = <View style={styles.casas} />;
+  } else if (emCasas) {
+    numero = (
+      <View
+        style={styles.casas}
+        // Rolando ainda é surpresa: o leitor de tela só recebe o número parado.
+        {...(rolar
+          ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' }
+          : { testID: `carta-numero-${carta.posicao}`, accessible: true, accessibilityLabel: carta.numero })}
+      >
+        {carta.numero.split('').map((d, i) => {
+          const ultima = i === carta.numero.length - 1;
+          const contorno = marcado !== '' && i < antes.length;
+          const corDigito = [styles.digito, contorno && styles.digitoContorno, ultima && styles.digitoUltimo];
+          return (
+            <View
+              key={i}
+              testID={`carta-casa-${carta.posicao}-${i}`}
+              style={[styles.casa, contorno && styles.casaContorno, ultima && styles.casaUltima]}
+            >
+              {rolar ? (
+                <DigitoRolante
+                  digito={Number(d)}
+                  trava={travasDosDigitos(carta.posicao)[i]}
+                  suspense={carta.posicao === 1 && ultima}
+                  estiloTexto={corDigito}
+                />
+              ) : (
+                <Text style={corDigito} allowFontScaling={false}>
+                  {d}
+                </Text>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    );
+  } else {
+    numero = (
+      <Text testID={`carta-numero-${carta.posicao}`} style={[styles.numero, pequena && styles.numeroPequeno]}>
+        {antes}
+        <Text style={styles.marcado}>{marcado}</Text>
+      </Text>
+    );
+  }
 
   return (
     <Animated.View testID={`carta-${carta.posicao}`} style={[styles.carta, pequena && styles.pequena, cartaStyle]}>
@@ -147,29 +213,16 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
           </Animated.View>
         )}
 
-        {chegou(fase, 'rolando') &&
-          (rolar ? (
-            <View style={styles.digitos}>
-              {carta.numero.split('').map((d, i) => (
-                <DigitoRolante
-                  key={i}
-                  digito={Number(d)}
-                  trava={travasDosDigitos(carta.posicao)[i]}
-                  suspense={carta.posicao === 1 && i === carta.numero.length - 1}
-                />
-              ))}
-            </View>
-          ) : (
-            <Text testID={`carta-numero-${carta.posicao}`} style={[styles.numero, pequena && styles.numeroPequeno]}>
-              {antes}
-              <Text style={styles.marcado}>{marcado}</Text>
-            </Text>
-          ))}
-
-        {chegou(fase, 'bicho') && (
-          <Text style={[styles.grupo, pequena && styles.grupoPequeno, seloPequeno && styles.grupoComSelo]} numberOfLines={1}>
-            {carta.grupo !== null ? `${carta.grupo} · ${carta.grupoDescricao ?? ''}` : (carta.grupoDescricao ?? '')}
-          </Text>
+        {pequena ? (
+          <>
+            {numero}
+            {grupo}
+          </>
+        ) : (
+          <>
+            {grupo}
+            {numero}
+          </>
         )}
 
         {aberta && carta.premiada && (
@@ -178,7 +231,7 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
             style={[styles.selo, pequena && styles.seloPequeno]}
             entering={animada ? BounceIn.duration(450) : undefined}
           >
-            <Text style={[styles.seloTexto, pequena && styles.seloTextoPequeno]}>PREMIADO</Text>
+            <Text style={[styles.seloTexto, pequena && styles.seloTextoPequeno]}>Premiado</Text>
           </Animated.View>
         )}
       </Animated.View>
@@ -186,8 +239,10 @@ export default function CartaResultado({ carta, destaque, fase, animada, leve, p
   );
 }
 
+type DigitoRolanteProps = { digito: number; trava: number; suspense: boolean; estiloTexto: StyleProp<TextStyle> };
+
 /** Coluna 0–9 repetida três vezes que rola e para no dígito sorteado em `trava` ms. */
-function DigitoRolante({ digito, trava, suspense }: { digito: number; trava: number; suspense: boolean }) {
+function DigitoRolante({ digito, trava, suspense, estiloTexto }: DigitoRolanteProps) {
   const y = useSharedValue(0);
   useEffect(() => {
     // No suspense o dígito vai freando até o fim; os outros batem e voltam.
@@ -196,19 +251,18 @@ function DigitoRolante({ digito, trava, suspense }: { digito: number; trava: num
   }, [digito, trava, suspense, y]);
   const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
-    <View style={styles.janelaDigito}>
-      <Animated.View style={estilo}>
-        {Array.from({ length: 30 }, (_, i) => (
-          <Text key={i} style={styles.digito}>
-            {i % 10}
-          </Text>
-        ))}
-      </Animated.View>
-    </View>
+    <Animated.View style={estilo}>
+      {Array.from({ length: 30 }, (_, i) => (
+        <Text key={i} style={estiloTexto} allowFontScaling={false}>
+          {i % 10}
+        </Text>
+      ))}
+    </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+// As cores da carta são iguais nos dois temas.
+const useStyles = criarEstilos((cores) => ({
   carta: { width: 200, height: 280 },
   pequena: { width: 64, height: 90 },
   face: {
@@ -216,60 +270,74 @@ const styles = StyleSheet.create({
     backfaceVisibility: 'hidden',
     borderRadius: 14,
     borderWidth: 4,
-    borderColor: colors.revelacao.madeira,
+    borderColor: cores.revelacao.madeira,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  verso: { backgroundColor: colors.revelacao.fundoEscuro },
-  frente: { backgroundColor: colors.revelacao.pergaminho },
-  premiada: { borderColor: colors.revelacao.dourado, borderWidth: 6 },
+  verso: { backgroundColor: cores.revelacao.fundoEscuro },
+  frente: { backgroundColor: cores.revelacao.pergaminho },
+  premiada: { borderColor: cores.revelacao.dourado, borderWidth: 6 },
   fundoCarta: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   imagem: { width: '100%', height: '100%' },
   placa: {
     position: 'absolute',
     top: 6,
-    backgroundColor: colors.revelacao.madeira,
-    borderRadius: 6,
+    backgroundColor: cores.revelacao.textoCarta,
+    borderRadius: 12,
     paddingHorizontal: 10,
   },
   placaPequena: { top: 1 },
-  placaTexto: { color: colors.revelacao.ciano, fontFamily: fontFamily.bold, fontSize: 16 },
+  placaTexto: { color: cores.branco, fontFamily: fontFamily.titulo, fontSize: 16 },
   placaTextoPequena: { fontSize: 10 },
   bicho: { height: '45%', width: '100%', alignItems: 'center', justifyContent: 'center' },
   // Margem = espaço da placa, que é absoluta.
   bichoPequeno: { height: 30, marginTop: 14 },
   bichoComSelo: { height: 24 },
-  bichoTexto: { fontSize: 56, color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
+  bichoTexto: { fontSize: 56, color: cores.revelacao.textoCarta, fontFamily: fontFamily.titulo },
   bichoTextoPequeno: { fontSize: 20 },
-  digitos: { flexDirection: 'row' },
-  janelaDigito: { height: ALTURA_DIGITO, overflow: 'hidden' },
+  casas: { flexDirection: 'row', gap: 4, height: CASA, marginTop: 8 },
+  casa: {
+    width: CASA,
+    height: CASA,
+    borderRadius: CASA / 2,
+    borderWidth: BORDA_CASA,
+    borderColor: cores.revelacao.textoCarta,
+    backgroundColor: cores.revelacao.textoCarta,
+    overflow: 'hidden',
+  },
+  casaContorno: { backgroundColor: 'transparent' },
+  casaUltima: { backgroundColor: cores.destaque, borderColor: cores.destaque },
   digito: {
     height: ALTURA_DIGITO,
-    fontSize: 36,
     lineHeight: ALTURA_DIGITO,
-    color: colors.revelacao.textoCarta,
-    fontFamily: fontFamily.bold,
+    fontSize: 16,
+    textAlign: 'center',
+    includeFontPadding: false,
+    color: cores.branco,
+    fontFamily: fontFamily.titulo,
   },
-  // Sem opacity: Text aninhado dentro de outro com opacity<1 não "reacende" no RN (a opacidade
-  // do pai se acumula). A parte não apostada fica num cinza mais apagado; a marcada, no tom
-  // cheio da carta.
-  numero: { fontSize: 36, color: colors.gray[500], fontFamily: fontFamily.bold },
+  digitoContorno: { color: cores.revelacao.textoCarta },
+  digitoUltimo: { color: cores.destaqueTexto },
+  // Carta pequena e número fora do formato. Sem opacity: Text aninhado dentro de outro com opacity<1 não "reacende" no RN (a
+  // opacidade do pai se acumula). A parte não apostada fica num tom mais apagado; a marcada, no tom cheio da carta.
+  numero: { fontSize: 36, color: cores.revelacao.textoApagado, fontFamily: fontFamily.titulo },
   numeroPequeno: { fontSize: 14 },
-  marcado: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold },
-  grupo: { marginTop: 4, color: colors.revelacao.textoCarta, fontFamily: fontFamily.medium, fontSize: 14 },
-  grupoPequeno: { marginTop: 0, fontSize: 9 },
+  marcado: { color: cores.revelacao.textoCarta, fontFamily: fontFamily.titulo },
+  grupo: { color: cores.revelacao.textoCarta, fontFamily: fontFamily.titulo, fontSize: 18, lineHeight: 24 },
+  grupoPequeno: { fontFamily: fontFamily.medio, fontSize: 9, lineHeight: 12 },
   // Rodapé do selo, que é absoluto.
   grupoComSelo: { marginBottom: 10 },
   selo: {
     position: 'absolute',
     bottom: 8,
-    backgroundColor: colors.revelacao.dourado,
-    borderRadius: 4,
-    paddingHorizontal: 8,
+    backgroundColor: cores.revelacao.textoCarta,
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 3,
   },
-  seloTexto: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold, fontSize: 12 },
-  seloPequeno: { bottom: 2, paddingHorizontal: 3 },
-  seloTextoPequeno: { fontSize: 6 },
+  seloTexto: { color: cores.branco, fontFamily: fontFamily.forte, fontSize: 14, lineHeight: 20 },
+  seloPequeno: { bottom: 2, paddingHorizontal: 3, paddingVertical: 0 },
+  seloTextoPequeno: { fontSize: 6, lineHeight: 8 },
   premiadaPequena: { borderWidth: 3 },
-});
+}));

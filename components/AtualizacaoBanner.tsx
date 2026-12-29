@@ -1,12 +1,16 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import { useAppVersao } from '@/context/AppVersaoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 
-/** Aviso de versão nova; abaixo da mínima fica vermelho (o backend recusa a venda). */
+/** Aviso de versão nova; abaixo da mínima fica na cor de erro (o backend recusa a venda). */
 export function AtualizacaoBanner() {
   const { situacao } = useAppVersao();
+  const styles = useStyles();
+  const { cores } = useTema();
   if (situacao === 'ok') return null;
 
   const obrigatoria = situacao === 'obrigatoria';
@@ -18,9 +22,9 @@ export function AtualizacaoBanner() {
       onPress={() => router.push('/atualizar')}
     >
       <Ionicons
-        name={obrigatoria ? 'alert-circle' : 'cloud-download-outline'}
+        name={obrigatoria ? 'alert-circle' : 'cloud-download'}
         size={20}
-        color={obrigatoria ? colors.white : colors.blue[700]}
+        color={obrigatoria ? cores.erroTexto : cores.link}
       />
       <Text style={[styles.texto, obrigatoria && styles.textoObrigatoria]}>
         {obrigatoria
@@ -31,29 +35,20 @@ export function AtualizacaoBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   banner: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
     marginBottom: 16,
-    borderRadius: 12,
-    backgroundColor: colors.blue[50],
+    borderRadius: 14,
+    backgroundColor: cores.superficieApoio,
     borderWidth: 1,
-    borderColor: colors.blue[200],
+    borderColor: cores.borda,
   },
-  bannerObrigatoria: {
-    backgroundColor: colors.danger.DEFAULT,
-    borderColor: colors.danger.DEFAULT,
-  },
-  texto: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.blue[700],
-  },
-  textoObrigatoria: {
-    color: colors.white,
-  },
-});
+  bannerObrigatoria: { backgroundColor: cores.erro, borderColor: cores.erro },
+  texto: { ...tipografia.apoio, fontFamily: fontFamily.forte, flex: 1, color: cores.link },
+  textoObrigatoria: { color: cores.erroTexto },
+}));
