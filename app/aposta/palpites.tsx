@@ -1,5 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import type { PalpitesRouteParams } from '@/types/aposta';
 import {
   buscarPalpitesCotados,
@@ -20,7 +24,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -41,6 +44,8 @@ const instrucao = (regra: RegraPalpite): string => {
 };
 
 export default function PalpitesScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const params = useLocalSearchParams<PalpitesRouteParams>();
   const modalidadeId = numberParam(params.modalidadeId, 2);
   const modalidadeNome = stringParam(params.modalidadeNome, 'MILHAR');
@@ -214,7 +219,6 @@ export default function PalpitesScreen() {
     regra.tipo === 'combinacao'
       ? Array.from({ length: regra.partes }, () => '00').join('x')
       : '0'.repeat(regra.tipo === 'invertida' ? regra.minDigitos : tamanhoEntrada);
-  const canAdvance = palpitesAdicionados.length > 0 || palpite.length > 0;
 
   return (
     <Screen safe="withHeader">
@@ -241,29 +245,16 @@ export default function PalpitesScreen() {
                 value={palpite}
                 onChangeText={handleChangePalpite}
                 placeholder={placeholder}
-                placeholderTextColor={colors.text.placeholder}
+                placeholderTextColor={cores.textoApoio}
+                accessibilityLabel="Palpite"
                 autoFocus
                 testID="palpite-input"
               />
               {!adicionaAutomatico && (
-                <TouchableOpacity
-                  onPress={() => tryAddPalpite(palpite)}
-                  style={styles.addButton}
-                  testID="adicionar-palpite"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.addButtonText}>Adicionar</Text>
-                </TouchableOpacity>
+                <Botao titulo="Adicionar" onPress={() => tryAddPalpite(palpite)} testID="adicionar-palpite" />
               )}
             </View>
-            <TouchableOpacity
-              onPress={handleSurpresinha}
-              style={styles.surpresinhaButton}
-              testID="botao-surpresinha"
-              accessibilityRole="button"
-            >
-              <Text style={styles.surpresinhaButtonText}>Surpresinha</Text>
-            </TouchableOpacity>
+            <Botao variante="suave" titulo="Surpresinha" onPress={handleSurpresinha} testID="botao-surpresinha" />
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {avisosCotados.length > 0 && (
               <View style={styles.cotadoBanner} testID="aviso-palpite-cotado">
@@ -283,9 +274,11 @@ export default function PalpitesScreen() {
                     key={`${p}-${idx}`}
                     onPress={() => handleRemovePalpite(p)}
                     style={styles.chip}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remover palpite ${p}`}
                   >
                     <Text style={styles.chipText}>{p}</Text>
-                    <Text style={styles.chipRemove}>X</Text>
+                    <Icone nome="fechar" tamanho={16} cor={cores.botaoTexto} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -294,155 +287,50 @@ export default function PalpitesScreen() {
 
           <View style={styles.flex} />
 
-          <TouchableOpacity
-            onPress={handleAvancar}
-            style={[styles.nextButton, canAdvance ? styles.nextButtonActive : styles.nextButtonDisabled]}
-            activeOpacity={0.85}
-            testID="botao-proximo"
-          >
-            <Text style={styles.nextButtonText}>Próximo</Text>
-          </TouchableOpacity>
+          {/* Sempre tocável: sem palpite, o toque explica o que falta. */}
+          <Botao titulo="Próximo" onPress={handleAvancar} testID="botao-proximo" />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    flexGrow: 1,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.gray[800],
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: colors.gray[500],
-    marginBottom: 24,
-  },
-  inputSection: {
-    marginBottom: 16,
-  },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.white,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    minHeight: 56,
-  },
+const useStyles = criarEstilos((cores) => ({
+  flex: { flex: 1 },
+  scrollContent: { padding: 16, flexGrow: 1 },
+  title: { ...tipografia.secao, color: cores.texto, marginBottom: 4 },
+  subtitle: { ...tipografia.apoio, color: cores.textoApoio, marginBottom: 16 },
+  inputSection: { gap: 12, marginBottom: 16 },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
     flex: 1,
+    minHeight: 60,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    backgroundColor: cores.superficie,
+    color: cores.texto,
+    fontFamily: fontFamily.forte,
     fontSize: 24,
-    fontWeight: '700',
-    color: colors.gray[800],
     letterSpacing: 4,
     textAlign: 'center',
   },
-  error: {
-    color: colors.red[500],
-    marginTop: 8,
-  },
-  cotadoBanner: {
-    backgroundColor: colors.yellow[50],
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 8,
-  },
-  cotadoText: {
-    color: colors.gray[800],
-    fontSize: 13,
-  },
-  chipsSection: {
-    marginTop: 16,
-    marginBottom: 32,
-  },
-  chipsLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.gray[600],
-    marginBottom: 8,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
+  error: { ...tipografia.apoio, color: cores.erro },
+  cotadoBanner: { backgroundColor: cores.alertaFundo, borderRadius: 14, padding: 12 },
+  cotadoText: { ...tipografia.apoio, color: cores.alerta },
+  chipsSection: { marginTop: 4, marginBottom: 24 },
+  chipsLabel: { ...tipografia.rotulo, color: cores.texto, marginBottom: 8 },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    backgroundColor: colors.blue[50],
-    borderWidth: 1,
-    borderColor: colors.blue[200],
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    margin: 4,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  chipText: {
-    color: colors.blue[800],
-    fontWeight: '700',
-    marginRight: 8,
-    letterSpacing: 4,
-  },
-  addButton: {
-    marginLeft: 8,
-    paddingHorizontal: 12,
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: colors.blue[600],
-  },
-  addButtonText: {
-    color: colors.white,
-    fontWeight: '700',
-  },
-  surpresinhaButton: {
-    alignSelf: 'flex-end',
-    marginTop: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.blue[600],
-  },
-  surpresinhaButtonText: {
-    color: colors.blue[600],
-    fontWeight: '700',
-  },
-  chipRemove: {
-    color: colors.red[400],
-    fontWeight: '700',
-    fontSize: 12,
-  },
-  nextButton: {
-    minHeight: 56,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
+    backgroundColor: cores.botao,
   },
-  nextButtonActive: {
-    backgroundColor: colors.blue[600],
-  },
-  nextButtonDisabled: {
-    backgroundColor: colors.gray[300],
-  },
-  nextButtonText: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-});
+  chipText: { ...tipografia.rotulo, fontSize: 18, lineHeight: 24, letterSpacing: 2, color: cores.botaoTexto },
+}));

@@ -1,12 +1,14 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { PagamentoService } from '@/services/pagamentoService';
 import type { VendaPendente } from '@/services/vendaPendente';
 import type { BilheteRegistroResponse } from '@/types/aposta';
 import type { CobrancaPix, SituacaoCobranca } from '@/types/pagamento';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Modal, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Modal, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 /** Intervalo entre consultas: começa curto e cresce até o teto. Voltar do navegador recomeça. */
@@ -39,6 +41,8 @@ const relogio = (segundos: number) =>
 
 /** O vendedor abre o checkout na maquineta, escolhe Pix e mostra o QR; aqui só se acompanha o backend. */
 export default function AguardandoPix({ venda, inicial, ocupado, onPaga, onDescartar, onFechar }: Props) {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [cobranca, setCobranca] = useState(inicial);
   const [prazo, setPrazo] = useState(() => Date.now() + inicial.segundos_restantes * 1000);
   const [agora, setAgora] = useState(() => Date.now());
@@ -152,15 +156,7 @@ export default function AguardandoPix({ venda, inicial, ocupado, onPaga, onDesca
               <Text style={styles.texto}>
                 Na página que abrir, escolha Pix e mostre o QR Code ao apostador. Não use cartão: a venda seria cancelada.
               </Text>
-              <TouchableOpacity
-                testID="abrir-pix"
-                accessibilityRole="button"
-                onPress={abrirPix}
-                disabled={!url}
-                style={[styles.botao, !url && styles.desabilitado]}
-              >
-                <Text style={styles.botaoTexto}>{url ? 'Abrir Pix' : 'Gerando Pix...'}</Text>
-              </TouchableOpacity>
+              <Botao testID="abrir-pix" titulo={url ? 'Abrir Pix' : 'Gerando Pix...'} onPress={abrirPix} disabled={!url} />
             </>
           )}
           {situacao === 'expirada' && (
@@ -175,21 +171,19 @@ export default function AguardandoPix({ venda, inicial, ocupado, onPaga, onDesca
                 'A banca fará o estorno ao apostador.'}
             </Text>
           )}
-          {!encerrada && situacao !== 'aguardando' && <ActivityIndicator size="large" color={colors.blue[600]} />}
+          {!encerrada && situacao !== 'aguardando' && <ActivityIndicator size="large" color={cores.texto} />}
           {semResposta && !encerrada && (
             <Text style={styles.alerta} testID="pix-sem-resposta">Sem resposta do servidor. Tentando de novo...</Text>
           )}
 
           {situacao !== 'confirmando' && situacao !== 'paga' && (
-            <TouchableOpacity
+            <Botao
+              variante="contorno"
               testID="cancelar-pix"
-              accessibilityRole="button"
+              titulo={encerrada ? 'Voltar ao carrinho' : 'Cancelar venda'}
               onPress={confirmarCancelamento}
               disabled={ocupado}
-              style={[styles.botaoSecundario, ocupado && styles.desabilitado]}
-            >
-              <Text style={styles.botaoSecundarioTexto}>{encerrada ? 'Voltar ao carrinho' : 'Cancelar venda'}</Text>
-            </TouchableOpacity>
+            />
           )}
         </Screen>
       </SafeAreaProvider>
@@ -197,23 +191,11 @@ export default function AguardandoPix({ venda, inicial, ocupado, onPaga, onDesca
   );
 }
 
-const styles = StyleSheet.create({
-  tela: { flex: 1, justifyContent: 'center', padding: 20, gap: 16, backgroundColor: colors.white },
-  titulo: { fontSize: 22, fontWeight: '700', color: colors.gray[800], textAlign: 'center' },
-  valor: { fontSize: 32, fontWeight: '700', color: colors.green[700], textAlign: 'center' },
-  relogio: { fontSize: 40, fontWeight: '700', color: colors.blue[600], textAlign: 'center' },
-  texto: { fontSize: 16, color: colors.gray[700], textAlign: 'center' },
-  alerta: { fontSize: 14, color: colors.danger.DEFAULT, textAlign: 'center' },
-  botao: { minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.green[600] },
-  botaoTexto: { fontSize: 20, fontWeight: '700', color: colors.white },
-  botaoSecundario: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.gray[300],
-  },
-  botaoSecundarioTexto: { fontSize: 16, fontWeight: '600', color: colors.gray[700] },
-  desabilitado: { opacity: 0.5 },
-});
+const useStyles = criarEstilos((cores) => ({
+  tela: { flex: 1, justifyContent: 'center', padding: 20, gap: 16 },
+  titulo: { ...tipografia.secao, color: cores.texto, textAlign: 'center' },
+  valor: { ...tipografia.valor, fontSize: 32, lineHeight: 38, color: cores.texto, textAlign: 'center' },
+  relogio: { ...tipografia.destaque, color: cores.texto, textAlign: 'center' },
+  texto: { ...tipografia.texto, color: cores.texto, textAlign: 'center' },
+  alerta: { ...tipografia.apoio, color: cores.erro, textAlign: 'center' },
+}));

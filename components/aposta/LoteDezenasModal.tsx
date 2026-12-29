@@ -1,10 +1,13 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import SeletorModalidadeDezenas from '@/components/aposta/SeletorModalidadeDezenas';
+import { Botao } from '@/components/ui/botao';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import type { Modalidade } from '@/types/aposta';
 import { limparValorDigitado } from '@/utils/bilheteHelpers';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 export const LOTE_MIN = 1;
 export const LOTE_MAX = 99;
@@ -25,6 +28,8 @@ export default function LoteDezenasModal({
   onConfirmar,
   onFechar,
 }: Props) {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [modalidade, setModalidade] = useState(modalidadeInicial);
   const [valorStr, setValorStr] = useState(valorInicial);
   const [quantidade, setQuantidade] = useState(LOTE_MIN);
@@ -43,7 +48,8 @@ export default function LoteDezenasModal({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onFechar}>
-      <View style={styles.fundo}>
+      {/* Rola: com o teclado aberto o cartão não cabe em tela pequena. */}
+      <ScrollView style={styles.fundo} contentContainerStyle={styles.centro} keyboardShouldPersistTaps="handled">
         <View style={styles.cartao} testID="lote-modal">
           <Text style={styles.titulo}>Lote de cartelas</Text>
           <Text style={styles.explicacao}>
@@ -67,9 +73,10 @@ export default function LoteDezenasModal({
               style={styles.inputValor}
               keyboardType="numeric"
               placeholder="0,00"
-              placeholderTextColor={colors.text.placeholder}
+              placeholderTextColor={cores.textoApoio}
               value={valorStr}
               onChangeText={(t) => setValorStr(limparValorDigitado(t))}
+              accessibilityLabel="Valor de cada cartela"
             />
           </View>
 
@@ -81,7 +88,7 @@ export default function LoteDezenasModal({
               onPress={() => mudarQuantidade(-1)}
               style={styles.botaoContador}
             >
-              <Ionicons name="remove" size={24} color={colors.brand.primary} />
+              <Ionicons name="remove" size={24} color={cores.link} />
             </TouchableOpacity>
             <Text style={styles.quantidade} testID="lote-quantidade">
               {quantidade}
@@ -92,136 +99,54 @@ export default function LoteDezenasModal({
               onPress={() => mudarQuantidade(1)}
               style={styles.botaoContador}
             >
-              <Ionicons name="add" size={24} color={colors.brand.primary} />
+              <Ionicons name="add" size={24} color={cores.link} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.acoes}>
-            <TouchableOpacity testID="lote-cancelar" onPress={onFechar} style={styles.botaoSecundario}>
-              <Text style={styles.textoSecundario}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity testID="lote-confirmar" onPress={confirmar} style={styles.botaoPrimario}>
-              <Text style={styles.textoPrimario}>
-                Gerar {quantidade} {quantidade === 1 ? 'cartela' : 'cartelas'}
-              </Text>
-            </TouchableOpacity>
+            <Botao
+              testID="lote-confirmar"
+              titulo={`Gerar ${quantidade} ${quantidade === 1 ? 'cartela' : 'cartelas'}`}
+              onPress={confirmar}
+            />
+            <Botao testID="lote-cancelar" variante="contorno" titulo="Cancelar" onPress={onFechar} />
           </View>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  fundo: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: colors.overlay.claro,
-  },
-  cartao: {
-    backgroundColor: colors.background.card,
-    borderRadius: 14,
-    paddingVertical: 20,
-  },
-  titulo: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.text.body,
-    paddingHorizontal: 20,
-  },
-  explicacao: {
-    fontSize: 14,
-    color: colors.text.muted,
-    marginTop: 4,
-    marginBottom: 12,
-    paddingHorizontal: 20,
-  },
-  rotulo: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text.label,
-    marginTop: 12,
-    marginBottom: 6,
-    paddingHorizontal: 20,
-  },
-  seletor: {
-    marginHorizontal: 4,
-  },
+const useStyles = criarEstilos((cores) => ({
+  fundo: { flex: 1, backgroundColor: cores.veu },
+  centro: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  cartao: { backgroundColor: cores.superficie, borderRadius: 20, paddingVertical: 20 },
+  titulo: { ...tipografia.secao, color: cores.texto, paddingHorizontal: 20 },
+  explicacao: { ...tipografia.apoio, color: cores.textoApoio, marginTop: 4, marginBottom: 4, paddingHorizontal: 20 },
+  rotulo: { ...tipografia.rotulo, color: cores.texto, marginTop: 12, marginBottom: 6, paddingHorizontal: 20 },
+  seletor: { marginHorizontal: 4 },
   campoValor: {
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 20,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    minHeight: 52,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    minHeight: 54,
   },
-  prefixo: {
-    fontSize: 18,
-    color: colors.text.muted,
-    marginRight: 6,
-  },
-  inputValor: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '600',
-    color: colors.text.body,
-  },
-  contador: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 24,
-  },
+  prefixo: { ...tipografia.texto, color: cores.textoApoio, marginRight: 6 },
+  inputValor: { flex: 1, fontFamily: fontFamily.forte, fontSize: 20, color: cores.texto },
+  contador: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
   botaoContador: {
     width: 52,
     height: 52,
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: colors.blue[200],
+    borderColor: cores.bordaCampo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quantidade: {
-    minWidth: 56,
-    textAlign: 'center',
-    fontSize: 32,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    color: colors.brand.primary,
-  },
-  acoes: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  botaoSecundario: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.gray[100],
-  },
-  textoSecundario: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.body,
-  },
-  botaoPrimario: {
-    flex: 2,
-    minHeight: 52,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.green[600],
-  },
-  textoPrimario: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.white,
-  },
-});
+  quantidade: { ...tipografia.titulo, minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'], color: cores.texto },
+  acoes: { gap: 10, marginTop: 20, paddingHorizontal: 20 },
+}));

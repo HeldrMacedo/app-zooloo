@@ -1,19 +1,10 @@
-import { colors } from '@/assets/styles/colors';
+import { useOpcoesCabecalho } from '@/components/ui/cabecalho';
 import { Stack } from 'expo-router';
 
 export default function ApostaLayout() {
+  const opcoes = useOpcoesCabecalho();
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.brand.system,
-        },
-        headerTintColor: colors.white,
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-      }}
-    >
+    <Stack screenOptions={opcoes}>
       <Stack.Screen
         name="modalidades"
         options={{ title: 'JB', headerBackTitle: 'Voltar' }}

@@ -1,7 +1,7 @@
-import { colors } from '@/assets/styles/colors';
+import { criarEstilos } from '@/hooks/use-tema';
 import { trechosEscuros } from '@/utils/qrCode';
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 interface QrCodeViewProps {
   /** Matriz de `matrizQr` (uma string por linha, `1` = escuro), já com a margem. */
@@ -16,6 +16,7 @@ interface QrCodeViewProps {
  * nativo: sai igual na tela e na imagem do comprovante (`captureRef`).
  */
 function QrCodeView({ matriz, tamanho = 160, testID }: QrCodeViewProps) {
+  const styles = useStyles();
   const modulo = tamanho / matriz.length;
   return (
     <View testID={testID} style={[styles.fundo, { width: tamanho, height: tamanho }]}>
@@ -36,8 +37,9 @@ function QrCodeView({ matriz, tamanho = 160, testID }: QrCodeViewProps) {
 
 export default memo(QrCodeView);
 
-const styles = StyleSheet.create({
-  fundo: { backgroundColor: colors.white, alignSelf: 'center' },
+// Preto no branco nos dois temas: é o que o leitor espera.
+const useStyles = criarEstilos((cores) => ({
+  fundo: { backgroundColor: cores.branco, alignSelf: 'center' },
   // Um fio a mais na altura evita linhas brancas entre módulos por arredondamento.
-  escuro: { position: 'absolute', backgroundColor: colors.black, marginBottom: -0.5 },
-});
+  escuro: { position: 'absolute', backgroundColor: cores.preto, marginBottom: -0.5 },
+}));

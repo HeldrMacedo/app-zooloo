@@ -1,7 +1,10 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { useCalendario } from '@/components/ui/calendario';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import '@/utils/calendarioPtBr';
 import { montarMarkedDates } from '@/utils/datasSorteio';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
 type Props = {
@@ -24,6 +27,9 @@ export default function SeletorDataSorteio({
   onSelecionar,
   onFechar,
 }: Props) {
+  const styles = useStyles();
+  const { cores } = useTema();
+  const { key, theme } = useCalendario();
   const handleDayPress = (day: { dateString: string }) => {
     if (day.dateString >= hoje && datasDisponiveis.includes(day.dateString)) {
       onSelecionar(day.dateString);
@@ -36,59 +42,26 @@ export default function SeletorDataSorteio({
         <View style={styles.card}>
           <Text style={styles.titulo}>Data do Sorteio</Text>
           <Calendar
+            key={key}
             testID="calendario-sorteio"
             current={dataSelecionada ?? hoje}
             minDate={hoje}
             disabledByDefault
-            markedDates={montarMarkedDates(datasDisponiveis, dataSelecionada)}
+            markedDates={montarMarkedDates(datasDisponiveis, dataSelecionada, cores.botao)}
             onDayPress={handleDayPress}
             firstDay={0}
             enableSwipeMonths
-            theme={{
-              todayTextColor: colors.blue[600],
-              arrowColor: colors.blue[600],
-              dotColor: colors.blue[600],
-              selectedDayBackgroundColor: colors.blue[600],
-            }}
+            theme={theme}
           />
-          <TouchableOpacity onPress={onFechar} style={styles.botaoFechar} testID="fechar-seletor-data">
-            <Text style={styles.textoFechar}>Fechar</Text>
-          </TouchableOpacity>
+          <Botao variante="contorno" titulo="Fechar" onPress={onFechar} testID="fechar-seletor-data" />
         </View>
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlay.claro,
-    justifyContent: 'center',
-    padding: 16,
-  },
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    padding: 16,
-  },
-  titulo: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[800],
-    marginBottom: 8,
-  },
-  botaoFechar: {
-    marginTop: 12,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.gray[100],
-  },
-  textoFechar: {
-    color: colors.gray[700],
-    fontWeight: '700',
-    fontSize: 16,
-  },
-});
+const useStyles = criarEstilos((cores) => ({
+  overlay: { flex: 1, backgroundColor: cores.veu, justifyContent: 'center', padding: 16 },
+  card: { backgroundColor: cores.superficie, borderRadius: 20, padding: 16, gap: 12 },
+  titulo: { ...tipografia.secao, color: cores.texto },
+}));

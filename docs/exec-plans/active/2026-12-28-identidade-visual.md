@@ -277,12 +277,12 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
   `components/SeletorFaixaDatas.tsx`, `utils/datasSorteio.ts`
 - Teste: testes existentes dessas telas e `__tests__/utils/datasSorteio.test.ts`
 
-- [ ] `montarMarkedDates(datas, selecionada, corSelecionada: string)`: o utilitário deixa de importar cor. Ajustar o teste antes.
-- [ ] Os dois calendários recebem tema pela paleta e `key={escuro ? 'escuro' : 'claro'}`. Teste: trocar o tema com o calendário aberto muda a cor
+- [x] `montarMarkedDates(datas, selecionada, corSelecionada: string)`: o utilitário deixa de importar cor. Ajustar o teste antes.
+- [x] Os dois calendários recebem tema pela paleta e `key={escuro ? 'escuro' : 'claro'}`. Teste: trocar o tema com o calendário aberto muda a cor
       do fundo.
-- [ ] Converter as telas. Palpites e dezenas escolhidas usam `botao`; o laranja fica para o total ou o valor em foco. Dezena
+- [x] Converter as telas. Palpites e dezenas escolhidas usam `botao`; o laranja fica para o total ou o valor em foco. Dezena
       escolhida se distingue também por peso ou forma, não só pela cor.
-- [ ] Os gates de 90% continuam verdes, sem mudar asserção de regra, valor ou envio.
+- [x] Os gates de 90% continuam verdes, sem mudar asserção de regra, valor ou envio.
 
 ### Tarefa 8: carrinho, pagamento e pule
 
@@ -290,10 +290,12 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
 - Alterar: `app/aposta/preview.tsx`, `components/aposta/{EscolherPagamento,AguardandoPix}.tsx`, `components/{PuleTermica,QrCodeView}.tsx`
 - Teste: testes existentes, incluindo `preview-valores.test.tsx`
 
-- [ ] Converter. Em `PuleTermica`, só cabeçalho e botões mudam; o cupom mantém papel claro, fonte e medidas nos dois temas.
-- [ ] QR do Pix e do bilhete: preto sobre branco com margem nos dois temas. Ler os dois com outro aparelho no escuro.
-- [ ] Comparar a imagem compartilhada do cupom antes e depois: igual.
-- [ ] Rodar `maestro test .maestro/venda.yaml` no A71 com operador de homologação. `npm run check` verde. Commit da fase.
+- [x] Converter. Em `PuleTermica`, só cabeçalho e botões mudam; o cupom mantém papel claro, fonte e medidas nos dois temas.
+- [x] QR do bilhete: preto sobre branco com margem nos dois temas. O do Pix é desenhado pela página do checkout, no navegador, fora do app.
+- [ ] Ler os dois QR com outro aparelho, com o app no escuro. Até aqui, só o do bilhete, lido por programa nas capturas de tela.
+- [x] Comparar a imagem compartilhada do cupom antes e depois: igual.
+- [ ] Rodar `maestro test .maestro/venda.yaml` no A71 com operador de homologação.
+- [x] `npm run check` verde. Commit da fase.
 
 ---
 
@@ -413,3 +415,25 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
     A cor delas vem do `Screen` de `app/aposta/preview.tsx` (tarefa 7).
 - 2026-12-28 — Portão 2: o dono aprovou a fase 4 como apresentada, sem pedir mudança. As faixas claras em volta da revelação ficam para a
   tarefa 7. A captura do splash claro não foi repetida neste portão, e o 360×640 foi simulado no A71, sem emulador.
+- 2026-12-29 — Tarefa 7 pronta, sem commit (o commit é o da fase 5, no fim da tarefa 8). Modalidades, palpites, prêmios, cartela, lote e os
+  dois calendários vistos no A71 com dados de exemplo postos no código só para a prova, sem rede e sem venda real; claro e escuro
+  alternados entre as telas, e 360×640 simulado com o teclado aberto. Decisões:
+  - Na cartela, só a dezena marcada tem círculo, e o número dela é mais grosso. Sem uma borda (invisível) o Android desenhava um quadrado.
+  - Os prêmios de 1 a 10 viraram casas arredondadas: o círculo saía achatado no aparelho.
+  - O laranja marca o Total Estimado, a quantidade no carrinho e o aviso de palpite cotado (cor de alerta).
+  - "Próximo" não fica mais cinza sem palpite: ele já era tocável e explica o que falta.
+  - `BotaoCarrinho` (cabeçalho de modalidades e cartela) e `useCalendario` (tema dos dois calendários) são novos, para não repetir código.
+  - Em prêmios e na cartela, tocar num botão com o teclado aberto agora vale no primeiro toque. O cartão do lote rola.
+  - As faixas claras em volta da revelação ficam. O React Native copia a cor dos ícones da barra de status só quando a janela (`Modal`)
+    abre: com a floresta atrás do relógio, os ícones brancos continuavam no pule e sumiam no fundo claro. A faixa dos botões é do Android.
+    Só sai se a revelação deixar de ser um `Modal`; decidir na tarefa 8.
+- 2026-12-29 — Tarefa 8 pronta. Carrinho, escolha de pagamento, espera do Pix, venda pendente e pule vistos no A71 em claro e escuro, e o
+  carrinho e o pagamento em 360×640 simulado, com dados de exemplo e sem rede: nenhuma venda foi enviada. Decisões:
+  - A imagem compartilhada do cupom (1ª e 2ª via) saiu idêntica byte a byte à de antes. Para isso o cabeçalho do comprovante mantém 61 px
+    de altura: com outra, o cupom muda de posição em fração de pixel e as bordas dos módulos do QR variam 1 px.
+  - "Compartilhar no WhatsApp" perdeu o fundo verde: branco sobre `#25D366` não tem contraste. O logotipo do WhatsApp ficou no botão.
+  - O aviso de venda pendente usa o fundo de erro, como na Home, e os botões dele ficam um embaixo do outro.
+  - As faixas claras em volta da revelação ficam: tirá-las exige a revelação fora do `Modal`, uma mudança no fim da venda que não compensa
+    pelo acabamento.
+  - Pendente da fase 5: a jornada Maestro (não está instalada aqui, pede a senha de um operador e apaga os dados do app no aparelho) e a
+    leitura dos QR com outro aparelho. Fazer antes da publicação; a tarefa 12 já repete a jornada.

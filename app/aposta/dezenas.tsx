@@ -1,12 +1,16 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { BotaoCarrinho } from '@/components/aposta/BotaoCarrinho';
 import GradeDezenas from '@/components/aposta/GradeDezenas';
 import LoteDezenasModal from '@/components/aposta/LoteDezenasModal';
 import SeletorModalidadeDezenas from '@/components/aposta/SeletorModalidadeDezenas';
+import { Botao } from '@/components/ui/botao';
 import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ApostaService } from '@/services/apostaService';
 import type { ApostaItem, Modalidade } from '@/types/aposta';
-import { formatarMoeda, limparValorDigitado } from '@/utils/bilheteHelpers';
+import { limparValorDigitado } from '@/utils/bilheteHelpers';
 import {
   JOGOS_DEZENAS,
   ajustarAModalidade,
@@ -16,13 +20,12 @@ import {
 } from '@/utils/cartelaDezenas';
 import { numberParam } from '@/utils/routeParams';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -48,6 +51,8 @@ const textoLote = (geradas: number, pedidas: number) => {
 };
 
 export default function DezenasScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const navigation = useNavigation();
   const params = useLocalSearchParams();
   const filtroBanca = numberParam(params.filtroBanca, 0);
@@ -95,24 +100,7 @@ export default function DezenasScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       title: jogo?.nome ?? 'Cartela',
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={() => router.push('/aposta/preview')}
-          style={styles.carrinho}
-          testID="cart-button"
-          accessibilityLabel={`Carrinho com ${itensQuantidade} apostas`}
-        >
-          {itensQuantidade > 0 ? <Text style={styles.carrinhoTotal}>{formatarMoeda(totalCarrinho)}</Text> : null}
-          <View>
-            <Ionicons name="cart-outline" size={28} color={colors.white} />
-            {itensQuantidade > 0 ? (
-              <View style={styles.carrinhoBadge}>
-                <Text style={styles.carrinhoBadgeTexto}>{itensQuantidade}</Text>
-              </View>
-            ) : null}
-          </View>
-        </TouchableOpacity>
-      ),
+      headerRight: () => <BotaoCarrinho quantidade={itensQuantidade} total={totalCarrinho} />,
     });
   }, [navigation, jogo, itensQuantidade, totalCarrinho]);
 
@@ -175,7 +163,7 @@ export default function DezenasScreen() {
   if (loading) {
     return (
       <Screen safe="withHeader" contentStyle={styles.centro}>
-        <ActivityIndicator size="large" color={colors.brand.primary} testID="loading-indicator" />
+        <ActivityIndicator size="large" color={cores.texto} testID="loading-indicator" />
       </Screen>
     );
   }
@@ -185,9 +173,7 @@ export default function DezenasScreen() {
       <Screen safe="withHeader" contentStyle={styles.centro}>
         <Text style={styles.mensagem}>{erro ?? 'Nenhuma modalidade ativa para este jogo.'}</Text>
         {erro ? (
-          <TouchableOpacity style={styles.botaoTentar} onPress={carregar} testID="retry-button">
-            <Text style={styles.botaoTentarTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <Botao titulo="Tentar novamente" onPress={carregar} testID="retry-button" />
         ) : null}
       </Screen>
     );
@@ -210,7 +196,7 @@ export default function DezenasScreen() {
               style={styles.inputValor}
               keyboardType="numeric"
               placeholder="0,00"
-              placeholderTextColor={colors.text.placeholder}
+              placeholderTextColor={cores.textoApoio}
               value={valorStr}
               onChangeText={(t) => setValorStr(limparValorDigitado(t))}
               accessibilityLabel="Valor da cartela"
@@ -244,7 +230,11 @@ export default function DezenasScreen() {
         </View>
       </View>
 
-      <ScrollView style={styles.rolagem} contentContainerStyle={styles.rolagemConteudo}>
+      <ScrollView
+        style={styles.rolagem}
+        contentContainerStyle={styles.rolagemConteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         <GradeDezenas grade={grade} marcadas={marcadas} limite={qtd} onAlternar={alternar} />
       </ScrollView>
 
@@ -252,42 +242,44 @@ export default function DezenasScreen() {
         <View style={styles.acoesSecundarias}>
           <TouchableOpacity
             style={styles.botaoSecundario}
+            accessibilityRole="button"
             onPress={() => {
               setAviso(null);
               setMarcadas(sortearDezenas(qtd, grade));
             }}
             testID="botao-surpresa"
           >
-            <Ionicons name="shuffle" size={20} color={colors.brand.primary} />
+            <Ionicons name="shuffle" size={20} color={cores.link} />
             <Text style={styles.botaoSecundarioTexto}>Surpresa</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.botaoSecundario} onPress={() => setLoteAberto(true)} testID="botao-lote">
-            <Ionicons name="copy-outline" size={20} color={colors.brand.primary} />
+          <TouchableOpacity
+            style={styles.botaoSecundario}
+            accessibilityRole="button"
+            onPress={() => setLoteAberto(true)}
+            testID="botao-lote"
+          >
+            <Ionicons name="copy" size={20} color={cores.link} />
             <Text style={styles.botaoSecundarioTexto}>Lote</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.botaoSecundario}
+            accessibilityRole="button"
             onPress={() => {
               setAviso(null);
               setMarcadas([]);
             }}
             testID="botao-limpar"
           >
-            <Ionicons name="close-circle-outline" size={20} color={colors.brand.primary} />
+            <Ionicons name="close-circle" size={20} color={cores.link} />
             <Text style={styles.botaoSecundarioTexto}>Limpar</Text>
           </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={[styles.botaoAdicionar, !podeAdicionar && styles.botaoAdicionarDesativado]}
+        <Botao
+          titulo={completa && valor <= 0 ? 'Digite o valor da cartela' : 'Adicionar ao carrinho'}
           onPress={adicionar}
           disabled={!podeAdicionar}
-          accessibilityState={{ disabled: !podeAdicionar }}
           testID="botao-adicionar"
-        >
-          <Text style={styles.botaoAdicionarTexto}>
-            {completa && valor <= 0 ? 'Digite o valor da cartela' : 'Adicionar ao carrinho'}
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
 
       {loteAberto ? (
@@ -303,130 +295,47 @@ export default function DezenasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  centro: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  mensagem: {
-    fontSize: 16,
-    color: colors.text.body,
-    textAlign: 'center',
-  },
-  botaoTentar: {
-    marginTop: 16,
-    minHeight: 48,
-    paddingHorizontal: 24,
-    borderRadius: 10,
-    justifyContent: 'center',
-    backgroundColor: colors.brand.primary,
-  },
-  botaoTentarTexto: {
-    color: colors.white,
-    fontWeight: '700',
-  },
-  tela: {
-    flex: 1,
-    backgroundColor: colors.background.screen,
-  },
+const useStyles = criarEstilos((cores) => ({
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
+  mensagem: { ...tipografia.texto, color: cores.texto, textAlign: 'center' },
+  tela: { flex: 1 },
   topo: {
-    paddingTop: 12,
-    backgroundColor: colors.background.card,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border.default,
+    paddingTop: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
   },
-  campoValor: {
-    paddingHorizontal: 16,
-    marginTop: 12,
-  },
-  rotulo: {
-    fontSize: 13,
-    color: colors.text.muted,
-    marginBottom: 4,
-  },
+  campoValor: { paddingHorizontal: 16, marginTop: 8 },
+  rotulo: { ...tipografia.apoio, color: cores.textoApoio, marginBottom: 4 },
   inputValorWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    backgroundColor: colors.background.input,
+    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    backgroundColor: cores.superficie,
   },
-  prefixo: {
-    fontSize: 16,
-    color: colors.text.muted,
-    marginRight: 4,
-  },
-  inputValor: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '600',
-    color: colors.text.body,
-  },
-  progresso: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
-  },
+  prefixo: { ...tipografia.texto, color: cores.textoApoio, marginRight: 4 },
+  inputValor: { flex: 1, fontFamily: fontFamily.forte, fontSize: 20, color: cores.texto },
+  progresso: { paddingHorizontal: 16, paddingVertical: 12 },
   progressoTextos: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
     marginBottom: 6,
   },
-  faltam: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.body,
-  },
-  faltamCompleta: {
-    color: colors.green[700],
-  },
-  contagem: {
-    fontSize: 16,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    color: colors.brand.primary,
-  },
-  barra: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: colors.gray[200],
-    overflow: 'hidden',
-  },
-  barraCheia: {
-    height: '100%',
-    backgroundColor: colors.brand.primary,
-  },
-  barraCompleta: {
-    backgroundColor: colors.green[600],
-  },
-  aviso: {
-    marginTop: 8,
-    fontSize: 14,
-    color: colors.green[700],
-  },
-  rolagem: {
-    flex: 1,
-  },
-  rolagemConteudo: {
-    padding: 8,
-  },
-  rodape: {
-    padding: 12,
-    gap: 10,
-    backgroundColor: colors.background.card,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border.default,
-  },
-  acoesSecundarias: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  faltam: { ...tipografia.rotulo, color: cores.texto },
+  faltamCompleta: { color: cores.sucesso },
+  contagem: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.texto },
+  barra: { height: 6, borderRadius: 999, backgroundColor: cores.borda, overflow: 'hidden' },
+  barraCheia: { height: '100%', backgroundColor: cores.botao },
+  barraCompleta: { backgroundColor: cores.sucesso },
+  aviso: { ...tipografia.apoio, marginTop: 8, color: cores.sucesso },
+  rolagem: { flex: 1 },
+  rolagemConteudo: { padding: 8 },
+  rodape: { padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: cores.borda },
+  acoesSecundarias: { flexDirection: 'row', gap: 8 },
   botaoSecundario: {
     flex: 1,
     flexDirection: 'row',
@@ -434,58 +343,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.blue[200],
-    backgroundColor: colors.blue[50],
+    borderColor: cores.borda,
+    backgroundColor: cores.superficieApoio,
   },
-  botaoSecundarioTexto: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.brand.primary,
-  },
-  botaoAdicionar: {
-    minHeight: 56,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.green[600],
-  },
-  botaoAdicionarDesativado: {
-    backgroundColor: colors.gray[300],
-  },
-  botaoAdicionarTexto: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  carrinho: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginRight: 16,
-    padding: 8,
-  },
-  carrinhoTotal: {
-    color: colors.white,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  carrinhoBadge: {
-    position: 'absolute',
-    top: -6,
-    right: -8,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 4,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.red[500],
-  },
-  carrinhoBadgeTexto: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-});
+  botaoSecundarioTexto: { ...tipografia.rotulo, color: cores.link },
+}));

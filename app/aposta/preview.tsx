@@ -1,14 +1,18 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import PuleTermica from '@/components/PuleTermica';
 import AguardandoPix from '@/components/aposta/AguardandoPix';
 import EscolherPagamento from '@/components/aposta/EscolherPagamento';
 import SeletorDataSorteio from '@/components/aposta/SeletorDataSorteio';
 import { confirmarRepeticao, confirmarVenda } from '@/components/aposta/confirmar';
 import RevelacaoInstantanea from '@/components/revelacao/RevelacaoInstantanea';
+import { Botao } from '@/components/ui/botao';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { LIMITE_ITENS_CARRINHO, jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ApostaService, ResultadoVenda } from '@/services/apostaService';
 import { MENSAGEM_VERSAO_DESATUALIZADA } from '@/services/appVersao';
 import AuthService from '@/services/auth';
@@ -42,7 +46,6 @@ import {
   Alert,
   Modal,
   ScrollView,
-  StyleSheet,
   Switch,
   Text,
   TouchableOpacity,
@@ -59,6 +62,8 @@ type SorteioSelecionado = Pick<Extracao, 'sorteio_id' | 'descricao' | 'premiacao
 let confirmacaoEmCurso: (() => boolean) | null = null;
 
 export default function PreviewScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const {
     itens,
     adicionarItens,
@@ -633,7 +638,7 @@ export default function PreviewScreen() {
       >
         {/* Modal e outra janela no Android: os insets da raiz nao propagam. */}
         <SafeAreaProvider>
-          {/* A revelação ocupa a tela toda: a margem branca é só do pule. */}
+          {/* A revelação ocupa a tela toda: a margem é só do pule. */}
           <Screen contentStyle={revelacao ? undefined : styles.reciboScreen}>
             {revelacao ? (
               <RevelacaoInstantanea
@@ -670,13 +675,7 @@ export default function PreviewScreen() {
             </Text>
             {!!motivoErroPendencia && <Text style={styles.pendenteTexto}>{motivoErroPendencia}</Text>}
             <View style={styles.pendenteBotoes}>
-              <TouchableOpacity
-                testID="recarregar-pendencia"
-                onPress={carregarPendencia}
-                style={[styles.pendenteBotao, styles.buttonGreen]}
-              >
-                <Text style={styles.pendenteBotaoTexto}>Tentar novamente</Text>
-              </TouchableOpacity>
+              <Botao testID="recarregar-pendencia" titulo="Tentar novamente" onPress={carregarPendencia} />
             </View>
           </View>
         )}
@@ -710,7 +709,7 @@ export default function PreviewScreen() {
         {pendente && (
           <View style={styles.pendenteCard} testID="venda-pendente">
             <View style={styles.pendenteTituloRow}>
-              <Ionicons name="cloud-offline-outline" size={22} color={colors.danger.DEFAULT} />
+              <Ionicons name="cloud-offline" size={22} color={cores.erro} />
               <Text style={styles.pendenteTitulo}>{pendentePix ? 'Pix em aberto' : 'Venda não confirmada'}</Text>
             </View>
             <Text style={styles.pendenteTexto}>
@@ -722,23 +721,20 @@ export default function PreviewScreen() {
                   'Nova venda só depois de resolver esta.'}
             </Text>
             <View style={styles.pendenteBotoes}>
-              <TouchableOpacity
+              <Botao
                 testID="reenviar-venda"
+                titulo={pendentePix ? 'Continuar' : 'Reenviar'}
                 onPress={handleReenviar}
                 disabled={registrando}
-                style={[styles.pendenteBotao, styles.buttonGreen]}
-              >
-                <Text style={styles.pendenteBotaoTexto}>{pendentePix ? 'Continuar' : 'Reenviar'}</Text>
-              </TouchableOpacity>
+              />
               {!pendentePix && (
-                <TouchableOpacity
+                <Botao
+                  variante="contorno"
                   testID="verificar-venda"
+                  titulo="Verificar e descartar"
                   onPress={handleVerificarPendente}
                   disabled={registrando}
-                  style={[styles.pendenteBotao, styles.pendenteBotaoSecundario]}
-                >
-                  <Text style={styles.pendenteBotaoSecundarioTexto}>Verificar e descartar</Text>
-                </TouchableOpacity>
+                />
               )}
             </View>
           </View>
@@ -781,8 +777,10 @@ export default function PreviewScreen() {
                 <TouchableOpacity
                   onPress={() => removerItem(item.id_interno)}
                   style={styles.trashButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remover aposta"
                 >
-                  <Ionicons name="trash-outline" size={24} color={colors.danger.DEFAULT} />
+                  <Ionicons name="trash" size={22} color={cores.erro} />
                 </TouchableOpacity>
                 <Text style={styles.itemTotal}>
                   R$ {item.total_item.toFixed(2).replace('.', ',')}
@@ -795,7 +793,7 @@ export default function PreviewScreen() {
         {instantaneo ? (
           <View style={styles.sorteiosCard} testID="aviso-instantaneo">
             <View style={styles.instantaneoRow}>
-              <Ionicons name="flash-outline" size={20} color={colors.blue[600]} />
+              <Ionicons name="flash" size={20} color={cores.link} />
               <Text style={styles.instantaneoTexto}>
                 O sorteio é feito na hora da venda. O resultado sai no comprovante.
               </Text>
@@ -808,18 +806,19 @@ export default function PreviewScreen() {
               <TouchableOpacity
                 testID="botao-data-sorteio"
                 style={styles.dataRow}
+                accessibilityRole="button"
                 onPress={() => setSeletorAberto(true)}
                 disabled={datasDisponiveis.length === 0}
               >
                 <Text style={styles.dataLabel}>Data do Sorteio</Text>
                 <View style={styles.dataValueRow}>
                   <Text style={styles.dataValue}>{dataSorteio ? formatarDataBR(dataSorteio) : '—'}</Text>
-                  <Ionicons name="calendar-outline" size={20} color={colors.blue[600]} />
+                  <Ionicons name="calendar" size={20} color={cores.link} />
                 </View>
               </TouchableOpacity>
 
               {registrando || carregandoSorteios ? (
-                <ActivityIndicator color={colors.blue[500]} />
+                <ActivityIndicator color={cores.texto} />
               ) : !dataSorteio ? (
                 <Text style={styles.emptyExtracoes}>Nenhuma extração aberta.</Text>
               ) : extracoes.length === 0 ? (
@@ -837,13 +836,14 @@ export default function PreviewScreen() {
                         disabled={!!motivo}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: isSelected, disabled: !!motivo }}
-                        style={[styles.extracaoRow, motivo && styles.extracaoRowDesabilitada]}
+                        style={styles.extracaoRow}
                       >
                         <View style={styles.extracaoInfo}>
                           <Text
                             style={[
                               styles.extracaoTitle,
-                              isSelected ? styles.extracaoSelected : styles.extracaoUnselected,
+                              isSelected && styles.extracaoTitleSelected,
+                              motivo && styles.extracaoTitleDesabilitada,
                             ]}
                             numberOfLines={2}
                           >
@@ -855,12 +855,11 @@ export default function PreviewScreen() {
                           testID={isSelected ? `extracao-${ext.sorteio_id}-check` : undefined}
                           style={[
                             styles.checkbox,
-                            isSelected ? styles.checkboxSelected : styles.checkboxUnselected,
+                            isSelected && styles.checkboxSelected,
+                            motivo && styles.checkboxDesabilitada,
                           ]}
                         >
-                          {isSelected && (
-                            <Ionicons name="checkmark" size={16} color={colors.white} />
-                          )}
+                          {isSelected && <Ionicons name="checkmark" size={18} color={cores.botaoTexto} />}
                         </View>
                       </TouchableOpacity>
                     );
@@ -881,9 +880,11 @@ export default function PreviewScreen() {
                       <TouchableOpacity
                         testID={`remover-selecionado-${s.sorteio_id}`}
                         onPress={() => handleRemoverSelecionado(s.sorteio_id)}
+                        style={styles.removerSelecionado}
+                        accessibilityRole="button"
                         accessibilityLabel="Remover extração"
                       >
-                        <Ionicons name="close-circle-outline" size={20} color={colors.danger.DEFAULT} />
+                        <Ionicons name="close-circle" size={22} color={cores.erro} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -899,6 +900,9 @@ export default function PreviewScreen() {
                     testID="ratear-switch"
                     value={ratearExtracoes}
                     onValueChange={setRatearExtracoes}
+                    accessibilityLabel="Ratear valor entre as extrações"
+                    trackColor={{ false: cores.bordaCampo, true: cores.botao }}
+                    thumbColor={ratearExtracoes ? cores.botaoTexto : cores.branco}
                   />
                 </View>
               )}
@@ -914,7 +918,7 @@ export default function PreviewScreen() {
             </Text>
           </View>
           {comSorteios && (
-            <View style={[styles.totalRow, styles.totalRowSpaced]}>
+            <View style={styles.totalRow}>
               <Text style={styles.totalMuted}>Multiplicador</Text>
               <Text style={styles.totalMutedBold}>
                 x {ratear ? 1 : Math.max(1, extracoesSelecionadas.length)} extração(ões)
@@ -929,30 +933,15 @@ export default function PreviewScreen() {
           </View>
         </View>
 
-        <TouchableOpacity
+        <Botao
           testID="confirmar-aposta"
+          titulo="Confirmar e Enviar"
+          textoCarregando={instantaneo ? 'Aguarde o sorteio...' : 'Registrando...'}
+          carregando={registrando}
           onPress={handleConfirmar}
           disabled={confirmDisabled}
-          style={[
-            styles.confirmButton,
-            confirmDisabled ? styles.buttonDisabled : styles.buttonGreen,
-          ]}
-          activeOpacity={0.85}
-        >
-          {registrando ? (
-            <ActivityIndicator color={colors.white} style={styles.confirmIcon} />
-          ) : (
-            <Ionicons
-              name="checkmark-circle-outline"
-              size={24}
-              color={colors.white}
-              style={styles.confirmIcon}
-            />
-          )}
-          <Text style={styles.confirmText}>
-            {registrando ? (instantaneo ? 'Aguarde o sorteio...' : 'Registrando...') : 'Confirmar e Enviar'}
-          </Text>
-        </TouchableOpacity>
+          icone={<Icone nome="sucesso" cor={confirmDisabled ? cores.botaoDesativadoTexto : cores.botaoTexto} />}
+        />
       </ScrollView>
 
       <SeletorDataSorteio
@@ -982,344 +971,144 @@ export default function PreviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screenContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  scrollContent: {
-    paddingBottom: 24,
-  },
-  reciboScreen: {
-    backgroundColor: colors.white,
-    padding: 16,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.gray[800],
-    marginBottom: 16,
-  },
+const useStyles = criarEstilos((cores) => ({
+  screenContent: { paddingHorizontal: 16, paddingTop: 8 },
+  scrollContent: { paddingBottom: 48 },
+  reciboScreen: { padding: 16 },
+  pageTitle: { ...tipografia.secao, color: cores.texto, marginBottom: 12 },
   pendenteCard: {
-    backgroundColor: colors.yellow[50],
+    backgroundColor: cores.erroFundo,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.danger.DEFAULT,
+    borderColor: cores.erro,
     marginBottom: 16,
-  },
-  pendenteTituloRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  pendenteTitulo: {
-    fontWeight: '700',
-    fontSize: 16,
-    color: colors.gray[800],
-  },
-  pendenteTexto: {
-    color: colors.gray[700],
-    marginBottom: 12,
-  },
-  pendenteBotoes: {
-    flexDirection: 'row',
     gap: 12,
   },
-  pendenteBotao: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  pendenteBotaoTexto: {
-    color: colors.white,
-    fontWeight: '700',
-  },
-  pendenteBotaoSecundario: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-  },
-  pendenteBotaoSecundarioTexto: {
-    color: colors.gray[700],
-    fontWeight: '700',
-    textAlign: 'center',
-  },
+  pendenteTituloRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pendenteTitulo: { ...tipografia.rotulo, fontSize: 16, flexShrink: 1, color: cores.texto },
+  pendenteTexto: { ...tipografia.apoio, color: cores.texto },
+  pendenteBotoes: { gap: 10 },
   emptyCard: {
-    backgroundColor: colors.white,
+    backgroundColor: cores.superficie,
     padding: 24,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
     alignItems: 'center',
+    marginBottom: 24,
   },
-  emptyText: {
-    color: colors.gray[500],
-  },
+  emptyText: { ...tipografia.texto, color: cores.textoApoio },
   itemCard: {
-    backgroundColor: colors.white,
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: cores.superficie,
+    paddingLeft: 16,
+    paddingRight: 8,
+    paddingVertical: 12,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
     marginBottom: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
   },
-  itemCardErro: {
-    borderColor: colors.danger.DEFAULT,
-  },
-  itemInfo: {
-    flex: 1,
-  },
-  itemErros: {
-    marginTop: 8,
-  },
-  itemErroTexto: {
-    color: colors.danger.DEFAULT,
-    fontSize: 12,
-  },
-  itemTitle: {
-    fontWeight: '700',
-    color: colors.gray[800],
-    fontSize: 18,
-  },
-  itemMeta: {
-    fontWeight: '400',
-    color: colors.gray[500],
-  },
-  itemPalpites: {
-    color: colors.blue[600],
-    fontWeight: '700',
-    letterSpacing: 4,
-    marginTop: 4,
-  },
-  itemDetail: {
-    color: colors.gray[500],
-    marginTop: 8,
-    fontSize: 12,
-  },
-  itemRight: {
-    alignItems: 'flex-end',
-  },
-  trashButton: {
-    padding: 8,
-  },
+  itemCardErro: { borderColor: cores.erro },
+  itemInfo: { flex: 1, marginRight: 8 },
+  itemErros: { marginTop: 8 },
+  itemErroTexto: { ...tipografia.apoio, color: cores.erro },
+  itemTitle: { ...tipografia.rotulo, fontSize: 17, lineHeight: 24, color: cores.texto },
+  itemMeta: { ...tipografia.apoio, color: cores.textoApoio },
+  itemPalpites: { ...tipografia.rotulo, fontSize: 16, lineHeight: 24, letterSpacing: 2, color: cores.link, marginTop: 4 },
+  itemDetail: { ...tipografia.apoio, color: cores.textoApoio, marginTop: 4 },
+  itemRight: { alignItems: 'flex-end' },
+  trashButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   itemTotal: {
-    fontWeight: '700',
-    fontSize: 18,
-    color: colors.gray[800],
-    marginTop: 8,
+    ...tipografia.rotulo,
+    fontSize: 17,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
+    color: cores.texto,
+    marginRight: 8,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[800],
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  instantaneoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  instantaneoTexto: {
-    flex: 1,
-    color: colors.gray[700],
-  },
+  sectionTitle: { ...tipografia.secao, color: cores.texto, marginTop: 12, marginBottom: 12 },
+  instantaneoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  instantaneoTexto: { ...tipografia.apoio, flex: 1, color: cores.texto },
   sorteiosCard: {
-    backgroundColor: colors.white,
+    backgroundColor: cores.superficie,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
-    marginBottom: 24,
+    borderColor: cores.borda,
+    marginBottom: 20,
   },
   dataRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 44,
     borderBottomWidth: 1,
-    borderBottomColor: colors.gray[100],
-    paddingBottom: 16,
-    marginBottom: 16,
+    borderBottomColor: cores.borda,
+    paddingBottom: 12,
+    marginBottom: 12,
   },
-  dataLabel: {
-    color: colors.gray[600],
-  },
-  dataValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  dataValue: {
-    fontWeight: '700',
-    color: colors.blue[600],
-  },
-  emptyExtracoes: {
-    color: colors.gray[500],
-    textAlign: 'center',
-  },
+  dataLabel: { ...tipografia.apoio, color: cores.textoApoio },
+  dataValueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dataValue: { ...tipografia.rotulo, color: cores.link },
+  emptyExtracoes: { ...tipografia.apoio, color: cores.textoApoio, textAlign: 'center' },
   extracaoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    minHeight: 52,
+    paddingVertical: 6,
   },
-  extracaoRowDesabilitada: {
-    opacity: 0.5,
-  },
-  extracaoInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  extracaoTitle: {
-    fontWeight: '700',
-  },
-  extracaoSelected: {
-    color: colors.blue[800],
-  },
-  extracaoUnselected: {
-    color: colors.gray[700],
-  },
-  extracaoHora: {
-    fontSize: 12,
-    color: colors.gray[500],
-  },
+  extracaoInfo: { flex: 1, marginRight: 12 },
+  extracaoTitle: { ...tipografia.texto, fontFamily: fontFamily.medio, color: cores.texto },
+  extracaoTitleSelected: { fontFamily: fontFamily.forte },
+  extracaoTitleDesabilitada: { fontFamily: fontFamily.texto, color: cores.textoApoio },
+  extracaoHora: { ...tipografia.apoio, color: cores.textoApoio },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxSelected: {
-    backgroundColor: colors.blue[600],
-    borderColor: colors.blue[600],
-  },
-  checkboxUnselected: {
-    backgroundColor: colors.white,
-    borderColor: colors.border.default,
-  },
-  selecionadosBox: {
-    borderTopWidth: 1,
-    borderTopColor: colors.gray[100],
-    paddingTop: 12,
-    marginTop: 8,
-  },
-  selecionadosTitulo: {
-    fontWeight: '700',
-    color: colors.gray[700],
-    marginBottom: 4,
-  },
-  selecionadoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  selecionadoTexto: {
-    flex: 1,
-    color: colors.blue[800],
-    marginRight: 12,
-  },
+  checkboxSelected: { backgroundColor: cores.botao, borderColor: cores.botao },
+  checkboxDesabilitada: { backgroundColor: cores.botaoDesativado, borderColor: cores.botaoDesativado },
+  selecionadosBox: { borderTopWidth: 1, borderTopColor: cores.borda, paddingTop: 12, marginTop: 8 },
+  selecionadosTitulo: { ...tipografia.rotulo, color: cores.texto },
+  selecionadoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selecionadoTexto: { ...tipografia.apoio, flex: 1, color: cores.texto, marginRight: 12 },
+  removerSelecionado: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ratearRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: colors.gray[100],
-    paddingTop: 16,
+    borderTopColor: cores.borda,
+    paddingTop: 12,
     marginTop: 8,
   },
-  ratearLabel: {
-    color: colors.gray[700],
-    flex: 1,
-    marginRight: 8,
-  },
-  totalsBox: {
-    backgroundColor: colors.blue[50],
-    padding: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.blue[100],
-    marginBottom: 32,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  totalRowSpaced: {
-    marginBottom: 16,
-    marginTop: 8,
-  },
-  totalMuted: {
-    color: colors.blue[800],
-  },
-  totalMutedBold: {
-    color: colors.blue[800],
-    fontWeight: '700',
-  },
+  ratearLabel: { ...tipografia.apoio, color: cores.texto, flex: 1, marginRight: 8 },
+  totalsBox: { backgroundColor: cores.marca, padding: 20, borderRadius: 20, gap: 8, marginBottom: 20 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  totalMuted: { ...tipografia.apoio, color: cores.branco },
+  totalMutedBold: { ...tipografia.rotulo, flexShrink: 1, fontVariant: ['tabular-nums'], color: cores.branco },
   totalFinalRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: colors.blue[200],
-    paddingTop: 16,
+    borderTopColor: cores.casa,
+    paddingTop: 12,
+    marginTop: 4,
   },
-  totalFinalLabel: {
-    flexShrink: 1,
-    marginRight: 8,
-    color: colors.blue[900],
-    fontWeight: '700',
-    fontSize: 18,
-  },
-  totalFinalValue: {
-    color: colors.blue[900],
-    fontWeight: '900',
-    fontSize: 24,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  confirmButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    marginBottom: 48,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  buttonGreen: {
-    backgroundColor: colors.green[600],
-  },
-  buttonDisabled: {
-    backgroundColor: colors.gray[300],
-  },
-  confirmIcon: {
-    marginRight: 8,
-  },
-  confirmText: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-});
+  totalFinalLabel: { ...tipografia.rotulo, flexShrink: 1, marginRight: 8, color: cores.branco },
+  totalFinalValue: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.destaque },
+}));
 
 /** Estimativa gravada no envio (não é valor oficial). Vazio em tentativa antiga, sem ela. */
 function textoEstimativa({ totalEstimado }: VendaPendente): string {
@@ -1329,6 +1118,7 @@ function textoEstimativa({ totalEstimado }: VendaPendente): string {
 
 /** Erros da pré-validação embaixo do item do carrinho. */
 function ErrosDoItem({ mensagens, id }: { mensagens?: string[]; id: string }) {
+  const styles = useStyles();
   if (!mensagens?.length) return null;
   return (
     <View testID={`erro-item-${id}`} style={styles.itemErros}>

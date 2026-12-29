@@ -1,6 +1,10 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
 import { Screen } from '@/components/ui/screen';
 import { useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import type { PremiosRouteParams } from '@/types/aposta';
 import { calcularTotalAposta } from '@/utils/apostaHelpers';
 import { limparValorDigitado } from '@/utils/bilheteHelpers';
@@ -15,10 +19,8 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -35,6 +37,8 @@ interface IntervaloAdicionado {
 }
 
 export default function PremiosScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const params = useLocalSearchParams<PremiosRouteParams>();
   const { adicionarItens } = useCarrinho();
 
@@ -195,18 +199,12 @@ export default function PremiosScreen() {
     return (
       <Screen safe="withHeader">
         <View style={styles.emptyState} testID="premios-sem-palpites">
-          <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
+          <Ionicons name="alert-circle" size={48} color={cores.erro} />
           <Text style={styles.emptyTitle}>Nenhum palpite recebido</Text>
           <Text style={styles.emptyText}>
             Volte e selecione os palpites novamente para continuar.
           </Text>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.emptyButton}
-            testID="premios-voltar-button"
-          >
-            <Text style={styles.emptyButtonText}>Voltar</Text>
-          </TouchableOpacity>
+          <Botao titulo="Voltar" onPress={() => router.back()} testID="premios-voltar-button" />
         </View>
       </Screen>
     );
@@ -219,7 +217,7 @@ export default function PremiosScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.palpitesBlock}>
             <Text style={styles.mutedLabel}>Palpites ({modalidadeNome}):</Text>
             <Text style={styles.palpitesValue}>{palpites.join(', ')}</Text>
@@ -241,19 +239,12 @@ export default function PremiosScreen() {
                         key={num}
                         testID={`premio-${num}`}
                         onPress={() => handlePressPremio(num)}
-                        style={[
-                          styles.premioCircle,
-                          selecionado ? styles.premioSelected : styles.premioUnselected,
-                        ]}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`${num}º prêmio`}
+                        accessibilityState={{ checked: selecionado }}
+                        style={[styles.premioCasa, selecionado && styles.premioSelected]}
                       >
-                        <Text
-                          style={[
-                            styles.premioNumber,
-                            selecionado ? styles.premioNumberSelected : styles.premioNumberUnselected,
-                          ]}
-                        >
-                          {num}
-                        </Text>
+                        <Text style={[styles.premioNumber, selecionado && styles.premioNumberSelected]}>{num}</Text>
                       </TouchableOpacity>
                     );
                   })}
@@ -271,44 +262,39 @@ export default function PremiosScreen() {
               <View style={styles.modoRow}>
                 <Text style={styles.sectionTitleNoMargin}>Modo de Valor</Text>
                 <View style={styles.switchRow}>
-                  <Text style={[styles.switchLabel, !rateado && styles.switchLabelActiveBlue]}>
+                  <Text style={[styles.switchLabel, !rateado && styles.switchLabelActive]}>
                     Por Cada
                   </Text>
                   <Switch
                     value={rateado}
                     onValueChange={setRateado}
-                    trackColor={{ false: colors.blue[500], true: colors.success.DEFAULT }}
-                    thumbColor={colors.white}
+                    trackColor={{ false: cores.bordaCampo, true: cores.botao }}
+                    thumbColor={rateado ? cores.botaoTexto : cores.branco}
+                    accessibilityLabel="Rateado"
                   />
-                  <Text style={[styles.switchLabelRight, rateado && styles.switchLabelActiveGreen]}>
+                  <Text style={[styles.switchLabel, rateado && styles.switchLabelActive]}>
                     Rateado
                   </Text>
                 </View>
               </View>
             )}
 
-            <Text style={styles.valorLabel}>Valor da Aposta (R$):</Text>
-            <TextInput
+            <Campo
+              rotulo="Valor da Aposta (R$):"
               style={styles.valorInput}
               keyboardType="numeric"
               value={valorStr}
               onChangeText={(t) => setValorStr(limparValorDigitado(t))}
               testID="valor-input"
               placeholder="0,00"
-              placeholderTextColor={colors.text.placeholder}
             />
 
-            <TouchableOpacity
+            <Botao
+              variante="suave"
+              titulo="Adicionar Intervalo"
               onPress={handleAdicionarIntervalo}
-              style={[
-                styles.intervalButton,
-                canAddInterval ? styles.buttonBlue : styles.buttonDisabled,
-              ]}
               disabled={!canAddInterval}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.buttonText}>Adicionar Intervalo</Text>
-            </TouchableOpacity>
+            />
           </View>
 
           {listaIntervalos.length > 0 && (
@@ -323,7 +309,7 @@ export default function PremiosScreen() {
                   accessibilityLabel="Resetar intervalos e valores"
                 >
                   <Text style={styles.resetLabel}>Resetar</Text>
-                  <Ionicons name="sync" size={24} color={colors.black} />
+                  <Ionicons name="sync" size={24} color={cores.link} />
                 </Pressable>
               </View>
               {listaIntervalos.map((item) => (
@@ -343,8 +329,10 @@ export default function PremiosScreen() {
                     <TouchableOpacity
                       onPress={() => removerIntervalo(item.id)}
                       style={styles.trashButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remover intervalo do ${item.minPremio}º ao ${item.maxPremio}º`}
                     >
-                      <Ionicons name="trash-outline" size={20} color={colors.danger.DEFAULT} />
+                      <Ionicons name="trash" size={22} color={cores.erro} />
                     </TouchableOpacity>
                     <Text style={styles.intervaloTotal}>
                       R$ {item.total.toFixed(2).replace('.', ',')}
@@ -362,325 +350,107 @@ export default function PremiosScreen() {
             </Text>
           </View>
 
-          <TouchableOpacity
+          <Botao
             testID="adicionar-carrinho"
+            titulo="Adicionar ao Carrinho"
             onPress={handleAdicionar}
-            style={[
-              styles.cartButton,
-              canAddToCart ? styles.buttonGreen : styles.buttonDisabled,
-            ]}
             disabled={!canAddToCart}
-            activeOpacity={0.85}
-          >
-            <Ionicons
-              name="cart-outline"
-              size={24}
-              color={colors.white}
-              style={styles.cartIcon}
-            />
-            <Text style={styles.cartButtonText}>Adicionar ao Carrinho</Text>
-          </TouchableOpacity>
+            icone={
+              <Ionicons name="cart" size={24} color={canAddToCart ? cores.botaoTexto : cores.botaoDesativadoTexto} />
+            }
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[800],
-    marginTop: 12,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: colors.gray[500],
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  emptyButton: {
-    backgroundColor: colors.blue[600],
-    borderRadius: 12,
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-  },
-  emptyButtonText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    flexGrow: 1,
-    paddingBottom: 32,
-  },
-  palpitesBlock: {
-    marginBottom: 24,
-  },
-  mutedLabel: {
-    color: colors.gray[500],
-    marginBottom: 4,
-  },
-  palpitesValue: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[800],
-    letterSpacing: 4,
-  },
-  premiosBlock: {
-    marginBottom: 4,
-  },
-  sectionTitle: {
-    color: colors.gray[700],
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  sectionTitleNoMargin: {
-    color: colors.gray[700],
-    fontWeight: '700',
-  },
-  premiosGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  premioCircle: {
+const useStyles = criarEstilos((cores) => ({
+  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  emptyTitle: { ...tipografia.secao, color: cores.texto, marginTop: 12, textAlign: 'center' },
+  emptyText: { ...tipografia.texto, color: cores.textoApoio, textAlign: 'center', marginTop: 8, marginBottom: 24 },
+  flex: { flex: 1 },
+  scrollContent: { padding: 16, flexGrow: 1, paddingBottom: 32, gap: 20 },
+  palpitesBlock: { gap: 4 },
+  mutedLabel: { ...tipografia.apoio, color: cores.textoApoio },
+  palpitesValue: { ...tipografia.rotulo, fontSize: 18, lineHeight: 26, letterSpacing: 2, color: cores.texto },
+  premiosBlock: { gap: 8 },
+  sectionTitle: { ...tipografia.rotulo, color: cores.texto, marginBottom: 4 },
+  sectionTitleNoMargin: { ...tipografia.rotulo, color: cores.texto },
+  premiosGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  premioCasa: {
     width: '18%',
-    aspectRatio: 1,
-    borderRadius: 999,
+    minHeight: 54,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    backgroundColor: cores.superficie,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
   },
-  premioSelected: {
-    backgroundColor: colors.blue[600],
-  },
-  premioUnselected: {
-    backgroundColor: colors.white,
+  premioSelected: { backgroundColor: cores.botao, borderColor: cores.botao },
+  premioNumber: { fontFamily: fontFamily.texto, fontSize: 18, lineHeight: 24, color: cores.texto },
+  premioNumberSelected: { fontFamily: fontFamily.forte, color: cores.botaoTexto },
+  rangeHint: { ...tipografia.apoio, color: cores.textoApoio, textAlign: 'center' },
+  card: {
+    backgroundColor: cores.superficie,
+    padding: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
+    gap: 16,
   },
-  premioNumber: {
-    fontSize: 18,
-    fontWeight: '700',
+  modoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    // Em tela estreita / fonte grande o switchRow desce para a linha de baixo
+    // em vez de estourar a largura do card.
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  premioNumberSelected: {
-    color: colors.white,
-  },
-  premioNumberUnselected: {
-    color: colors.gray[600],
-  },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  switchLabel: { ...tipografia.apoio, color: cores.textoApoio },
+  switchLabelActive: { fontFamily: fontFamily.forte, color: cores.texto },
+  valorInput: { minHeight: 60, fontFamily: fontFamily.forte, fontSize: 24 },
+  listaBlock: { gap: 8 },
   listaHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    marginBottom: 12,
   },
-  resetButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  resetLabel: {
-    color: colors.gray[600],
-  },
-  rangeHint: {
-    fontSize: 12,
-    color: colors.gray[500],
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  card: {
-    backgroundColor: colors.white,
-    padding: 16,
-    borderRadius: 12,
+  resetButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
+  resetLabel: { ...tipografia.rotulo, color: cores.link },
+  intervaloCard: {
+    backgroundColor: cores.superficie,
+    paddingLeft: 16,
+    paddingRight: 8,
+    paddingVertical: 8,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border.light,
-    marginBottom: 24,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  modoRow: {
+    borderColor: cores.borda,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
-    // Em tela estreita / fonte grande o switchRow desce para a linha de baixo
-    // em vez de estourar a largura do card.
-    flexWrap: 'wrap',
+  },
+  intervaloInfo: { flex: 1, marginRight: 12 },
+  intervaloTitle: { ...tipografia.rotulo, color: cores.texto },
+  intervaloMeta: { fontFamily: fontFamily.texto, color: cores.textoApoio },
+  intervaloValor: { ...tipografia.apoio, color: cores.textoApoio, marginTop: 4 },
+  intervaloRight: { alignItems: 'flex-end' },
+  trashButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  intervaloTotal: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.texto, marginRight: 8 },
+  totalBox: {
+    backgroundColor: cores.marca,
+    padding: 16,
+    borderRadius: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     gap: 8,
   },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  switchLabel: {
-    marginRight: 8,
-    color: colors.gray[400],
-  },
-  switchLabelRight: {
-    marginLeft: 8,
-    color: colors.gray[400],
-  },
-  switchLabelActiveBlue: {
-    fontWeight: '700',
-    color: colors.blue[600],
-  },
-  switchLabelActiveGreen: {
-    fontWeight: '700',
-    color: colors.green[600],
-  },
-  valorLabel: {
-    color: colors.gray[700],
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  valorInput: {
-    backgroundColor: colors.gray[50],
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    minHeight: 56,
-    paddingHorizontal: 16,
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.gray[800],
-  },
-  intervalButton: {
-    marginTop: 16,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  buttonBlue: {
-    backgroundColor: colors.blue[600],
-  },
-  buttonGreen: {
-    backgroundColor: colors.green[600],
-  },
-  buttonDisabled: {
-    backgroundColor: colors.gray[300],
-  },
-  buttonText: {
-    color: colors.white,
-    fontWeight: '700',
-  },
-  listaBlock: {
-    marginBottom: 24,
-  },
-  intervaloInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  intervaloCard: {
-    backgroundColor: colors.white,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    marginBottom: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  intervaloTitle: {
-    fontWeight: '700',
-    color: colors.gray[800],
-  },
-  intervaloMeta: {
-    fontWeight: '400',
-    color: colors.gray[500],
-  },
-  intervaloValor: {
-    fontSize: 14,
-    color: colors.gray[600],
-    marginTop: 4,
-  },
-  intervaloRight: {
-    alignItems: 'flex-end',
-  },
-  trashButton: {
-    padding: 4,
-    marginBottom: 4,
-  },
-  intervaloTotal: {
-    fontWeight: '700',
-    color: colors.blue[800],
-  },
-  totalBox: {
-    backgroundColor: colors.blue[50],
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 32,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.blue[100],
-  },
-  totalLabel: {
-    flexShrink: 1,
-    marginRight: 8,
-    color: colors.blue[800],
-    fontWeight: '700',
-  },
-  totalValue: {
-    flexShrink: 1,
-    textAlign: 'right',
-    fontSize: 24,
-    fontWeight: '900',
-    color: colors.blue[900],
-  },
-  cartButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  cartIcon: {
-    marginRight: 8,
-  },
-  cartButtonText: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-});
+  totalLabel: { ...tipografia.rotulo, flexShrink: 1, color: cores.branco },
+  totalValue: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.destaque },
+}));
