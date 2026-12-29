@@ -97,7 +97,6 @@ export const colors = {
   whatsapp: '#25D366',
 
   /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
-  revelacao: coresClaras.revelacao,
 } as const;
 
 export type Colors = typeof colors;

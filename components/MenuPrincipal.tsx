@@ -1,10 +1,12 @@
-import { colors } from '@/assets/styles/colors';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Icone } from '@/components/ui/icone';
 import { MENU_SECOES, ordenarSecoes, secoesVisiveis, type MenuSecao } from '@/constants/menu-itens';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Respiro entre o último item e a barra de navegação do sistema. */
@@ -19,7 +21,8 @@ type Props = {
 
 export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_SECOES, false) }: Props) {
   const insets = useSafeAreaInsets();
-  const escuro = useColorScheme() === 'dark';
+  const styles = useStyles();
+  const { cores } = useTema();
   const ordenadas = useMemo(() => ordenarSecoes(secoes), [secoes]);
 
   return (
@@ -27,14 +30,10 @@ export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_
       <Pressable style={styles.fundo} onPress={onFechar} />
       <View
         testID="menu-folha"
-        style={[
-          styles.folha,
-          escuro && styles.folhaEscura,
-          { paddingBottom: insets.bottom + MARGEM_INFERIOR },
-        ]}
+        style={[styles.folha, { paddingBottom: insets.bottom + MARGEM_INFERIOR }]}
       >
-        <View style={[styles.cabecalho, escuro && styles.cabecalhoEscuro]}>
-          <Text style={[styles.titulo, escuro && styles.textoEscuro]} accessibilityRole="header">
+        <View style={styles.cabecalho}>
+          <Text style={styles.titulo} accessibilityRole="header">
             Menu
           </Text>
           <Pressable
@@ -43,7 +42,7 @@ export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_
             accessibilityRole="button"
             hitSlop={12}
           >
-            <Ionicons name="close" size={24} color={escuro ? colors.gray[300] : colors.gray[600]} />
+            <Icone nome="fechar" tamanho={20} />
           </Pressable>
         </View>
         <ScrollView>
@@ -68,12 +67,16 @@ export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_
                     }}
                     style={({ pressed }) => [
                       styles.item,
-                      pressed && (escuro ? styles.itemPressionadoEscuro : styles.itemPressionado),
+                      pressed && styles.itemPressionado,
                       !habilitado && styles.itemDesabilitado,
                     ]}
                   >
-                    <Ionicons name={item.icone} size={22} color={colors.blue[600]} />
-                    <Text style={[styles.itemTexto, escuro && styles.textoEscuro]}>{item.titulo}</Text>
+                    {item.icone === 'caixa' ? (
+                      <Icone nome="caixa" tamanho={22} cor={cores.link} />
+                    ) : (
+                      <Ionicons name={item.icone} size={22} color={cores.link} />
+                    )}
+                    <Text style={styles.itemTexto}>{item.titulo}</Text>
                     {!habilitado && <Text style={styles.emBreve}>Em breve</Text>}
                   </Pressable>
                 );
@@ -86,45 +89,42 @@ export function MenuPrincipal({ visivel, onFechar, secoes = secoesVisiveis(MENU_
   );
 }
 
-const styles = StyleSheet.create({
-  fundo: { flex: 1, backgroundColor: colors.overlay.claro },
+const useStyles = criarEstilos((cores) => ({
+  fundo: { flex: 1, backgroundColor: cores.veu },
   folha: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    backgroundColor: cores.superficie,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     maxHeight: '70%',
   },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.gray[200],
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
   },
-  folhaEscura: { backgroundColor: colors.gray[900] },
-  cabecalhoEscuro: { borderBottomColor: colors.gray[700] },
-  textoEscuro: { color: colors.gray[100] },
-  itemPressionadoEscuro: { backgroundColor: colors.gray[800] },
-  titulo: { fontSize: 18, fontWeight: '600', color: colors.gray[900] },
+  titulo: { ...tipografia.secao, color: cores.texto },
   secao: { paddingTop: 12 },
   secaoTitulo: {
-    paddingHorizontal: 16,
+    ...tipografia.apoio,
+    fontFamily: fontFamily.forte,
+    paddingHorizontal: 20,
     paddingBottom: 4,
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    color: colors.gray[500],
+    color: cores.textoApoio,
   },
   item: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  itemPressionado: { backgroundColor: colors.gray[100] },
+  itemPressionado: { backgroundColor: cores.superficieApoio },
   itemDesabilitado: { opacity: 0.5 },
-  itemTexto: { flex: 1, fontSize: 16, color: colors.gray[800] },
-  emBreve: { fontSize: 12, color: colors.gray[500] },
-});
+  itemTexto: { ...tipografia.texto, flex: 1, color: cores.texto },
+  emBreve: { ...tipografia.apoio, color: cores.textoApoio },
+}));

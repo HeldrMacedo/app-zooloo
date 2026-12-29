@@ -219,7 +219,7 @@ export default function PalpitesScreen() {
   return (
     <Screen safe="withHeader">
       <KeyboardAvoidingView
-        // No Android o manifest ja usa adjustResize; 'height' compensaria duas vezes.
+        // No Android quem encolhe a tela é o Screen; aqui compensaria duas vezes.
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >

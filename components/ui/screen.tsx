@@ -1,8 +1,8 @@
 import { useSystemBars } from '@/hooks/use-system-bars';
 import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -42,6 +42,24 @@ export type ScreenProps = {
 };
 
 /**
+ * Altura do teclado acima da barra de navegação. Só no Android: com edge-to-edge o `adjustResize` do manifest não encolhe
+ * a janela, e o que ficasse atrás do teclado não teria como rolar. No iOS as telas usam `KeyboardAvoidingView`.
+ */
+function useAlturaTeclado() {
+  const [altura, setAltura] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const abriu = Keyboard.addListener('keyboardDidShow', (e) => setAltura(e.endCoordinates.height));
+    const fechou = Keyboard.addListener('keyboardDidHide', () => setAltura(0));
+    return () => {
+      abriu.remove();
+      fechou.remove();
+    };
+  }, []);
+  return altura;
+}
+
+/**
  * Container de tela com safe area e faixas coloridas nas barras do sistema.
  * As faixas top/bottom ficam sempre edge-to-edge (largura total da tela).
  *
@@ -62,6 +80,7 @@ export function Screen({
   const styles = useStyles();
   const { cores, escuro } = useTema();
   const bars = BAR_PRESETS[safe];
+  const alturaTeclado = useAlturaTeclado();
 
   useSystemBars();
 
@@ -77,7 +96,7 @@ export function Screen({
       <View style={[styles.content, contentStyle]}>{children}</View>
 
       {bars.bottom ? (
-        <View style={{ height: insets.bottom, backgroundColor: cores.fundo }} />
+        <View style={{ height: insets.bottom + alturaTeclado, backgroundColor: cores.fundo }} />
       ) : null}
     </View>
   );

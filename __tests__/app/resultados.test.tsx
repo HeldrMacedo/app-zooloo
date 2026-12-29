@@ -48,7 +48,7 @@ const resposta = (over = {}) => ({
 });
 
 const JOGOS = [
-  { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+  { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' },
   { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
   { filtro_banca: 3, sigla: 'SEN', nome: 'Seninha' },
   { filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' },
@@ -83,7 +83,7 @@ describe('tela de resultados', () => {
   it('seletor tem os jogos ligados, sem o instantâneo (sai no JB)', async () => {
     const { findByText, getByText, queryByText } = render(<ResultadosScreen />);
     expect(await findByText('Quininha')).toBeTruthy();
-    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(getByText('JB Zooloo')).toBeTruthy();
     expect(getByText('Seninha')).toBeTruthy();
     expect(getByText('Lotinha')).toBeTruthy();
     expect(queryByText('Mod. Instantânea')).toBeNull();

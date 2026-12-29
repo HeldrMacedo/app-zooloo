@@ -207,26 +207,26 @@ Sombras saem. Ícone que existe entre os vinte usa `Icone`; os outros usam a ver
 ### Tarefa 4: login e terminal
 
 **Arquivos**
-- Alterar: `app/login.tsx`, `app/terminal.tsx`, `components/AtualizacaoBanner.tsx`
+- Alterar: `app/login.tsx`, `app/terminal.tsx`, `components/AtualizacaoBanner.tsx`, `components/ui/screen.tsx`
 - Teste: testes existentes das duas telas
 
-- [ ] Login: topo `marcaTopo` com 264 px, cantos inferiores de 40 px e logotipo de 286 px. "Bem-vindo", campos e botão conforme a prancha.
+- [x] Login: topo `marcaTopo` com 264 px, cantos inferiores de 40 px e logotipo de 286 px. "Bem-vindo", campos e botão conforme a prancha.
       A engrenagem vira o ícone `ajustes`, com o mesmo `testID` e rótulo. A barra de status usa a cor do topo, com ícones claros.
-- [ ] Com o teclado aberto em 360×640, os dois campos e "Entrar" ficam alcançáveis pela rolagem.
-- [ ] Terminal: bloco de marca de 200 px com quatro casas, serial em destaque, "Copiar serial" e "Voltar ao login". "Copiado!",
+- [x] Com o teclado aberto em 360×640, os dois campos e "Entrar" ficam alcançáveis pela rolagem.
+- [x] Terminal: bloco de marca de 200 px com quatro casas, serial em destaque, "Copiar serial" e "Voltar ao login". "Copiado!",
       "Indisponível" e o carregamento continuam.
-- [ ] Testes existentes passam sem mudar as asserções de comportamento.
+- [x] Testes existentes passam sem mudar as asserções de comportamento.
 
 ### Tarefa 5: Home, abas, menu e avisos
 
 **Arquivos**
 - Criar: `utils/casasDaData.ts`
-- Alterar: `app/(tabs)/index.tsx`, `app/(tabs)/_layout.tsx`, `components/{MenuPrincipal,AvisosBanca,IndicadorConexao}.tsx`
-- Teste: `__tests__/utils/casasDaData.test.ts`, `__tests__/app/home.test.tsx`
+- Alterar: `app/(tabs)/index.tsx`, `app/(tabs)/_layout.tsx`, `components/{MenuPrincipal,AvisosBanca,IndicadorConexao}.tsx`, `constants/menu-itens.ts`
+- Teste: `__tests__/utils/casasDaData.test.ts`, `__tests__/app/home.test.tsx`, `__tests__/app/abas.test.tsx`
 
 **Interface:** `casasDaData(data: Date): string[]`, na hora local do aparelho.
 
-- [ ] Escrever os testes e vê-los falhar:
+- [x] Escrever os testes e vê-los falhar:
 
 ```ts
 expect(casasDaData(new Date(2026, 11, 28))).toEqual(['2', '8', '1', '2']);
@@ -236,35 +236,35 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
   Na Home: o card do JB mostra "JB Zooloo" e o rótulo "Hoje, 28 de dezembro"; ao voltar do segundo plano no dia seguinte, passa a
   "Hoje, 29 de dezembro"; sem o jogo 1 na lista, não há card principal e os demais aparecem; com três jogos na grade, todos aparecem; sem
   resposta do backend, mostra só "JB Zooloo".
-- [ ] Card principal: fundo `marca`, raio 28, nome em Lexend 27, subtítulo, `Simbolo` de 128 px com `sobreEscuro` e `Casas` de 50 px. A data é
+- [x] Card principal: fundo `marca`, raio 28, nome em Lexend 27, subtítulo, `Simbolo` de 128 px com `sobreEscuro` e `Casas` de 50 px. A data é
       relida ao focar a tela e quando o `AppState` volta a `active`. Trocar também o nome de reserva `JOGO_DO_BICHO` e os textos
       "Jogo do Bicho" dos testes.
-- [ ] Demais jogos em duas colunas, raio 24. Subtítulo da instantânea: "Sorteio na hora". `testID` `jogo-<sigla>` mantidos.
-- [ ] A tela inteira rola. Conexão, atualização, avisos da banca e venda pendente ficam entre a saudação e o card principal. O aviso
+- [x] Demais jogos em duas colunas, raio 24. Subtítulo da instantânea: "Sorteio na hora". `testID` `jogo-<sigla>` mantidos.
+- [x] A tela inteira rola. Conexão, atualização, avisos da banca e venda pendente ficam entre a saudação e o card principal. O aviso
       de venda pendente usa `erro`, não laranja.
-- [ ] Abas: ícones próprios, pílula de 58 px na aba ativa, texto de 14 px, faixa inferior em `superficie`. Menu e avisos seguem o tema.
-- [ ] Rodar os testes: passam.
+- [x] Abas: ícones próprios, pílula de 58 px na aba ativa, texto de 14 px, faixa inferior em `superficie`. Menu e avisos seguem o tema.
+- [x] Rodar os testes: passam.
 
 ### Tarefa 6: revelação da instantânea
 
 **Arquivos**
-- Alterar: `components/revelacao/{CartaResultado,RevelacaoInstantanea,ChuvaMoedas}.tsx`, `assets/styles/{cores,fontFamily}.ts`
+- Alterar: `components/revelacao/{CartaResultado,RevelacaoInstantanea,ChuvaMoedas,Vagalumes}.tsx`, `assets/styles/{cores,fontFamily}.ts`
 - Teste: `__tests__/components/revelacao/CartaResultado.test.tsx`
 
-- [ ] Ajustar os testes e vê-los falhar: na carta grande, o número aparece em quatro casas; os dígitos fora de `marcado` (quando houver
+- [x] Ajustar os testes e vê-los falhar: na carta grande, o número aparece em quatro casas; os dígitos fora de `marcado` (quando houver
       algum marcado) ficam só com contorno; a última casa é laranja; o selo mostra "Premiado"; número inválido continua em texto.
-- [ ] Carta grande: bicho, "07 · Carneiro" em Lexend, casas de 36 px que cabem nos 200 px da carta e selo `#16324A`. Os dígitos rolam dentro das
+- [x] Carta grande: bicho, "07 · Carneiro" em Lexend, casas de 36 px que cabem nos 200 px da carta e selo `#16324A`. Os dígitos rolam dentro das
       casas com os mesmos tempos. Carta pequena: só cores e fonte.
-- [ ] Botões em pílula com fundo `#C7D8E2` e texto `#0E2231`. Rótulos iguais aos de hoje, inclusive "Ver pule".
-- [ ] Não mudar `useRevelacao.ts`, `efeitos.ts`, `utils/revelacaoInstantanea.ts` nem o modo leve. Remover as chaves antigas de `fontFamily`.
-- [ ] Testes passam. `npm run check` verde. Commit da fase.
+- [x] Botões em pílula com fundo `#C7D8E2` e texto `#0E2231`. Rótulos iguais aos de hoje, inclusive "Ver pule".
+- [x] Não mudar `useRevelacao.ts`, `efeitos.ts`, `utils/revelacaoInstantanea.ts` nem o modo leve. Remover as chaves antigas de `fontFamily`.
+- [x] Testes passam. `npm run check` verde. Commit da fase.
 
 ### Portão 2 — aprovação do dono
 
-- [ ] Capturar splash, login, terminal, Home e revelação (perdedora e premiada), em claro e escuro, no Galaxy A71 e num emulador
+- [x] Capturar splash, login, terminal, Home e revelação (perdedora e premiada), em claro e escuro, no Galaxy A71 e num emulador
       de 360×640, ao lado das pranchas. Não há emulador criado nesta máquina: pedir autorização para baixar a imagem do Android.
-- [ ] Conferir a troca de tema do aparelho com o app aberto e um `Alert` no escuro.
-- [ ] Apresentar e **parar até a resposta**. Registrar no log o que foi aprovado e o que mudou.
+- [x] Conferir a troca de tema do aparelho com o app aberto e um `Alert` no escuro.
+- [x] Apresentar e **parar até a resposta**. Registrar no log o que foi aprovado e o que mudou.
 
 ---
 
@@ -386,3 +386,30 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
   - `Simbolo` abaixo de 32 px vira o Z cheio, como manda a especificação.
   - `expo-symbols` saiu do `package.json`: só as sobras do template o usavam.
   - Até a conversão de cada tela (tarefas 4 a 10), quem não define fundo próprio fica com texto escuro sobre fundo escuro no tema escuro.
+- 2026-12-28 — Tarefa 4 pronta, sem commit (o commit é um por fase). Login e terminal conferidos no A71 em claro e escuro, e em 360×640 simulado
+  no mesmo aparelho. Decisões:
+  - Com edge-to-edge o `adjustResize` do manifest não encolhe a janela: o teclado cobria "Entrar" sem deixar rolar, e o mesmo valia para as
+    outras telas de digitação. O `Screen` agora desconta a altura do teclado no Android. Conferir palpites, prêmios, dezenas, leitura de
+    bilhete, coleta e senha na conversão de cada uma. `LoteDezenasModal` é um `Modal`, fora do `Screen`: tratar na tarefa 7.
+  - O topo do login tem 264 px, mas no máximo 32% da altura da tela: em 360×640 tudo cabe sem rolar.
+  - Títulos nos tamanhos da especificação (28 no login, 20 no terminal); as pranchas usam 27 e 22.
+  - Recriar a Activity com o app aberto quebra a navegação (A81). A lógica de rota é anterior a este plano, mas o erro não foi testado na versão antiga. Não corrigido aqui.
+- 2026-12-28 — Tarefa 5 pronta, sem commit. Home, abas, menu e avisos vistos no A71 em claro e escuro e em 360×640 simulado, com sessão e
+  jogos de exemplo postos no código só para a prova e retirados depois; sem login real. Decisões:
+  - No card principal o nome fica ao lado do Z, não sob ele: em 360 px de largura a posição fixa da prancha sobreporia o texto.
+  - Os cards têm altura mínima (232 e 142 px), não fixa, para crescer com a fonte do aparelho. O rótulo da aba para em 1,2 vez.
+  - Com três jogos na grade, o último ocupa uma coluna e não estica.
+  - No menu, só "Caixa" tem ícone próprio; os outros usam o Ionicons cheio.
+- 2026-12-28 — Tarefa 6 pronta, sem commit: espera a aprovação do dono (portão 2). Revelação vista no A71 com um sorteio de exemplo posto no
+  código só para a prova: premiada, perdedora, modos A e C. Decisões:
+  - A carta tem casas próprias, e não o componente `Casas`: as cores não mudam com o tema e os dígitos rolam dentro delas.
+  - O ciano saiu; "Pular" e o apoio usam o azul-claro dos botões. A placa "1º PRÊMIO" virou pílula azul e subiu para o topo: em
+    360×640 ela cobria a carta.
+  - Rolando, o número fica fora do leitor de tela; parado, é lido inteiro.
+  - Trocar o tema com o app aberto deixava a pílula da aba ativa com a cor do tema anterior, e o texto sumia. O botão da aba agora é
+    recriado na troca. A causa na biblioteca não foi isolada.
+  - Portão 2: 360×640 foi simulado no próprio A71; nenhum emulador foi baixado. O `Alert` no escuro é o do Android, cinza e legível.
+  - No tema claro, as faixas da barra de status e dos botões ficam claras em volta da floresta; a prancha mostra a floresta na tela toda.
+    A cor delas vem do `Screen` de `app/aposta/preview.tsx` (tarefa 7).
+- 2026-12-28 — Portão 2: o dono aprovou a fase 4 como apresentada, sem pedir mudança. As faixas claras em volta da revelação ficam para a
+  tarefa 7. A captura do splash claro não foi repetida neste portão, e o 360×640 foi simulado no A71, sem emulador.

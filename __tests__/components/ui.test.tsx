@@ -1,9 +1,9 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { createRef } from 'react';
-import { Platform, StyleSheet, Text, TextInput } from 'react-native';
+import { Keyboard, Platform, StyleSheet, Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { coresClaras, coresEscuras } from '@/assets/styles/cores';
@@ -72,6 +72,23 @@ describe('Screen', () => {
     expect(cores.map((e) => e.backgroundColor)).toEqual([coresClaras.marcaTopo, coresClaras.fundo]);
     expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
     expect(NavigationBar.setButtonStyleAsync).toHaveBeenLastCalledWith('dark');
+  });
+
+  it('com o teclado aberto o conteúdo encolhe: edge-to-edge anula o adjustResize', () => {
+    const ouvintes: Record<string, (e: any) => void> = {};
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((evento, ouvinte) => {
+      ouvintes[evento] = ouvinte;
+      return { remove: () => delete ouvintes[evento] } as any;
+    });
+    const { toJSON, unmount } = render(<Screen safe="withHeader">{null}</Screen>);
+    const faixa = () => estilo((toJSON() as any).children.at(-1)).height;
+    expect(faixa()).toBe(20);
+    act(() => ouvintes.keyboardDidShow({ endCoordinates: { height: 300 } }));
+    expect(faixa()).toBe(320);
+    act(() => ouvintes.keyboardDidHide({}));
+    expect(faixa()).toBe(20);
+    unmount();
+    expect(ouvintes).toEqual({});
   });
 });
 

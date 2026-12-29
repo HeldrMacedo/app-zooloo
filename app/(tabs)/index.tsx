@@ -1,33 +1,40 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
 import { AvisosBanca } from '@/components/AvisosBanca';
 import { IndicadorConexao } from '@/components/IndicadorConexao';
+import { Casas } from '@/components/ui/casas';
+import { Icone } from '@/components/ui/icone';
+import { Simbolo } from '@/components/ui/logotipo';
 import { Screen } from '@/components/ui/screen';
 import { useAppVersao } from '@/context/AppVersaoContext';
 import { useAuth } from '@/context/AuthContext';
 import { jogoDoItem, useCarrinho } from '@/context/CarrinhoContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ApostaService } from '@/services/apostaService';
 import { aoMudarPendencia, carregarVendaPendente } from '@/services/vendaPendente';
 import type { JogoDisponivel } from '@/types/aposta';
+import { casasDaData } from '@/utils/casasDaData';
 import { FILTRO_BANCA_INSTANTANEO, ehJogoInstantaneo } from '@/utils/jogoInstantaneo';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
-const JOGO_DO_BICHO: JogoDisponivel = { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' };
+const JOGO_DO_BICHO: JogoDisponivel = { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' };
+
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
 
 const SUBTITULOS: Record<number, string> = {
   1: 'Milhar, centena, grupo e mais',
   2: 'Cartela de dezenas',
   3: 'Cartela de dezenas',
   4: 'Cartela de dezenas',
-  [FILTRO_BANCA_INSTANTANEO]: 'Milhar, centena, dezena e grupo na hora',
+  [FILTRO_BANCA_INSTANTANEO]: 'Sorteio na hora',
 };
-
-/** Ícone do card: dado no JB, raio no instantâneo, cartela nos jogos de dezenas. */
-const iconeDoJogo = (filtroBanca: number) =>
-  filtroBanca === 1 ? 'dice-outline' : ehJogoInstantaneo(filtroBanca) ? 'flash-outline' : 'grid-outline';
 
 const abrirJogo = (filtroBanca: number) => {
   if (filtroBanca === 1) {
@@ -40,7 +47,23 @@ const abrirJogo = (filtroBanca: number) => {
   }
 };
 
+/** Data do aparelho, relida ao focar a tela e ao voltar para o app. */
+function useHoje() {
+  const [hoje, setHoje] = useState(() => new Date());
+  useFocusEffect(useCallback(() => setHoje(new Date()), []));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') setHoje(new Date());
+    });
+    return () => sub.remove();
+  }, []);
+  return hoje;
+}
+
 export default function HomeScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
+  const hoje = useHoje();
   const { logout, isLoading, user } = useAuth();
   const primeiroNome = user?.name?.trim().split(/\s+/)[0];
   const { jogo: jogoDoCarrinho, itensQuantidade, limparCarrinho } = useCarrinho();
@@ -165,28 +188,36 @@ export default function HomeScreen() {
     ]);
   };
 
+  const principal = jogos.find((jogo) => jogo.filtro_banca === 1);
+  const demais = jogos.filter((jogo) => jogo.filtro_banca !== 1);
+
   if (isLoading) {
     return (
       <Screen safe="withTabBar" contentStyle={styles.loadingContent}>
-        <ActivityIndicator size="large" color={colors.black} />
+        <ActivityIndicator size="large" color={cores.texto} />
       </Screen>
     );
   }
 
   return (
     <Screen safe="withTabBar">
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerInfo}>
-            <Text style={styles.greeting} numberOfLines={1}>
+            <Text style={styles.greeting} numberOfLines={1} accessibilityRole="header">
               {primeiroNome ? `Olá, ${primeiroNome}` : 'Olá'}
             </Text>
             <Text style={styles.subtitle} numberOfLines={2}>
               O que deseja fazer hoje?
             </Text>
           </View>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={24} color={colors.danger.DEFAULT} />
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={styles.logoutButton}
+            accessibilityRole="button"
+            accessibilityLabel="Sair"
+          >
+            <Icone nome="sair" />
           </TouchableOpacity>
         </View>
 
@@ -203,135 +234,105 @@ export default function HomeScreen() {
             style={styles.avisoPendencia}
             onPress={() => router.push('/aposta/preview')}
           >
-            <Ionicons name="cloud-offline-outline" size={20} color={colors.danger.DEFAULT} />
+            <Ionicons name="cloud-offline" size={20} color={cores.erro} />
             <Text style={styles.avisoPendenciaTexto}>Há uma venda não confirmada. Toque para resolver.</Text>
           </TouchableOpacity>
         )}
 
-        <ScrollView style={styles.actions} contentContainerStyle={styles.actionsContent}>
-          {jogos.map((jogo) => (
+        {principal && (
+          <TouchableOpacity
+            onPress={() => escolherJogo(principal)}
+            style={styles.principal}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            testID={`jogo-${principal.sigla}`}
+          >
+            <View style={styles.principalTopo}>
+              <View style={styles.principalInfo}>
+                <Text style={styles.principalNome}>{principal.nome}</Text>
+                <Text style={styles.principalSubtitulo}>{SUBTITULOS[1]}</Text>
+              </View>
+              <Simbolo tamanho={128} sobreEscuro />
+            </View>
+            <Casas valores={casasDaData(hoje)} sobreEscuro rotulo={`Hoje, ${hoje.getDate()} de ${MESES[hoje.getMonth()]}`} />
+          </TouchableOpacity>
+        )}
+
+        <View style={styles.grade}>
+          {demais.map((jogo) => (
             <TouchableOpacity
               key={jogo.filtro_banca}
               onPress={() => escolherJogo(jogo)}
-              style={[styles.gameCard, jogo.filtro_banca !== 1 && styles.gameCardDezenas]}
+              style={styles.jogo}
               activeOpacity={0.85}
+              accessibilityRole="button"
               testID={`jogo-${jogo.sigla}`}
             >
-              <View style={styles.gameInfo}>
-                <Text style={styles.gameTitle} numberOfLines={2}>
-                  {jogo.nome}
-                </Text>
-                <Text style={styles.gameSubtitle} numberOfLines={2}>
-                  {SUBTITULOS[jogo.filtro_banca] ?? 'Faça sua aposta'}
-                </Text>
-              </View>
-              <View style={[styles.gameIconWrap, jogo.filtro_banca !== 1 && styles.gameIconWrapDezenas]}>
-                <Ionicons
-                  name={iconeDoJogo(jogo.filtro_banca)}
-                  size={32}
-                  color={colors.white}
-                />
+              <Icone nome={ehJogoInstantaneo(jogo.filtro_banca) ? 'instantanea' : 'cartela'} tamanho={34} />
+              <View style={styles.jogoInfo}>
+                <Text style={styles.jogoNome}>{jogo.nome}</Text>
+                <Text style={styles.jogoSubtitulo}>{SUBTITULOS[jogo.filtro_banca] ?? 'Faça sua aposta'}</Text>
               </View>
             </TouchableOpacity>
           ))}
-        </ScrollView>
-      </View>
+        </View>
+      </ScrollView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  loadingContent: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  container: {
-    flex: 1,
-    padding: 24,
-  },
+const useStyles = criarEstilos((cores) => ({
+  loadingContent: { justifyContent: 'center', alignItems: 'center' },
+  container: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 8,
     marginBottom: 12,
   },
-  headerInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  gameInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  greeting: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.gray[900],
-  },
-  subtitle: {
-    color: colors.text.muted,
-    marginTop: 2,
-  },
-  logoutButton: {
-    padding: 12,
-    backgroundColor: colors.red[50],
-    borderRadius: 999,
-  },
+  headerInfo: { flex: 1, marginRight: 12 },
+  greeting: { ...tipografia.titulo, color: cores.texto },
+  subtitle: { ...tipografia.texto, color: cores.textoApoio },
+  logoutButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   avisoPendencia: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
     marginBottom: 16,
-    borderRadius: 12,
-    backgroundColor: colors.yellow[50],
+    borderRadius: 14,
+    backgroundColor: cores.erroFundo,
     borderWidth: 1,
-    borderColor: colors.danger.DEFAULT,
+    borderColor: cores.erro,
   },
-  avisoPendenciaTexto: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.gray[800],
-  },
-  actions: {
-    flex: 1,
-  },
-  actionsContent: {
+  avisoPendenciaTexto: { ...tipografia.apoio, fontFamily: fontFamily.forte, flex: 1, color: cores.erro },
+  principal: {
+    // Mínima, não fixa: com a fonte do aparelho ampliada o card cresce.
+    minHeight: 232,
+    borderRadius: 28,
+    padding: 20,
     gap: 12,
-    paddingBottom: 24,
-  },
-  gameCard: {
-    backgroundColor: colors.blue[600],
-    borderRadius: 16,
-    padding: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: cores.marca,
   },
-  gameCardDezenas: {
-    backgroundColor: colors.brand.primary,
+  principalTopo: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  principalInfo: { flex: 1, gap: 4 },
+  principalNome: { fontFamily: fontFamily.titulo, fontSize: 27, lineHeight: 32, color: cores.branco },
+  principalSubtitulo: { ...tipografia.apoio, color: cores.branco },
+  // 48%: duas colunas sem depender da largura da tela; o último sozinho não estica.
+  grade: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginTop: 12 },
+  jogo: {
+    width: '48%',
+    minHeight: 142,
+    borderRadius: 24,
+    padding: 16,
+    gap: 12,
+    justifyContent: 'space-between',
+    backgroundColor: cores.superficie,
   },
-  gameIconWrapDezenas: {
-    backgroundColor: colors.blue[800],
-  },
-  gameTitle: {
-    color: colors.white,
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  gameSubtitle: {
-    color: colors.blue[100],
-  },
-  gameIconWrap: {
-    backgroundColor: colors.blue[500],
-    padding: 12,
-    borderRadius: 999,
-  },
-});
+  jogoInfo: { gap: 2 },
+  jogoNome: { ...tipografia.texto, fontFamily: fontFamily.forte, color: cores.texto },
+  jogoSubtitulo: { ...tipografia.apoio, color: cores.textoApoio },
+}));

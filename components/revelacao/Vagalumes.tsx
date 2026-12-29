@@ -1,4 +1,4 @@
-import { colors } from '@/assets/styles/colors';
+import { criarEstilos } from '@/hooks/use-tema';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -33,6 +33,7 @@ function Vagalume({ x, y, ms, atraso }: { x: number; y: number; ms: number; atra
   useEffect(() => {
     t.value = withDelay(atraso, withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, [atraso, ms, t]);
+  const styles = useStyles();
   const estilo = useAnimatedStyle(() => ({
     opacity: 0.15 + t.value * 0.75,
     transform: [{ translateY: -18 * t.value }, { scale: 0.6 + t.value * 0.6 }],
@@ -40,12 +41,12 @@ function Vagalume({ x, y, ms, atraso }: { x: number; y: number; ms: number; atra
   return <Animated.View style={[styles.ponto, { left: `${x}%`, top: `${y}%` }, estilo]} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   ponto: {
     position: 'absolute',
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.revelacao.douradoClaro,
+    backgroundColor: cores.revelacao.douradoClaro,
   },
-});
+}));

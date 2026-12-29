@@ -14,6 +14,10 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 - [ ] A80 **Grade dos 25 bichos para escolher o palpite**: ideia da prancha de bichos, fora da
   [identidade visual](active/2026-12-28-identidade-visual.md) porque muda o fluxo da venda. Avaliar depois da homologação.
+- [ ] A81 **Janela recriada com o app aberto derruba a navegação**: "Attempted to navigate before mounting the Root Layout", em
+  `router.replace('/login')` do `app/_layout.tsx`. Reproduzido no A71 mudando a densidade da tela; trocar o tamanho da fonte ou o idioma do
+  aparelho também recria a janela (não testado). Fechar e abrir o app resolve. Ver antes da conferência com fonte ampliada (tarefa 12
+  da [identidade visual](active/2026-12-28-identidade-visual.md)).
 
 - [ ] A72 **Milhar brinde sem ensaio no aparelho** (A08, 2026-12-24): coberta por testes automáticos. Ligar a Milhar Premiada
       num ambiente de teste, vender a partir do mínimo e conferir o item na tela, na reimpressão e na impressora térmica.

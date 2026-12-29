@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
@@ -51,6 +51,32 @@ describe('LoginScreen', () => {
     await waitFor(() =>
       expect(login).toHaveBeenCalledWith({ login: 'admin', password: 'secret' }),
     );
+  });
+
+  it('leitor de tela acha a marca, o título, os campos e a engrenagem', () => {
+    (useAuth as jest.Mock).mockReturnValue({ login: jest.fn() });
+    const { getByLabelText, getByRole, getByTestId } = render(<LoginScreen />);
+    expect(getByLabelText('Zooloo')).toBeTruthy();
+    expect(getByRole('header', { name: 'Bem-vindo' })).toBeTruthy();
+    expect(getByLabelText('Login').props.testID).toBe('login-input');
+    expect(getByLabelText('Senha').props).toMatchObject({ testID: 'senha-input', secureTextEntry: true });
+    expect(getByRole('button', { name: 'Configurações do terminal' })).toBe(getByTestId('login-gear-button'));
+  });
+
+  it('enquanto entra, trava o botão e mostra "Entrando..."', async () => {
+    let terminar;
+    const login = jest.fn(() => new Promise((resolve) => (terminar = resolve)));
+    (useAuth as jest.Mock).mockReturnValue({ login });
+    const { getByTestId, getByText } = render(<LoginScreen />);
+    fireEvent.changeText(getByTestId('login-input'), 'operador');
+    fireEvent.changeText(getByTestId('senha-input'), 'segredo');
+    fireEvent.press(getByTestId('botao-entrar'));
+    expect(getByText('Entrando...')).toBeTruthy();
+    expect(getByTestId('botao-entrar')).toBeBusy();
+    fireEvent.press(getByTestId('botao-entrar'));
+    expect(login).toHaveBeenCalledTimes(1);
+    await act(async () => terminar());
+    expect(getByText('Entrar')).toBeTruthy();
   });
 
   it('expõe IDs estáveis para a jornada Maestro', async () => {

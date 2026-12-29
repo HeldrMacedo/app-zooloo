@@ -1,5 +1,5 @@
-import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
+import { criarEstilos } from '@/hooks/use-tema';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -27,6 +27,7 @@ export default function ChuvaMoedas() {
 }
 
 function Moeda({ x, atraso, ms, altura }: { x: number; atraso: number; ms: number; altura: number }) {
+  const styles = useStyles();
   const queda = useSharedValue(0);
   const giro = useSharedValue(0);
   useEffect(() => {
@@ -44,7 +45,7 @@ function Moeda({ x, atraso, ms, altura }: { x: number; atraso: number; ms: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = criarEstilos((cores) => ({
   moeda: {
     position: 'absolute',
     top: 0,
@@ -52,10 +53,10 @@ const styles = StyleSheet.create({
     height: TAMANHO,
     borderRadius: TAMANHO / 2,
     borderWidth: 3,
-    borderColor: colors.revelacao.douradoClaro,
-    backgroundColor: colors.revelacao.dourado,
+    borderColor: cores.revelacao.douradoClaro,
+    backgroundColor: cores.revelacao.dourado,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cifrao: { color: colors.revelacao.madeira, fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 20 },
-});
+  cifrao: { color: cores.revelacao.madeira, fontFamily: fontFamily.titulo, fontSize: 16, lineHeight: 20 },
+}));

@@ -31,7 +31,7 @@ const comuns = {
     pontilhado: '#888888',
   },
 
-  /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
+  /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado e o azul da marca). */
   revelacao: {
     fundo: '#0B1E3F',
     fundoEscuro: '#050D1F',
@@ -39,8 +39,12 @@ const comuns = {
     douradoClaro: '#FFE08A',
     madeira: '#7A4A22',
     pergaminho: '#F3E3C3',
-    ciano: '#38E1F2',
-    textoCarta: '#3B2410',
+    /** Texto, casa e selo da carta: o azul da marca. */
+    textoCarta: '#16324A',
+    textoApagado: '#5A6874',
+    /** Fundo de botão e texto de apoio sobre a floresta. */
+    claro: '#C7D8E2',
+    claroTexto: '#0E2231',
   },
 };
 
