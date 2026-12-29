@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 
@@ -42,6 +42,27 @@ describe('TerminalScreen', () => {
     await waitFor(() => {
       expect(Clipboard.setStringAsync).toHaveBeenCalledWith('SERIAL-TEST-999');
     });
+  });
+
+  it('confirma a cópia por dois segundos', async () => {
+    const { getByTestId, findByText } = render(<TerminalScreen />);
+    await waitFor(() => getByTestId('terminal-serial-value'));
+    fireEvent.press(getByTestId('terminal-copy-button'));
+    await findByText('Copiado!');
+    // Relógio real: com timers falsos o Jest não encerra este arquivo.
+    await findByText('Copiar serial', {}, { timeout: 3000 });
+  });
+
+  it('enquanto lê e quando não há serial, não deixa copiar', async () => {
+    let responder;
+    (getDeviceSerial as jest.Mock).mockReturnValue(new Promise((resolve) => (responder = resolve)));
+    const { getByTestId, getByRole, queryByTestId, getByText } = render(<TerminalScreen />);
+    expect(getByRole('header', { name: 'Terminal / Dispositivo' })).toBeTruthy();
+    expect(queryByTestId('terminal-serial-value')).toBeNull();
+    expect(getByTestId('terminal-copy-button')).toBeDisabled();
+    await act(async () => responder(null));
+    expect(getByText('Indisponível')).toBeTruthy();
+    expect(getByTestId('terminal-copy-button')).toBeDisabled();
   });
 
   it('volta ao login', async () => {

@@ -1,4 +1,3 @@
-import { colors } from '@/assets/styles/colors';
 import {
   escolherDataInicial,
   filtrarDatasFuturas,
@@ -46,25 +45,27 @@ describe('escolherDataInicial', () => {
 });
 
 describe('montarMarkedDates', () => {
+  const COR = '#123456';
+
   it('habilita e marca cada data disponível', () => {
-    expect(montarMarkedDates(['2026-11-15', '2026-11-16'], null)).toEqual({
+    expect(montarMarkedDates(['2026-11-15', '2026-11-16'], null, COR)).toEqual({
       '2026-11-15': { marked: true, disabled: false, disableTouchEvent: false },
       '2026-11-16': { marked: true, disabled: false, disableTouchEvent: false },
     });
   });
 
   it('destaca a data selecionada', () => {
-    expect(montarMarkedDates(['2026-11-15', '2026-11-16'], '2026-11-16')['2026-11-16']).toEqual({
+    expect(montarMarkedDates(['2026-11-15', '2026-11-16'], '2026-11-16', COR)['2026-11-16']).toEqual({
       marked: true,
       disabled: false,
       disableTouchEvent: false,
       selected: true,
-      selectedColor: colors.blue[600],
+      selectedColor: COR,
     });
   });
 
   it('não habilita data selecionada que não está disponível', () => {
-    expect(montarMarkedDates(['2026-11-15'], '2026-11-20')['2026-11-20']).toBeUndefined();
+    expect(montarMarkedDates(['2026-11-15'], '2026-11-20', COR)['2026-11-20']).toBeUndefined();
   });
 });
 

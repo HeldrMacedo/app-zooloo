@@ -1,6 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
 import { confirmar as perguntar } from '@/components/aposta/confirmar';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ColetaService } from '@/services/coletaService';
 import { reimprimirRecibo } from '@/services/coletaRecibos';
 import type { LancamentoColeta, LancamentosResponse } from '@/types/coleta';
@@ -14,13 +17,14 @@ import {
   Alert,
   FlatList,
   RefreshControl,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 
 export default function LancamentosScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [dados, setDados] = useState<LancamentosResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
@@ -91,23 +95,19 @@ export default function LancamentosScreen() {
     <Screen safe="withHeader" contentStyle={styles.content}>
       {loading && !dados ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error && !dados ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-          <Text style={styles.texto}>{error}</Text>
-          <TouchableOpacity style={styles.botao} onPress={() => carregar()} accessibilityRole="button">
-            <Text style={styles.botaoTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={() => carregar()} />
         </View>
       ) : dados ? (
         <>
           {error ? (
             <View style={styles.aviso} accessibilityRole="alert">
               <Text style={styles.avisoTexto}>{`${error}\nA lista e os totais podem estar desatualizados.`}</Text>
-              <TouchableOpacity onPress={() => carregar()} accessibilityRole="button">
-                <Text style={styles.acaoTexto}>Atualizar</Text>
+              <TouchableOpacity onPress={() => carregar()} accessibilityRole="button" style={styles.acao}>
+                <Text style={[styles.acaoTexto, styles.avisoAcao]}>Atualizar</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -118,7 +118,7 @@ export default function LancamentosScreen() {
           <FlatList
             data={dados.lancamentos}
             keyExtractor={(l) => String(l.lancamento_id)}
-            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar({ puxado: true })} />}
+            refreshControl={<RefreshControl refreshing={atualizando} onRefresh={() => carregar({ puxado: true })} tintColor={cores.texto} />}
             ListEmptyComponent={<Text style={styles.vazio}>Nenhum lançamento hoje.</Text>}
             renderItem={({ item }) => (
               <View style={styles.card}>
@@ -126,7 +126,10 @@ export default function LancamentosScreen() {
                   <Text style={styles.nome}>{item.vendedor_nome}</Text>
                   <Text style={styles.hora}>{formatarDataHora(item.data_hora).slice(-5)}</Text>
                 </View>
-                <Text style={styles.valor}>{`${rotuloTipo(item.tipo)} · ${formatarMoeda(item.valor)}`}</Text>
+                <View style={styles.cardTopo}>
+                  <Text style={styles.tipo}>{rotuloTipo(item.tipo)}</Text>
+                  <Text style={styles.valor}>{formatarMoeda(item.valor)}</Text>
+                </View>
                 {item.observacao ? <Text style={styles.obs}>{item.observacao}</Text> : null}
                 <View style={styles.acoes}>
                   <TouchableOpacity
@@ -135,7 +138,7 @@ export default function LancamentosScreen() {
                     accessibilityLabel={`Reimprimir ${item.vendedor_nome}`}
                     style={styles.acao}
                   >
-                    <Ionicons name="print-outline" size={18} color={colors.blue[600]} />
+                    <Icone nome="imprimir" tamanho={18} cor={cores.link} />
                     <Text style={styles.acaoTexto}>Reimprimir</Text>
                   </TouchableOpacity>
                   {item.permite_exclusao ? (
@@ -145,7 +148,7 @@ export default function LancamentosScreen() {
                       accessibilityLabel={`Excluir ${item.vendedor_nome}`}
                       style={styles.acao}
                     >
-                      <Ionicons name="trash-outline" size={18} color={colors.red[500]} />
+                      <Ionicons name="trash" size={18} color={cores.erro} />
                       <Text style={[styles.acaoTexto, styles.acaoExcluir]}>Excluir</Text>
                     </TouchableOpacity>
                   ) : null}
@@ -159,33 +162,41 @@ export default function LancamentosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, padding: 12, backgroundColor: colors.gray[50] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
-  botao: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, backgroundColor: colors.blue[600] },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  aviso: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, backgroundColor: colors.yellow[50], marginBottom: 8 },
-  avisoTexto: { flex: 1, fontSize: 14, color: colors.gray[800] },
-  resumo: { padding: 12, borderRadius: 10, backgroundColor: colors.blue[50], gap: 2, marginBottom: 8 },
-  resumoLinha: { fontSize: 14, color: colors.gray[700] },
-  vazio: { textAlign: 'center', marginTop: 32, color: colors.gray[500], fontSize: 15 },
+const useStyles = criarEstilos((cores) => ({
+  content: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  aviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: cores.alertaFundo,
+    marginBottom: 12,
+  },
+  avisoTexto: { ...tipografia.apoio, flex: 1, color: cores.alerta },
+  avisoAcao: { color: cores.alerta, textDecorationLine: 'underline' },
+  resumo: { padding: 16, borderRadius: 20, backgroundColor: cores.superficieApoio, gap: 2, marginBottom: 12 },
+  resumoLinha: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], color: cores.texto },
+  vazio: { ...tipografia.texto, textAlign: 'center', marginTop: 32, color: cores.textoApoio },
   card: {
-    padding: 12,
-    marginBottom: 8,
-    borderRadius: 10,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gray[200],
+    padding: 16,
+    marginBottom: 10,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.borda,
     gap: 4,
   },
-  cardTopo: { flexDirection: 'row', justifyContent: 'space-between' },
-  nome: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.gray[900] },
-  hora: { fontSize: 13, color: colors.gray[500] },
-  valor: { fontSize: 15, color: colors.gray[800] },
-  obs: { fontSize: 13, color: colors.gray[500] },
-  acoes: { flexDirection: 'row', gap: 16, marginTop: 4 },
-  acao: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  acaoTexto: { fontSize: 14, color: colors.blue[600], fontWeight: '600' },
-  acaoExcluir: { color: colors.red[500] },
-});
+  cardTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  nome: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, flex: 1, color: cores.texto },
+  hora: { ...tipografia.apoio, color: cores.textoApoio },
+  tipo: { ...tipografia.texto, color: cores.texto },
+  valor: { ...tipografia.valor, fontSize: 18, lineHeight: 24, flexShrink: 1, textAlign: 'right', color: cores.texto },
+  obs: { ...tipografia.apoio, color: cores.textoApoio },
+  acoes: { flexDirection: 'row', gap: 20 },
+  acao: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  acaoTexto: { ...tipografia.rotulo, color: cores.link },
+  acaoExcluir: { color: cores.erro },
+}));

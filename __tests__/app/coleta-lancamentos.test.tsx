@@ -58,8 +58,10 @@ describe('LancamentosScreen (coleta)', () => {
     const { findByText, getByText } = render(<LancamentosScreen />);
     await findByText('Maria');
     expect(getByText('José')).toBeTruthy();
-    expect(getByText('Coleta · R$ 50,00')).toBeTruthy();
-    expect(getByText('Pagamento · R$ 10,00')).toBeTruthy();
+    expect(getByText('Coleta')).toBeTruthy();
+    expect(getByText('R$ 50,00')).toBeTruthy();
+    expect(getByText('Pagamento')).toBeTruthy();
+    expect(getByText('R$ 10,00')).toBeTruthy();
     expect(getByText('troco')).toBeTruthy();
     expect(getByText('Coletas: R$ 50,00')).toBeTruthy();
     expect(getByText('Pagamentos: R$ 10,00')).toBeTruthy();

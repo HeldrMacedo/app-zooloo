@@ -35,12 +35,18 @@ Nenhuma tela lê token direto do storage nem chama `AuthService` (exceto boot mu
 
 - **Verificação:** manual.
 
-## 4. Sem cor literal nas telas
+## 4. Cor e fonte só pelos tokens
 
-Cores vêm de `assets/styles/colors.ts`; fontes de `fontFamily.ts`. Vale para hexadecimal, `rgb()` e
-`hsl()` em `app/` e `components/`; `'transparent'` é permitido.
+Cores vêm de `assets/styles/cores.ts`, que tem a paleta clara e a escura. Estilo com cor é criado com `criarEstilos`
+(`@/hooks/use-tema`), para acompanhar o tema; cor solta no JSX vem de `useTema()`. Cor literal (hexadecimal, `rgb()`, `hsl()`) é
+proibida em `app/` e `components/`; `'transparent'` é permitido.
 
-- **Verificação:** `npm run lint`. Cor por nome (`'red'`) não é detectada: revisão.
+O peso do texto vem da família da fonte (`tipografia.ts`, `fontFamily.ts`), nunca de `fontWeight`. Exceção: os cupons
+`components/PuleTermica.tsx` e `components/relatorio/CupomResultados.tsx`, que usam a fonte monoespaçada do sistema. Os cupons também não mudam
+com o tema: papel branco, texto escuro.
+
+- **Verificação:** `npm run lint` (cor literal e `fontWeight`). Cor por nome (`'red'`) e estilo com cor fora de `criarEstilos` não são
+  detectados: revisão.
 
 ## 5. Imports pelo alias `@/`
 

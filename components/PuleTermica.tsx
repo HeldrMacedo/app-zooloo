@@ -1,5 +1,8 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
 import QrCodeView from '@/components/QrCodeView';
+import { Botao } from '@/components/ui/botao';
+import { Icone } from '@/components/ui/icone';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { PrinterService } from '@/services/PrinterService';
 import { BilheteRegistroResponse } from '@/types/aposta';
 import {
@@ -27,12 +30,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Platform,
   ScrollView,
   Share,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -56,6 +57,8 @@ interface PuleTermicaProps {
 const mono = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
 export default function PuleTermica({ data, onFechar, segundaVia = false, onRepetir, onConsultarResultado }: PuleTermicaProps) {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [printing, setPrinting] = useState(false);
   const [consultando, setConsultando] = useState(false);
   const ticketRef = useRef<View>(null);
@@ -160,8 +163,13 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
     <View style={styles.root}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Comprovante de Aposta</Text>
-        <TouchableOpacity onPress={onFechar} style={styles.closeButton}>
-          <Ionicons name="close" size={24} color={colors.gray[700]} />
+        <TouchableOpacity
+          onPress={onFechar}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Fechar comprovante"
+        >
+          <Icone nome="fechar" />
         </TouchableOpacity>
       </View>
 
@@ -290,43 +298,37 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
 
         <View style={styles.actionsContainer}>
           {onConsultarResultado && falhaResultado(data) && (
-            <TouchableOpacity
+            <Botao
+              variante="contorno"
+              titulo="Consultar resultado"
+              textoCarregando="Consultando..."
+              carregando={consultando}
               onPress={consultarResultado}
-              style={[styles.repetirButton, consultando && styles.printButtonDisabled]}
-              activeOpacity={0.85}
-              disabled={consultando}
+              icone={<Ionicons name="refresh" size={22} color={cores.texto} />}
               testID="pule-consultar-resultado"
-            >
-              <Ionicons name="refresh-outline" size={22} color={colors.gray[700]} />
-              <Text style={styles.repetirButtonText}>{consultando ? 'Consultando...' : 'Consultar resultado'}</Text>
-            </TouchableOpacity>
+            />
           )}
-          <TouchableOpacity
+          <Botao
+            titulo="Imprimir Comprovante"
+            textoCarregando="Imprimindo..."
+            carregando={printing}
             onPress={handleImprimir}
-            style={[styles.printButton, printing && styles.printButtonDisabled]}
-            activeOpacity={0.85}
-            disabled={printing}
-          >
-            {printing ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Ionicons name="print-outline" size={22} color={colors.white} />
-            )}
-            <Text style={styles.printButtonText}>
-              {printing ? 'Imprimindo...' : 'Imprimir Comprovante'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleWhatsApp} style={styles.whatsappButton} activeOpacity={0.85}>
-            <Ionicons name="logo-whatsapp" size={22} color={colors.white} />
-            <Text style={styles.whatsappButtonText}>Compartilhar no WhatsApp</Text>
-          </TouchableOpacity>
-
+            icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
+          />
+          <Botao
+            variante="suave"
+            titulo="Compartilhar no WhatsApp"
+            onPress={handleWhatsApp}
+            icone={<Ionicons name="logo-whatsapp" size={22} color={cores.abaAtivaTexto} />}
+          />
           {onRepetir && (
-            <TouchableOpacity onPress={onRepetir} style={styles.repetirButton} activeOpacity={0.85} testID="pule-repetir">
-              <Ionicons name="repeat-outline" size={22} color={colors.gray[700]} />
-              <Text style={styles.repetirButtonText}>Repetir aposta</Text>
-            </TouchableOpacity>
+            <Botao
+              variante="contorno"
+              titulo="Repetir aposta"
+              onPress={onRepetir}
+              icone={<Icone nome="repetir" tamanho={22} />}
+              testID="pule-repetir"
+            />
           )}
         </View>
       </ScrollView>
@@ -334,42 +336,32 @@ export default function PuleTermica({ data, onFechar, segundaVia = false, onRepe
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.gray[100],
-  },
+// Papel, fonte e medidas do cupom não mudam: a imagem dele é o comprovante do apostador.
+const useStyles = criarEstilos((cores) => ({
+  root: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
+    // Altura do cabeçalho anterior: outra desloca o cupom em fração de pixel e muda 1 px nos módulos do QR da imagem.
+    minHeight: 61,
+    paddingLeft: 16,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.gray[900],
-  },
-  closeButton: {
-    padding: 6,
-  },
+  headerTitle: { ...tipografia.secao, flexShrink: 1, color: cores.texto },
+  closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   scrollContent: {
     padding: 16,
     alignItems: 'center',
   },
   ticket: {
-    backgroundColor: colors.cupom.papel,
+    backgroundColor: cores.cupom.papel,
     padding: 16,
     width: '100%',
     maxWidth: 360,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.cupom.borda,
-    shadowColor: colors.black,
+    borderColor: cores.cupom.borda,
+    shadowColor: cores.preto,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
@@ -378,7 +370,7 @@ const styles = StyleSheet.create({
   },
   mono: {
     fontFamily: mono,
-    color: colors.cupom.texto,
+    color: cores.cupom.texto,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -409,7 +401,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '700',
     fontSize: 12,
-    color: colors.cupom.divisor,
+    color: cores.cupom.divisor,
     marginVertical: 6,
   },
   apostaGroup: {
@@ -425,7 +417,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   dotsText: {
-    color: colors.cupom.pontilhado,
+    color: cores.cupom.pontilhado,
   },
   valorText: {
     fontSize: 13,
@@ -449,7 +441,7 @@ const styles = StyleSheet.create({
   disclaimer: {
     fontSize: 11,
     lineHeight: 15,
-    color: colors.cupom.aviso,
+    color: cores.cupom.aviso,
     marginVertical: 4,
   },
   disclaimerCenter: {
@@ -471,55 +463,4 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     gap: 10,
   },
-  printButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.blue[600],
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    width: '100%',
-  },
-  printButtonDisabled: {
-    opacity: 0.75,
-  },
-  printButtonText: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  whatsappButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.whatsapp,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    width: '100%',
-  },
-  whatsappButtonText: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  repetirButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.gray[100],
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    width: '100%',
-  },
-  repetirButtonText: {
-    color: colors.gray[700],
-    fontSize: 15,
-    fontWeight: '600',
-  },
-});
+}));

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "app-zooloo",
+    "name": "Zooloo",
     "slug": "app-zooloo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,14 +10,14 @@
       "apiBaseUrl": "http://localhost:8888",
       "allowInsecureHttp": true
     },
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#16324A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -26,7 +26,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.appzooloo",
       "usesCleartextTraffic": true,
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
     },
     "web": {
@@ -40,12 +40,24 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 150,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#FAF7F2",
           "dark": {
-            "backgroundColor": "#000000"
+            "image": "./assets/images/splash-icon-escuro.png",
+            "backgroundColor": "#0B1D2C"
           }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/lexend/600SemiBold/Lexend_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/onest/400Regular/Onest_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/onest/500Medium/Onest_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/onest/600SemiBold/Onest_600SemiBold.ttf"
+          ]
         }
       ],
       "expo-web-browser",

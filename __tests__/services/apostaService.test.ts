@@ -274,7 +274,7 @@ describe('ApostaService', () => {
   describe('listarJogos', () => {
     it('chama ModalidadeRestService::jogos e normaliza os campos', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce([
-        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' },
         { filtro_banca: '2', sigla: 'QUI', nome: 'Quininha' },
       ]);
 
@@ -282,7 +282,7 @@ describe('ApostaService', () => {
 
       expect(apiCall).toHaveBeenCalledWith({ class: 'ModalidadeRestService', method: 'jogos' });
       expect(jogos).toEqual([
-        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' },
         { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
       ]);
     });
@@ -297,7 +297,7 @@ describe('ApostaService', () => {
 
     it('guarda o modo do resultado instantâneo do item 5', async () => {
       (apiCall as jest.Mock).mockResolvedValueOnce([
-        { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+        { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' },
         { filtro_banca: 5, sigla: 'INST', nome: 'Mod. Instantânea', modo_resultado: 'A' },
       ]);
 
@@ -328,7 +328,7 @@ describe('ApostaService', () => {
       await ApostaService.listarJogos();
       expect(ApostaService.modoResultadoInstantaneo()).toBe('C');
 
-      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' }]);
+      (apiCall as jest.Mock).mockResolvedValueOnce([{ filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' }]);
       await ApostaService.listarJogos();
       expect(ApostaService.modoResultadoInstantaneo()).toBe('N');
 

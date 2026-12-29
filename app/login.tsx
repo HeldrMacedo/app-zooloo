@@ -1,28 +1,37 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
 import { AtualizacaoBanner } from '@/components/AtualizacaoBanner';
+import { Botao } from '@/components/ui/botao';
+import { Campo } from '@/components/ui/campo';
+import { Icone } from '@/components/ui/icone';
+import { Logotipo } from '@/components/ui/logotipo';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function LoginScreen() {
   const [loginInput, setLoginInput] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
+  const styles = useStyles();
+  const { cores } = useTema();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // 264 na prancha (844 de altura); em tela baixa encolhe para o "Entrar" ficar mais perto da primeira dobra.
+  const alturaTopo = Math.min(264, height * 0.32) - insets.top;
 
   const handleLogin = async () => {
     if (!loginInput.trim() || !password.trim()) {
@@ -40,9 +49,9 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
+    <Screen systemBarColor={cores.marcaTopo} systemBarStyle="light">
       <KeyboardAvoidingView
-        // No Android o manifest ja usa adjustResize; 'height' compensaria duas vezes.
+        // No Android quem encolhe a tela é o Screen; aqui compensaria duas vezes.
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
@@ -51,71 +60,56 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           style={styles.flex}
         >
-          <View style={styles.container}>
-            <AtualizacaoBanner />
+          <View style={[styles.topo, { height: alturaTopo }]}>
+            <Logotipo largura={286} sobreEscuro />
+          </View>
 
-            <View style={styles.header}>
-              <Text style={styles.title}>Bem-vindo</Text>
-              <Text style={styles.subtitle}>Faça login para continuar</Text>
+          <View style={styles.corpo}>
+            <View>
+              <AtualizacaoBanner />
+              <Text style={styles.titulo} accessibilityRole="header">
+                Bem-vindo
+              </Text>
+              <Text style={styles.subtitulo}>Faça login para continuar</Text>
             </View>
 
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.label}>Login</Text>
-                  <TouchableOpacity
-                    onPress={() => router.push('/terminal')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Configurações do terminal"
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                    style={styles.gearButton}
-                    testID="login-gear-button"
-                  >
-                    <MaterialIcons name="settings" size={22} color={colors.text.label} />
-                  </TouchableOpacity>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Digite seu login"
-                  placeholderTextColor={colors.text.placeholder}
-                  value={loginInput}
-                  onChangeText={setLoginInput}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  testID="login-input"
-                />
-              </View>
+            <Campo
+              rotulo="Login"
+              acao={
+                <TouchableOpacity
+                  onPress={() => router.push('/terminal')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Configurações do terminal"
+                  style={styles.engrenagem}
+                  testID="login-gear-button"
+                >
+                  <Icone nome="ajustes" />
+                </TouchableOpacity>
+              }
+              placeholder="Digite seu login"
+              value={loginInput}
+              onChangeText={setLoginInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+              testID="login-input"
+            />
 
-              <View style={styles.fieldGroupLast}>
-                <Text style={styles.label}>Senha</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Digite sua senha"
-                  placeholderTextColor={colors.text.placeholder}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  testID="senha-input"
-                />
-              </View>
+            <Campo
+              rotulo="Senha"
+              placeholder="Digite sua senha"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              testID="senha-input"
+            />
 
-              <TouchableOpacity
-                style={[styles.button, isSubmitting && styles.buttonDisabled]}
-                onPress={handleLogin}
-                disabled={isSubmitting}
-                activeOpacity={0.8}
-                testID="botao-entrar"
-              >
-                {isSubmitting ? (
-                  <View style={styles.buttonContent}>
-                    <ActivityIndicator color={colors.text.inverse} size="small" />
-                    <Text style={styles.buttonTextLoading}>Entrando...</Text>
-                  </View>
-                ) : (
-                  <Text style={styles.buttonText}>Entrar</Text>
-                )}
-              </TouchableOpacity>
-            </View>
+            <Botao
+              titulo="Entrar"
+              onPress={handleLogin}
+              carregando={isSubmitting}
+              textoCarregando="Entrando..."
+              testID="botao-entrar"
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -123,107 +117,20 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  container: {
-    flex: 1,
+const useStyles = criarEstilos((cores) => ({
+  flex: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  topo: {
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 48,
+    paddingHorizontal: 28,
+    backgroundColor: cores.marcaTopo,
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
   },
-  header: {
-    marginBottom: 32,
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
-    textAlign: 'center',
-    color: colors.text.title,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: colors.text.secondary,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 384,
-    backgroundColor: colors.background.card,
-    borderRadius: 16,
-    padding: 24,
-    // iOS
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    // Android
-    elevation: 4,
-  },
-  fieldGroup: {
-    marginBottom: 16,
-  },
-  fieldGroupLast: {
-    marginBottom: 24,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.text.label,
-  },
-  gearButton: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text.body,
-    backgroundColor: colors.background.input,
-  },
-  button: {
-    width: '100%',
-    paddingVertical: 16,
-    borderRadius: 8,
-    backgroundColor: colors.brand.primary,
-  },
-  buttonDisabled: {
-    backgroundColor: colors.gray[400],
-  },
-  buttonContent: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: colors.text.inverse,
-    fontWeight: '600',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  buttonTextLoading: {
-    color: colors.text.inverse,
-    fontWeight: '600',
-    fontSize: 16,
-    marginLeft: 8,
-  },
-});
+  corpo: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 28, gap: 20 },
+  titulo: { ...tipografia.titulo, color: cores.texto },
+  subtitulo: { ...tipografia.texto, color: cores.textoApoio, marginTop: 4 },
+  // Toque de 44 sem empurrar a linha do rótulo.
+  engrenagem: { width: 44, height: 44, margin: -10, alignItems: 'center', justifyContent: 'center' },
+}));

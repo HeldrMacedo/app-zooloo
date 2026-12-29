@@ -1,22 +1,18 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { Icone } from '@/components/ui/icone';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { getDeviceSerial } from '@/services/deviceSerial';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 export default function TerminalScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [serial, setSerial] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -60,167 +56,98 @@ export default function TerminalScreen() {
 
   return (
     <Screen>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.headerRow}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.cabecalho}>
           <TouchableOpacity
             onPress={handleVoltar}
             accessibilityRole="button"
             accessibilityLabel="Voltar"
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            style={styles.backButton}
+            style={styles.voltar}
             testID="terminal-back-button"
           >
-            <MaterialIcons name="arrow-back" size={24} color={colors.text.body} />
+            <Icone nome="voltar" />
           </TouchableOpacity>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.titulo} accessibilityRole="header">
             Terminal / Dispositivo
           </Text>
-          <View style={styles.backButton} />
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.help}>
+        <View style={styles.corpo}>
+          <View style={styles.marca}>
+            <View style={styles.casas}>
+              <View style={styles.casa} />
+              <View style={styles.casa} />
+              <View style={styles.casa} />
+              <View style={[styles.casa, styles.casaDestaque]} />
+            </View>
+          </View>
+
+          <Text style={styles.ajuda}>
             Este número de serial identifica o aparelho de venda. Ele precisa estar cadastrado
             no sistema Zooloo (Cadastros → Terminal) para permitir login e emissão de apostas.
           </Text>
 
-          <Text style={styles.serialLabel}>Serial do dispositivo</Text>
+          <View style={styles.grupoSerial}>
+            <Text style={styles.rotulo}>Serial do dispositivo</Text>
+            <View style={styles.caixaSerial}>
+              {loading ? (
+                <ActivityIndicator color={cores.texto} />
+              ) : (
+                <Text style={styles.serial} selectable testID="terminal-serial-value">
+                  {serial ?? 'Indisponível'}
+                </Text>
+              )}
+            </View>
+          </View>
 
-          {loading ? (
-            <ActivityIndicator color={colors.brand.primary} style={styles.loader} />
-          ) : (
-            <Text style={styles.serialValue} selectable testID="terminal-serial-value">
-              {serial ?? 'Indisponível'}
-            </Text>
-          )}
-
-          <TouchableOpacity
-            style={[styles.button, (!serial || loading) && styles.buttonDisabled]}
-            onPress={handleCopy}
-            disabled={!serial || loading}
-            activeOpacity={0.8}
-            testID="terminal-copy-button"
-          >
-            <MaterialIcons
-              name={copied ? 'check' : 'content-copy'}
-              size={18}
-              color={colors.text.inverse}
+          <View style={styles.acoes}>
+            <Botao
+              titulo={copied ? 'Copiado!' : 'Copiar serial'}
+              icone={copied ? <Icone nome="sucesso" tamanho={20} cor={cores.botaoTexto} /> : null}
+              onPress={handleCopy}
+              disabled={!serial || loading}
+              testID="terminal-copy-button"
             />
-            <Text style={styles.buttonText}>{copied ? 'Copiado!' : 'Copiar serial'}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.secondaryButton}
-            onPress={() => router.replace('/login')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.secondaryButtonText}>Voltar ao login</Text>
-          </TouchableOpacity>
+            <Botao titulo="Voltar ao login" variante="contorno" onPress={() => router.replace('/login')} />
+          </View>
         </View>
       </ScrollView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
+const useStyles = criarEstilos((cores) => ({
+  scrollContent: { flexGrow: 1 },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16 },
+  voltar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  titulo: { ...tipografia.secao, color: cores.texto, flex: 1 },
+  corpo: {
     flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text.title,
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: colors.background.card,
-    borderRadius: 16,
-    padding: 24,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  help: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.text.secondary,
-    marginBottom: 24,
-  },
-  serialLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.text.label,
-    marginBottom: 8,
-  },
-  serialValue: {
-    fontSize: 16,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    color: colors.text.body,
-    backgroundColor: colors.gray[50],
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 20,
-  },
-  loader: {
-    marginVertical: 24,
-  },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 8,
-    backgroundColor: colors.brand.primary,
-    marginBottom: 12,
+    maxWidth: 480,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 12,
+    paddingBottom: 32,
+    gap: 24,
   },
-  buttonDisabled: {
-    backgroundColor: colors.gray[400],
+  marca: { height: 200, borderRadius: 28, backgroundColor: cores.marca, alignItems: 'center', justifyContent: 'center' },
+  casas: { width: 116, flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  casa: { width: 50, height: 50, borderRadius: 25, backgroundColor: cores.casa },
+  casaDestaque: { backgroundColor: cores.destaque },
+  ajuda: { ...tipografia.texto, color: cores.texto },
+  grupoSerial: { gap: 8 },
+  rotulo: { ...tipografia.rotulo, color: cores.texto },
+  caixaSerial: {
+    minHeight: 60,
+    justifyContent: 'center',
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    borderRadius: 14,
+    backgroundColor: cores.superficie,
   },
-  buttonText: {
-    color: colors.text.inverse,
-    fontWeight: '600',
-    fontSize: 16,
-    marginLeft: 8,
-  },
-  secondaryButton: {
-    width: '100%',
-    paddingVertical: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    color: colors.text.label,
-    fontWeight: '600',
-    fontSize: 16,
-  },
-});
+  serial: { fontFamily: fontFamily.forte, fontSize: 20, letterSpacing: 0.8, fontVariant: ['tabular-nums'], color: cores.texto },
+  // Embaixo da tela, como na prancha; em tela baixa vem logo após o serial.
+  acoes: { gap: 12, marginTop: 'auto' },
+}));

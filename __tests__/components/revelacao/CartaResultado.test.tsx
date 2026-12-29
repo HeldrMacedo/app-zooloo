@@ -1,7 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { colors } from '@/assets/styles/colors';
+import { coresClaras as cores } from '@/assets/styles/cores';
 import CartaResultado from '@/components/revelacao/CartaResultado';
+import type { Destaque } from '@/utils/revelacaoInstantanea';
 
 jest.mock('@/services/PrinterService', () => ({
   PrinterService: { isInternalPrinterAvailable: jest.fn() },
@@ -46,7 +47,7 @@ it('grupo sem imagem mostra o número; sem grupo, traço', () => {
 });
 
 it('moldura dourada na premiada e sempre no 1º prêmio aberto', () => {
-  const borda = { borderColor: colors.revelacao.dourado };
+  const borda = { borderColor: cores.revelacao.dourado };
   const { getByTestId, rerender } = render(
     <CartaResultado carta={{ ...carta, premiada: false }} destaque="milhar" fase="aberta" animada={false} leve />,
   );
@@ -84,14 +85,58 @@ it('número fora do formato aparece como veio, mesmo rolando', () => {
   expect(getByTestId('carta-numero-1')).toHaveTextContent('12a');
 });
 
-it('a parte não apostada fica num cinza apagado; a marcada, na cor cheia (sem opacity aninhado)', () => {
-  const { getByTestId, getByText } = render(
-    <CartaResultado carta={carta} destaque="centena" fase="aberta" animada={false} leve={false} />,
+describe('número em casas na carta grande', () => {
+  const casas = (tela: ReturnType<typeof render>) => [0, 1, 2, 3].map((i) => tela.getByTestId(`carta-casa-1-${i}`, { includeHiddenElements: true }));
+  const abrir = (destaque: Destaque, extra = {}) =>
+    render(<CartaResultado carta={carta} destaque={destaque} fase="aberta" animada={false} leve={false} {...extra} />);
+  const contorno = { backgroundColor: 'transparent', borderColor: cores.revelacao.textoCarta };
+  const cheia = { backgroundColor: cores.revelacao.textoCarta };
+  const laranja = { backgroundColor: cores.destaque };
+
+  it('quatro casas de 36 px que cabem na carta, com o número lido inteiro', () => {
+    const tela = abrir('milhar');
+    casas(tela).forEach((c, i) => {
+      expect(c).toHaveStyle({ width: 36, height: 36 });
+      expect(c).toHaveTextContent('2545'[i]);
+    });
+    expect(tela.getByLabelText('2545')).toBeTruthy();
+  });
+
+  it.each([
+    ['milhar', [cheia, cheia, cheia, laranja]],
+    ['centena', [contorno, cheia, cheia, laranja]],
+    ['dezena', [contorno, contorno, cheia, laranja]],
+    // Grupo não marca dígito: nenhum fica apagado.
+    ['grupo', [cheia, cheia, cheia, laranja]],
+  ] as const)('%s: fora da parte apostada fica só o contorno; a última é laranja', (destaque, estilos) => {
+    casas(abrir(destaque)).forEach((c, i) => expect(c).toHaveStyle(estilos[i]));
+  });
+
+  it('os dígitos rolam dentro das mesmas casas, sem entregar o número ao leitor de tela', () => {
+    const tela = abrir('centena', { fase: 'rolando', animada: true });
+    casas(tela).forEach((c, i) => expect(c).toHaveStyle([contorno, cheia, cheia, laranja][i]));
+    expect(tela.queryByTestId('carta-numero-1')).toBeNull();
+    expect(tela.queryByLabelText('2545', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('número fora do formato e carta pequena continuam em texto', () => {
+    const invalida = abrir('milhar', { carta: { ...carta, numero: '12a', numeroValido: false } });
+    expect(invalida.queryByTestId('carta-casa-1-0')).toBeNull();
+    expect(invalida.getByTestId('carta-numero-1')).toHaveTextContent('12a');
+    invalida.unmount();
+    const pequena = abrir('centena', { pequena: true });
+    expect(pequena.queryByTestId('carta-casa-1-0')).toBeNull();
+    expect(pequena.getByTestId('carta-numero-1')).toHaveStyle({ color: cores.revelacao.textoApagado });
+    expect(pequena.getByText('545')).toHaveStyle({ color: cores.revelacao.textoCarta });
+  });
+});
+
+it('grupo com dois dígitos na carta grande e selo "Premiado"', () => {
+  const { getByText, getByTestId } = render(
+    <CartaResultado carta={{ ...carta, grupo: 7, grupoDescricao: 'Carneiro' }} destaque="milhar" fase="aberta" animada={false} leve />,
   );
-  expect(getByTestId('carta-numero-1')).toHaveStyle({ color: colors.gray[500] });
-  expect(getByTestId('carta-numero-1')).not.toHaveStyle({ opacity: expect.anything() });
-  expect(getByText('545')).toHaveStyle({ color: colors.revelacao.textoCarta });
-  expect(getByText('545')).not.toHaveStyle({ opacity: expect.anything() });
+  expect(getByText('07 · Carneiro')).toBeTruthy();
+  expect(getByTestId('carta-premiada-1')).toHaveTextContent('Premiado');
 });
 
 it('carta pequena usa fontes menores pra não cortar bicho, placa e grupo', () => {

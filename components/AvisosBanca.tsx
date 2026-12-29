@@ -1,16 +1,19 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { criarEstilos } from '@/hooks/use-tema';
 import { ApiError } from '@/services/apiClient';
 import { CircularService } from '@/services/circularService';
 import type { Circular } from '@/types/circular';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, Modal, ScrollView, Text, View } from 'react-native';
 
 /**
  * Avisos não lidos da banca, um por vez, na home: ao entrar e ao voltar para o app. Nunca bloqueia a
  * venda: falha na consulta não mostra nada e "Depois" fecha até a próxima abertura.
  */
 export function AvisosBanca() {
+  const styles = useStyles();
   const [avisos, setAvisos] = useState<Circular[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -95,27 +98,19 @@ export function AvisosBanca() {
             <Text style={styles.texto}>{aviso.mensagem}</Text>
           </ScrollView>
           {erro !== '' && <Text style={styles.erro}>{erro}</Text>}
-          <TouchableOpacity testID="aviso-li" accessibilityRole="button" disabled={enviando} onPress={ler} style={styles.botao}>
-            <Text style={styles.botaoTexto}>{enviando ? 'Registrando...' : 'Li'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity testID="aviso-depois" accessibilityRole="button" onPress={fechar} style={styles.depois}>
-            <Text style={styles.depoisTexto}>Depois</Text>
-          </TouchableOpacity>
+          <Botao testID="aviso-li" titulo="Li" onPress={ler} carregando={enviando} textoCarregando="Registrando..." />
+          <Botao testID="aviso-depois" titulo="Depois" variante="contorno" onPress={fechar} />
         </View>
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  fundo: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: colors.overlay.escuro },
-  caixa: { maxHeight: '85%', backgroundColor: colors.white, borderRadius: 12, padding: 20, gap: 12 },
-  titulo: { fontSize: 18, fontWeight: '700', color: colors.gray[800], textAlign: 'center' },
+const useStyles = criarEstilos((cores) => ({
+  fundo: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: cores.veu },
+  caixa: { maxHeight: '85%', backgroundColor: cores.superficie, borderRadius: 24, padding: 20, gap: 12 },
+  titulo: { ...tipografia.secao, color: cores.texto, textAlign: 'center' },
   rolagem: { flexGrow: 0, flexShrink: 1 },
-  texto: { fontSize: 16, lineHeight: 24, color: colors.gray[700] },
-  erro: { fontSize: 14, color: colors.danger.DEFAULT, textAlign: 'center' },
-  botao: { minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.blue[600] },
-  botaoTexto: { fontSize: 18, fontWeight: '700', color: colors.white },
-  depois: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  depoisTexto: { fontSize: 16, fontWeight: '600', color: colors.gray[600] },
-});
+  texto: { ...tipografia.texto, color: cores.texto },
+  erro: { ...tipografia.apoio, color: cores.erro, textAlign: 'center' },
+}));

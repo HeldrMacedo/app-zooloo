@@ -186,7 +186,7 @@ describe('PremiosScreen', () => {
       fireEvent.press(getByText('Adicionar Intervalo'));
       expect(queryByLabelText(RESETAR)).toBeTruthy();
 
-      fireEvent.press(getByTestId('icon-trash-outline'));
+      fireEvent.press(getByTestId('icon-trash'));
       expect(queryByLabelText(/resetar/i)).toBeNull();
     });
 
@@ -202,7 +202,7 @@ describe('PremiosScreen', () => {
       fireEvent(UNSAFE_getByType(Switch), 'valueChange', true);
       fireEvent.changeText(getByPlaceholderText('0,00'), '2');
       fireEvent.press(getByText('Adicionar Intervalo'));
-      expect(getAllByTestId('icon-trash-outline')).toHaveLength(2);
+      expect(getAllByTestId('icon-trash')).toHaveLength(2);
       expect(getByText('R$ 6,50')).toBeTruthy();
       // Terceiro valor digitado e ainda não adicionado.
       fireEvent.changeText(getByPlaceholderText('0,00'), '9');
@@ -210,7 +210,7 @@ describe('PremiosScreen', () => {
       fireEvent.press(getByLabelText(RESETAR));
 
       expect(queryByText('Intervalos Adicionados:')).toBeNull();
-      expect(queryByTestId('icon-trash-outline')).toBeNull();
+      expect(queryByTestId('icon-trash')).toBeNull();
       expect(getByPlaceholderText('0,00').props.value).toBe('');
       expect(UNSAFE_getByType(Switch).props.value).toBe(false);
       expect(getByText('Do 1º ao 1º prêmio.')).toBeTruthy();
@@ -279,10 +279,10 @@ describe('PremiosScreen', () => {
       fireEvent.press(getByText('3'));
       fireEvent.changeText(getByPlaceholderText('0,00'), '1');
       fireEvent.press(getByText('Adicionar Intervalo'));
-      expect(getAllByTestId('icon-trash-outline')).toHaveLength(2);
+      expect(getAllByTestId('icon-trash')).toHaveLength(2);
 
-      fireEvent.press(getAllByTestId('icon-trash-outline')[1]);
-      expect(getAllByTestId('icon-trash-outline')).toHaveLength(1);
+      fireEvent.press(getAllByTestId('icon-trash')[1]);
+      expect(getAllByTestId('icon-trash')).toHaveLength(1);
 
       fireEvent.press(getByText('3'));
       fireEvent.changeText(getByPlaceholderText('0,00'), '2');

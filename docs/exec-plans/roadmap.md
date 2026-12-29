@@ -39,6 +39,7 @@ kanban-plugin: board
 
 ## ✅ Concluído
 
+- [x] Identidade visual em todas as telas, claro e escuro [[2026-12-28-identidade-visual]] #visual ✅ 2026-12-29
 - [x] P3 — Diagnóstico da assinatura Android [[2026-12-22-dt-release]] #divida-tecnica ✅ 2026-12-26
 - [x] P2 — Cobertura por arquivo e jornada Maestro [[2026-12-22-dt-cobertura]] #divida-tecnica ✅ 2026-12-26
 - [x] P2 — Regras de código, contratos e automação de PR [[2026-12-22-dt-qualidade]] #divida-tecnica ✅ 2026-12-26

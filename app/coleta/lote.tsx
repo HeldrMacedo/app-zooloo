@@ -1,6 +1,10 @@
-import { colors } from '@/assets/styles/colors';
+import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import { confirmar as perguntar } from '@/components/aposta/confirmar';
+import { Botao } from '@/components/ui/botao';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
 import { Screen } from '@/components/ui/screen';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ColetaService } from '@/services/coletaService';
 import {
   assinaturaLancamento,
@@ -14,14 +18,12 @@ import { imprimirPrimeirasVias, registrarPendentes } from '@/services/coletaReci
 import type { NovoLancamento, SaldoPonto, TipoLancamento } from '@/types/coleta';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { parseValor, rotuloSaldo, rotuloTipo } from '@/utils/coletaHelpers';
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -44,6 +46,8 @@ function mensagemComPonto(msg: string, itens: ItemLote[]): string {
 }
 
 export default function LoteScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const [pontos, setPontos] = useState<SaldoPonto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -181,15 +185,11 @@ export default function LoteScreen() {
     <Screen safe="withHeader" contentStyle={styles.content}>
       {loading && pontos.length === 0 ? (
         <View style={styles.center} testID="loading-indicator">
-          <ActivityIndicator size="large" color={colors.blue[600]} />
+          <ActivityIndicator size="large" color={cores.texto} />
         </View>
       ) : error && pontos.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-          <Text style={styles.texto}>{error}</Text>
-          <TouchableOpacity style={styles.botao} onPress={carregar} accessibilityRole="button">
-            <Text style={styles.botaoTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+          <ErroComRepetir mensagem={error} onRepetir={carregar} />
         </View>
       ) : (
         <>
@@ -206,91 +206,89 @@ export default function LoteScreen() {
                   <Text style={styles.detalhe}>{rotuloSaldo(item.saldo_atual)}</Text>
                   {divergencia(item) ? <Text style={styles.divergencia}>{`O saldo indica ${divergencia(item)}`}</Text> : null}
                 </View>
-                <TouchableOpacity
-                  style={[styles.tipo, tipoDe(item) === 'pagamento' && styles.tipoPagamento]}
-                  onPress={() =>
-                    setTipos((t) => ({ ...t, [item.vendedor_id]: tipoDe(item) === 'coleta' ? 'pagamento' : 'coleta' }))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tipo ${item.nome}: ${rotuloTipo(tipoDe(item))}${divergencia(item) ? `. O saldo indica ${divergencia(item)}` : ''}`}
-                >
-                  <Text style={styles.tipoTexto}>{rotuloTipo(tipoDe(item))}</Text>
-                </TouchableOpacity>
-                <TextInput
-                  style={styles.input}
-                  value={valores[item.vendedor_id] ?? ''}
-                  onChangeText={(t) => digitarValor(item, t)}
-                  placeholder="0,00"
-                  keyboardType="decimal-pad"
-                  accessibilityLabel={`Valor ${item.nome}`}
-                />
+                <View style={styles.controles}>
+                  <TouchableOpacity
+                    style={[styles.tipo, tipoDe(item) === 'pagamento' && styles.tipoPagamento]}
+                    onPress={() =>
+                      setTipos((t) => ({ ...t, [item.vendedor_id]: tipoDe(item) === 'coleta' ? 'pagamento' : 'coleta' }))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tipo ${item.nome}: ${rotuloTipo(tipoDe(item))}${divergencia(item) ? `. O saldo indica ${divergencia(item)}` : ''}`}
+                  >
+                    <Text style={[styles.tipoTexto, tipoDe(item) === 'pagamento' && styles.tipoTextoPagamento]}>{rotuloTipo(tipoDe(item))}</Text>
+                  </TouchableOpacity>
+                  <TextInput
+                    style={styles.input}
+                    value={valores[item.vendedor_id] ?? ''}
+                    onChangeText={(t) => digitarValor(item, t)}
+                    placeholder="0,00"
+                    placeholderTextColor={cores.textoApoio}
+                    keyboardType="decimal-pad"
+                    accessibilityLabel={`Valor ${item.nome}`}
+                  />
+                </View>
               </View>
             )}
           />
-          <TouchableOpacity
-            style={[styles.botao, styles.botaoLancar, ocupado && styles.desabilitado]}
-            onPress={confirmar}
-            disabled={ocupado}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: ocupado, busy: ocupado }}
-          >
-            {ocupado ? <ActivityIndicator color={colors.white} /> : null}
-            <Text style={styles.botaoTexto}>
-              {preenchidos.length > 0 ? `Lançar ${preenchidos.length}` : 'Lançar'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.rodape}>
+            <Botao
+              titulo={preenchidos.length > 0 ? `Lançar ${preenchidos.length}` : 'Lançar'}
+              onPress={confirmar}
+              carregando={ocupado}
+            />
+          </View>
         </>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, padding: 12, backgroundColor: colors.gray[50] },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
-  vazio: { textAlign: 'center', marginTop: 32, color: colors.gray[500], fontSize: 15 },
+const useStyles = criarEstilos((cores) => ({
+  content: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  vazio: { ...tipografia.texto, textAlign: 'center', marginTop: 32, color: cores.textoApoio },
   linha: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
-    padding: 10,
-    marginBottom: 8,
-    borderRadius: 10,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.gray[200],
+    padding: 12,
+    marginBottom: 10,
+    borderRadius: 20,
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.borda,
   },
-  linhaInfo: { flex: 1, gap: 2 },
-  nome: { fontSize: 15, fontWeight: '600', color: colors.gray[900] },
-  detalhe: { fontSize: 12, color: colors.gray[500] },
-  divergencia: { fontSize: 12, fontWeight: '600', color: colors.red[500] },
-  tipo: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.blue[600] },
-  tipoPagamento: { backgroundColor: colors.green[700] },
-  tipoTexto: { color: colors.white, fontSize: 12, fontWeight: '600' },
+  linhaInfo: { flexShrink: 1, gap: 2 },
+  controles: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' },
+  nome: { ...tipografia.rotulo, color: cores.texto },
+  detalhe: { ...tipografia.apoio, fontVariant: ['tabular-nums'], color: cores.textoApoio },
+  divergencia: { ...tipografia.apoio, fontFamily: fontFamily.forte, color: cores.erro },
+  tipo: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: cores.botao,
+    backgroundColor: cores.botao,
+  },
+  tipoPagamento: { borderColor: cores.texto, backgroundColor: 'transparent' },
+  tipoTexto: { ...tipografia.apoio, fontFamily: fontFamily.forte, color: cores.botaoTexto },
+  tipoTextoPagamento: { color: cores.texto },
   input: {
     width: 96,
-    borderWidth: 1,
-    borderColor: colors.gray[300],
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: cores.bordaCampo,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    fontFamily: fontFamily.forte,
+    fontVariant: ['tabular-nums'],
     fontSize: 16,
     textAlign: 'right',
-    backgroundColor: colors.white,
+    color: cores.texto,
+    backgroundColor: cores.superficie,
   },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoLancar: { marginTop: 8 },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  desabilitado: { opacity: 0.6 },
-});
+  rodape: { paddingTop: 8 },
+}));

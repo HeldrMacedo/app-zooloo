@@ -123,7 +123,7 @@ noturna azul-escura com vagalumes, moedas de ouro na comemoração. Referência 
   cartas reveladas pousam; topo com o cabeçalho do item ("Milhar — 2545, 6545", "Item 1/2");
   botão "Pular" no canto.
 - **Frente da carta:** cabeça do bicho, placa "1º" a "5º", milhar grande em dígitos de slot, nome
-  do grupo. Cores dos tokens de `assets/styles/colors.ts` (tokens novos entram lá).
+  do grupo. Cores do grupo `revelacao` de `assets/styles/cores.ts` (tokens novos entram lá).
 - **Verso:** folhagem com "?" ou logo da banca.
 
 ### Roteiro de animação (modo `A`)
@@ -136,7 +136,7 @@ Cada carta do 5º ao 2º, cerca de 2,2 s:
 4. Milhar rola como slot; dígitos travam da esquerda para a direita, 120 ms entre eles (~700 ms).
    Tique durante a rolagem e "clack" em cada trava.
 5. Destaque da parte apostada (ver "Roteiro").
-6. Carta premiada: borda dourada, selo "PREMIADO", som de acerto, vibração forte.
+6. Carta premiada: borda dourada, selo "Premiado", som de acerto, vibração forte.
 7. Carta encolhe para o seu espaço na faixa (400 ms).
 
 1º prêmio, cerca de 4,5 s: a placa "1º PRÊMIO" desce com rufar de tambor

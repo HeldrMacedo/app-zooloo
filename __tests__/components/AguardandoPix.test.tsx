@@ -1,11 +1,14 @@
 // @ts-nocheck
+import { coresEscuras } from '@/assets/styles/cores';
 import AguardandoPix from '@/components/aposta/AguardandoPix';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { PagamentoService } from '@/services/pagamentoService';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, StyleSheet } from 'react-native';
 
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
 jest.mock('@/services/pagamentoService', () => ({ PagamentoService: { consultarPix: jest.fn() } }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })) }));
 
@@ -40,6 +43,14 @@ it('abre o checkout uma vez, mostra valor e contagem, e reabre pelo botão', asy
   await act(async () => fireEvent.press(tela.getByTestId('abrir-pix')));
   expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(2);
   expect(Alert.alert).toHaveBeenCalledWith('Não foi possível abrir o Pix', expect.any(String));
+});
+
+it('segue o tema escuro', async () => {
+  useColorScheme.mockReturnValue('dark');
+  const tela = render(<AguardandoPix {...props()} />);
+  await avancar(0);
+  expect(StyleSheet.flatten(tela.getByTestId('pix-valor').props.style).color).toBe(coresEscuras.texto);
+  useColorScheme.mockReturnValue('light');
 });
 
 it('consulta com intervalo crescente e, ao voltar do navegador, na hora', async () => {

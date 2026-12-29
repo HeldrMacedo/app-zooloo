@@ -1,8 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { useOpcoesCabecalho } from '@/components/ui/cabecalho';
 import { useAuth } from '@/context/AuthContext';
 import { Redirect, Stack } from 'expo-router';
 
 export default function ColetaLayout() {
+  const opcoes = useOpcoesCabecalho();
   const { coletor, isLoading } = useAuth();
 
   // Só o coletor entra (menu escondido não basta: deep link e router.push chegam aqui).
@@ -11,14 +12,7 @@ export default function ColetaLayout() {
   if (!coletor) return <Redirect href="/(tabs)" />;
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.brand.system },
-        headerTintColor: colors.white,
-        headerTitleStyle: { fontWeight: 'bold' },
-        headerBackTitle: 'Voltar',
-      }}
-    >
+    <Stack screenOptions={{ ...opcoes, headerBackTitle: 'Voltar' }}>
       <Stack.Screen name="index" options={{ title: 'Saldos dos pontos' }} />
       <Stack.Screen name="lancamento" options={{ title: 'Lançamento' }} />
       <Stack.Screen name="lote" options={{ title: 'Lançamento em lote' }} />

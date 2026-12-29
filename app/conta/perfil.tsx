@@ -1,6 +1,9 @@
-import { colors } from '@/assets/styles/colors';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { ErroComRepetir } from '@/components/ui/erro-com-repetir';
 import { Screen } from '@/components/ui/screen';
 import { useAuth } from '@/context/AuthContext';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { ContaService } from '@/services/contaService';
 import type { PerfilVendedor } from '@/types/conta';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
@@ -11,20 +14,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
-  StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
-const Linha = ({ rotulo, valor }: { rotulo: string; valor: string }) => (
-  <View style={styles.linha}>
-    <Text style={styles.rotulo}>{rotulo}</Text>
-    <Text style={styles.valor}>{valor}</Text>
-  </View>
-);
+const Linha = ({ rotulo, valor }: { rotulo: string; valor: string }) => {
+  const styles = useStyles();
+  return (
+    <View style={styles.linha}>
+      <Text style={styles.rotulo}>{rotulo}</Text>
+      <Text style={styles.valor}>{valor}</Text>
+    </View>
+  );
+};
 
 export default function PerfilScreen() {
+  const styles = useStyles();
+  const { cores } = useTema();
   const { user, terminal } = useAuth();
   const [perfil, setPerfil] = useState<PerfilVendedor | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +58,7 @@ export default function PerfilScreen() {
   }, [carregar]);
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.content}>
+    <Screen safe="withHeader">
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.cartao}>
           <Linha rotulo="Usuário" valor={user?.login ?? '—'} />
@@ -61,20 +67,10 @@ export default function PerfilScreen() {
 
         {loading ? (
           <View style={styles.center} testID="loading-indicator">
-            <ActivityIndicator size="large" color={colors.blue[600]} />
+            <ActivityIndicator size="large" color={cores.texto} />
           </View>
         ) : error ? (
-          <View style={styles.center}>
-            <Ionicons name="alert-circle-outline" size={40} color={colors.red[500]} />
-            <Text style={styles.texto}>{error}</Text>
-            <TouchableOpacity
-              style={styles.botaoSecundario}
-              onPress={carregar}
-              accessibilityRole="button"
-            >
-              <Text style={styles.botaoSecundarioTexto}>Tentar novamente</Text>
-            </TouchableOpacity>
-          </View>
+          <ErroComRepetir mensagem={error} onRepetir={carregar} />
         ) : perfil ? (
           <View style={styles.cartao}>
             <Linha rotulo="Vendedor" valor={perfil.nome} />
@@ -94,28 +90,23 @@ export default function PerfilScreen() {
           </View>
         ) : null}
 
-        <TouchableOpacity
-          style={styles.botao}
+        <Botao
+          titulo="Trocar senha"
           onPress={() => router.push('/conta/senha')}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-        >
-          <Ionicons name="key-outline" size={20} color={colors.white} />
-          <Text style={styles.botaoTexto}>Trocar senha</Text>
-        </TouchableOpacity>
+          icone={<Ionicons name="key" size={22} color={cores.botaoTexto} />}
+        />
       </ScrollView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { backgroundColor: colors.gray[50] },
+const useStyles = criarEstilos((cores) => ({
   scroll: { padding: 16, gap: 16 },
   cartao: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
+    backgroundColor: cores.superficie,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border.light,
+    borderColor: cores.borda,
     paddingHorizontal: 16,
   },
   linha: {
@@ -123,29 +114,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border.light,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
   },
-  rotulo: { fontSize: 15, color: colors.gray[600] },
-  valor: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.gray[900], textAlign: 'right' },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 24 },
-  texto: { fontSize: 15, color: colors.gray[600], textAlign: 'center' },
-  botao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 10,
-    backgroundColor: colors.blue[600],
-  },
-  botaoTexto: { color: colors.white, fontSize: 16, fontWeight: '600' },
-  botaoSecundario: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.blue[600],
-  },
-  botaoSecundarioTexto: { color: colors.blue[600], fontSize: 15, fontWeight: '600' },
-});
+  rotulo: { ...tipografia.texto, fontSize: 15, lineHeight: 20, flexShrink: 1, color: cores.textoApoio },
+  valor: { ...tipografia.rotulo, flexShrink: 1, color: cores.texto, textAlign: 'right' },
+  center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
+}));

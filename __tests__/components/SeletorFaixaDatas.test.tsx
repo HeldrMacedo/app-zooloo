@@ -1,6 +1,13 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import { coresClaras, coresEscuras } from '@/assets/styles/cores';
 import { SeletorFaixaDatas } from '@/components/SeletorFaixaDatas';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
+const tema = (esquema: 'light' | 'dark') => (useColorScheme as jest.Mock).mockReturnValue(esquema);
+beforeEach(() => tema('light'));
 
 const HOJE = '2026-12-15';
 
@@ -63,6 +70,17 @@ describe('SeletorFaixaDatas', () => {
     tocar('2026-12-01');
     aplicar();
     expect(onAplicar).toHaveBeenCalledWith('2026-12-01', '2026-12-01');
+  });
+
+  it('trocar o tema com o calendário aberto muda a cor do fundo e mantém a escolha', () => {
+    const { tocar, getByTestId, getByText, rerender } = abrir();
+    tocar('2026-12-03');
+    const fundo = () => StyleSheet.flatten(getByTestId('calendario-faixa').props.style).backgroundColor;
+    expect(fundo()).toBe(coresClaras.superficie);
+    tema('dark');
+    rerender(<SeletorFaixaDatas hoje={HOJE} onAplicar={jest.fn()} onFechar={jest.fn()} />);
+    expect(fundo()).toBe(coresEscuras.superficie);
+    expect(getByText('03/12/2026')).toBeTruthy();
   });
 
   it('Fechar não aplica nada', () => {

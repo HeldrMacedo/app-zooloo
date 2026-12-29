@@ -1,10 +1,14 @@
-import { colors } from '@/assets/styles/colors';
+import type { Cores } from '@/assets/styles/cores';
+import { tipografia } from '@/assets/styles/tipografia';
+import { Botao } from '@/components/ui/botao';
+import { useCalendario } from '@/components/ui/calendario';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { validarFaixa } from '@/utils/bilheteHelpers';
 import '@/utils/calendarioPtBr';
 import { rotuloPeriodo } from '@/utils/relatorioHelpers';
 import { somarDias } from '@/utils/resultadoHelpers';
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
 type Props = {
@@ -17,12 +21,12 @@ type Props = {
   onFechar: () => void;
 };
 
-function marcarFaixa(inicio: string, fim: string) {
+function marcarFaixa(inicio: string, fim: string, cores: Cores) {
   const marcadas: Record<string, object> = {};
   for (let dia = inicio; dia <= fim; dia = somarDias(dia, 1)) {
     marcadas[dia] = {
-      color: colors.blue[600],
-      textColor: colors.white,
+      color: cores.botao,
+      textColor: cores.botaoTexto,
       startingDay: dia === inicio,
       endingDay: dia === fim,
     };
@@ -35,6 +39,9 @@ function marcarFaixa(inicio: string, fim: string) {
  * como um dia). Monte só enquanto estiver aberto: a escolha não aplicada se perde ao fechar.
  */
 export function SeletorFaixaDatas({ hoje, inicio: inicioAtual, fim: fimAtual, onAplicar, onFechar }: Props) {
+  const styles = useStyles();
+  const { cores } = useTema();
+  const { key, theme } = useCalendario();
   const [inicio, setInicio] = useState(inicioAtual ?? null);
   const [fim, setFim] = useState(fimAtual ?? null);
 
@@ -60,29 +67,24 @@ export function SeletorFaixaDatas({ hoje, inicio: inicioAtual, fim: fimAtual, on
             {erro ?? (inicio && ultimo ? rotuloPeriodo(inicio, ultimo) : 'Toque no primeiro e no último dia.')}
           </Text>
           <Calendar
+            key={key}
             testID="calendario-faixa"
             current={ultimo ?? hoje}
             maxDate={hoje}
             markingType="period"
-            markedDates={inicio && ultimo ? marcarFaixa(inicio, ultimo) : {}}
+            markedDates={inicio && ultimo ? marcarFaixa(inicio, ultimo, cores) : {}}
             onDayPress={tocarDia}
             firstDay={0}
             enableSwipeMonths
-            theme={{ todayTextColor: colors.blue[600], arrowColor: colors.blue[600] }}
+            theme={theme}
           />
           <View style={styles.acoes}>
-            <TouchableOpacity onPress={onFechar} style={styles.botao} accessibilityRole="button">
-              <Text style={styles.texto}>Fechar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => podeAplicar && onAplicar(inicio, ultimo)}
-              disabled={!podeAplicar}
-              style={[styles.botao, styles.aplicar, !podeAplicar && styles.desabilitado]}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !podeAplicar }}
-            >
-              <Text style={[styles.texto, styles.textoAplicar]}>Aplicar</Text>
-            </TouchableOpacity>
+            <View style={styles.acao}>
+              <Botao variante="contorno" titulo="Fechar" onPress={onFechar} />
+            </View>
+            <View style={styles.acao}>
+              <Botao titulo="Aplicar" onPress={() => podeAplicar && onAplicar(inicio, ultimo)} disabled={!podeAplicar} />
+            </View>
           </View>
         </View>
       </View>
@@ -90,23 +92,12 @@ export function SeletorFaixaDatas({ hoje, inicio: inicioAtual, fim: fimAtual, on
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: colors.overlay.claro, justifyContent: 'center', padding: 16 },
-  card: { backgroundColor: colors.white, borderRadius: 12, padding: 16 },
-  titulo: { fontSize: 18, fontWeight: '700', color: colors.gray[800] },
-  resumo: { fontSize: 15, color: colors.gray[700], marginTop: 4, marginBottom: 8 },
-  erro: { color: colors.red[500] },
+const useStyles = criarEstilos((cores) => ({
+  overlay: { flex: 1, backgroundColor: cores.veu, justifyContent: 'center', padding: 16 },
+  card: { backgroundColor: cores.superficie, borderRadius: 20, padding: 16 },
+  titulo: { ...tipografia.secao, color: cores.texto },
+  resumo: { ...tipografia.texto, color: cores.texto, marginTop: 4, marginBottom: 8 },
+  erro: { color: cores.erro },
   acoes: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  botao: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.gray[100],
-  },
-  aplicar: { backgroundColor: colors.blue[600] },
-  texto: { color: colors.gray[700], fontWeight: '700', fontSize: 16 },
-  textoAplicar: { color: colors.white },
-  desabilitado: { opacity: 0.5 },
-});
+  acao: { flex: 1 },
+}));

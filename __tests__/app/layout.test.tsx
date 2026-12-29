@@ -1,6 +1,7 @@
 // @ts-nocheck
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import React from 'react';
+import { SplashScreen } from 'expo-router';
 import RootLayout from '@/app/_layout';
 
 const mockAuth = { user: { id: '1' }, isAuthenticated: true, isLoading: false };
@@ -10,6 +11,17 @@ jest.mock('@/context/AuthContext', () => ({
 }));
 jest.mock('@/context/AppVersaoContext', () => ({ AppVersaoProvider: ({ children }) => children }));
 jest.mock('@/hooks/use-system-bars', () => ({ useSystemBars: () => {} }));
+
+// A preferência de tema demora a ler e falha ao aplicar: o pior caso da abertura.
+const mockOrdem: string[] = [];
+let mockLiberarLeitura;
+jest.mock('@/services/preferenciaTema', () => ({
+  carregarPreferenciaTema: () => new Promise((resolve) => (mockLiberarLeitura = resolve)),
+  aplicarPreferenciaTema: (preferencia) => {
+    mockOrdem.push(preferencia);
+    throw new Error('sem módulo nativo');
+  },
+}));
 
 // Stack de mentira: lista as rotas que existem para a sessão atual.
 jest.mock('expo-router', () => {
@@ -35,6 +47,16 @@ jest.mock('@/context/CarrinhoContext', () => ({
 }));
 
 describe('RootLayout', () => {
+  it('o splash só sai depois de aplicar o tema, e falha no tema não prende a abertura', async () => {
+    SplashScreen.hideAsync.mockImplementation(() => mockOrdem.push('splash'));
+    render(<RootLayout />);
+    await act(async () => {});
+    expect(mockOrdem).toEqual([]);
+
+    await act(async () => mockLiberarLeitura('escuro'));
+    expect(mockOrdem).toEqual(['escuro', 'splash']);
+  });
+
   it('o carrinho segue a identidade e as telas do operador saem do histórico quando a sessão cai', () => {
     const tela = render(<RootLayout />);
     expect(mockSessoes.at(-1)).toBe('1');

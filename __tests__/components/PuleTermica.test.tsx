@@ -1,13 +1,16 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import React from 'react';
-import { Alert, Linking, Platform, Share } from 'react-native';
+import { Alert, Linking, Platform, Share, StyleSheet } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
+import { coresClaras, coresEscuras } from '@/assets/styles/cores';
 import PuleTermica from '@/components/PuleTermica';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { PrinterService } from '@/services/PrinterService';
 import * as ImprimirWeb from '@/utils/imprimirWeb';
 import { matrizQr } from '@/utils/qrCode';
 
+jest.mock('@/hooks/use-color-scheme', () => ({ useColorScheme: jest.fn(() => 'light') }));
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 
@@ -94,10 +97,36 @@ describe('PuleTermica', () => {
     expect(queryByText('QUI 1 ao 3')).toBeNull();
   });
 
+  it('no tema escuro só o entorno muda: o cupom e o QR ficam iguais', () => {
+    const esquema = useColorScheme as jest.Mock;
+    const ver = (tema: 'light' | 'dark') => {
+      esquema.mockReturnValue(tema);
+      const { getByTestId, getByText, toJSON, unmount } = render(<PuleTermica data={data} segundaVia onFechar={jest.fn()} />);
+      const achar = (no: any): any =>
+        no?.props?.testID === 'comprovante-ticket' ? no : no?.children?.map?.(achar).find(Boolean);
+      const cupom = JSON.stringify(achar(toJSON()));
+      const estilo = (id: string) => StyleSheet.flatten(getByTestId(id).props.style);
+      const partes = {
+        cupom,
+        papel: estilo('comprovante-ticket').backgroundColor,
+        qr: estilo('comprovante-qr').backgroundColor,
+        titulo: StyleSheet.flatten(getByText('Comprovante de Aposta').props.style).color,
+      };
+      unmount();
+      return partes;
+    };
+    const claro = ver('light');
+    const escuro = ver('dark');
+    esquema.mockReturnValue('light');
+    expect(escuro.cupom).toBe(claro.cupom);
+    expect(escuro).toMatchObject({ papel: '#FFFDF0', qr: '#FFFFFF', titulo: coresEscuras.texto });
+    expect(claro.titulo).toBe(coresClaras.texto);
+  });
+
   it('fechar chama onFechar', () => {
     const onFechar = jest.fn();
-    const { getByText } = render(<PuleTermica data={data} onFechar={onFechar} />);
-    fireEvent.press(getByText('close'));
+    const { getByLabelText } = render(<PuleTermica data={data} onFechar={onFechar} />);
+    fireEvent.press(getByLabelText('Fechar comprovante'));
     expect(onFechar).toHaveBeenCalled();
   });
 });

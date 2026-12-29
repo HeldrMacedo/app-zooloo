@@ -1,5 +1,5 @@
-import { colors } from '@/assets/styles/colors';
 import { fontFamily } from '@/assets/styles/fontFamily';
+import { tipografia } from '@/assets/styles/tipografia';
 import CartaResultado from '@/components/revelacao/CartaResultado';
 import LimiteErro from '@/components/revelacao/LimiteErro';
 import {
@@ -11,6 +11,7 @@ import {
   vibrar,
 } from '@/components/revelacao/efeitos';
 import { useRevelacao } from '@/components/revelacao/useRevelacao';
+import { criarEstilos } from '@/hooks/use-tema';
 import { formatarMoeda } from '@/utils/bilheteHelpers';
 import { somDaFase, travasDosDigitos, type ModoRevelacao, type RoteiroRevelacao } from '@/utils/revelacaoInstantanea';
 import LottieView from '@/components/revelacao/Lottie';
@@ -58,6 +59,7 @@ export default function RevelacaoInstantanea(props: Props) {
 }
 
 function Revelacao({ roteiro, modo, onConcluir }: Props) {
+  const styles = useStyles();
   const reduzir = useReducedMotion();
   const modoEfetivo: ModoRevelacao = reduzir ? 'C' : modo;
   const animada = modoEfetivo === 'A';
@@ -172,7 +174,7 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
         )}
 
         {passo.tela === 'resumo' && (
-          <TouchableOpacity testID="revelacao-proximo" style={styles.botao} onPress={proximoItem}>
+          <TouchableOpacity testID="revelacao-proximo" accessibilityRole="button" style={styles.botao} onPress={proximoItem}>
             <Text style={styles.botaoTexto}>
               {passo.item < roteiro.itens.length - 1
                 ? `Próximo item (${passo.item + 2}/${roteiro.itens.length})`
@@ -186,7 +188,7 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
   return (
     <ImageBackground source={IMAGEM_FUNDO} style={styles.fundo}>
       {animada && !leve && <Vagalumes />}
-      <TouchableOpacity testID="revelacao-pular" style={styles.pular} onPress={onConcluir}>
+      <TouchableOpacity testID="revelacao-pular" accessibilityRole="button" style={styles.pular} onPress={onConcluir}>
         <Text style={styles.pularTexto}>Pular</Text>
       </TouchableOpacity>
       {conteudo}
@@ -195,6 +197,7 @@ function Revelacao({ roteiro, modo, onConcluir }: Props) {
 }
 
 function Fechamento({ roteiro, animada, onVerPule }: { roteiro: RoteiroRevelacao; animada: boolean; onVerPule: () => void }) {
+  const styles = useStyles();
   const [valor, setValor] = useState(0);
 
   // O valor só sobe até o premio_total do backend (efeito visual).
@@ -226,47 +229,54 @@ function Fechamento({ roteiro, animada, onVerPule }: { roteiro: RoteiroRevelacao
       ) : (
         <Text style={styles.naoFoi}>Não foi desta vez! Tente a sorte novamente!</Text>
       )}
-      <TouchableOpacity testID="revelacao-ver-pule" style={styles.botao} onPress={onVerPule}>
+      <TouchableOpacity testID="revelacao-ver-pule" accessibilityRole="button" style={styles.botao} onPress={onVerPule}>
         <Text style={styles.botaoTexto}>Ver pule</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fundo: { flex: 1, backgroundColor: colors.revelacao.fundo, paddingTop: 48, alignItems: 'center' },
-  pular: { position: 'absolute', top: 12, right: 16, padding: 8, zIndex: 2 },
-  pularTexto: { color: colors.revelacao.ciano, fontFamily: fontFamily.bold, fontSize: 16 },
+// As cores da revelação são iguais nos dois temas.
+const useStyles = criarEstilos((cores) => ({
+  fundo: { flex: 1, backgroundColor: cores.revelacao.fundo, paddingTop: 48, alignItems: 'center' },
+  pular: { position: 'absolute', top: 4, right: 8, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, zIndex: 2 },
+  pularTexto: { ...tipografia.rotulo, color: cores.revelacao.claro },
   cabecalho: { alignItems: 'center', paddingHorizontal: 16 },
-  titulo: { color: colors.text.inverse, fontFamily: fontFamily.bold, fontSize: 18, textAlign: 'center' },
-  subtitulo: { color: colors.revelacao.ciano, fontFamily: fontFamily.medium, fontSize: 14, marginTop: 4 },
+  titulo: { ...tipografia.secao, color: cores.branco, textAlign: 'center' },
+  subtitulo: { ...tipografia.apoio, color: cores.revelacao.claro, marginTop: 4 },
   palco: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   placaPrimeiro: {
     position: 'absolute',
-    top: 24,
+    // Rente ao topo: em 360×640 sobra pouco espaço acima da carta.
+    top: 0,
     zIndex: 1,
     overflow: 'hidden',
-    backgroundColor: colors.revelacao.madeira,
-    color: colors.revelacao.douradoClaro,
-    fontFamily: fontFamily.bold,
+    backgroundColor: cores.revelacao.textoCarta,
+    color: cores.branco,
+    fontFamily: fontFamily.titulo,
     fontSize: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 8,
+    lineHeight: 30,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 23,
   },
   efeito: { ...StyleSheet.absoluteFillObject },
   grade: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center', gap: 8 },
   faixa: { flexDirection: 'row', gap: 6, paddingBottom: 16, minHeight: 106 },
   botao: {
-    backgroundColor: colors.revelacao.dourado,
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 28,
+    alignSelf: 'stretch',
+    minHeight: 54,
+    borderRadius: 27,
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    marginHorizontal: 28,
     marginBottom: 24,
+    backgroundColor: cores.revelacao.claro,
   },
-  botaoTexto: { color: colors.revelacao.textoCarta, fontFamily: fontFamily.bold, fontSize: 16 },
+  botaoTexto: { ...tipografia.rotulo, color: cores.revelacao.claroTexto, textAlign: 'center' },
   fechamento: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 16 },
-  parabens: { color: colors.revelacao.douradoClaro, fontFamily: fontFamily.bold, fontSize: 36 },
-  premio: { color: colors.text.inverse, fontFamily: fontFamily.bold, fontSize: 32 },
-  naoFoi: { color: colors.text.inverse, fontFamily: fontFamily.bold, fontSize: 20, textAlign: 'center', paddingHorizontal: 24 },
-});
+  parabens: { fontFamily: fontFamily.titulo, fontSize: 36, lineHeight: 44, color: cores.revelacao.douradoClaro },
+  premio: { ...tipografia.valor, fontSize: 32, lineHeight: 40, color: cores.branco },
+  naoFoi: { ...tipografia.secao, color: cores.branco, textAlign: 'center', paddingHorizontal: 24 },
+}));

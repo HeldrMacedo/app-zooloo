@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React from 'react';
-import { Alert } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert, AppState } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import HomeScreen from '@/app/(tabs)/index';
 import { ApostaService } from '@/services/apostaService';
@@ -66,7 +66,7 @@ function mockCarrinho() {
 }
 
 const JOGOS = [
-  { filtro_banca: 1, sigla: 'JB', nome: 'Jogo do Bicho' },
+  { filtro_banca: 1, sigla: 'JB', nome: 'JB Zooloo' },
   { filtro_banca: 2, sigla: 'QUI', nome: 'Quininha' },
   { filtro_banca: 3, sigla: 'SEN', nome: 'Seninha' },
   { filtro_banca: 4, sigla: 'LOT', nome: 'Lotinha' },
@@ -116,7 +116,7 @@ describe('HomeScreen', () => {
   it('mostra os jogos ligados no backend', async () => {
     const { findByText, getByText } = render(<HomeScreen />);
     expect(await findByText('Quininha')).toBeTruthy();
-    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(getByText('JB Zooloo')).toBeTruthy();
     expect(getByText('Seninha')).toBeTruthy();
     expect(getByText('Lotinha')).toBeTruthy();
   });
@@ -132,7 +132,7 @@ describe('HomeScreen', () => {
     (ApostaService.listarJogos as jest.Mock).mockRejectedValue(new Error('offline'));
     const { getByText, queryByText } = render(<HomeScreen />);
     await waitFor(() => expect(ApostaService.listarJogos).toHaveBeenCalled());
-    expect(getByText('Jogo do Bicho')).toBeTruthy();
+    expect(getByText('JB Zooloo')).toBeTruthy();
     expect(queryByText('Quininha')).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('HomeScreen', () => {
 
   it('abre o fluxo de aposta do Jogo do Bicho', async () => {
     const { findByText } = render(<HomeScreen />);
-    fireEvent.press(await findByText('Jogo do Bicho'));
+    fireEvent.press(await findByText('JB Zooloo'));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/modalidades'));
   });
 
@@ -170,7 +170,7 @@ describe('HomeScreen', () => {
     (ApostaService.listarJogos as jest.Mock).mockResolvedValue([...JOGOS, INSTANTANEO]);
     const { findByText, getByText } = render(<HomeScreen />);
     expect(await findByText('Mod. Instantânea')).toBeTruthy();
-    expect(getByText('Milhar, centena, dezena e grupo na hora')).toBeTruthy();
+    expect(getByText('Sorteio na hora')).toBeTruthy();
   });
 
   it('abre as modalidades instantâneas', async () => {
@@ -195,7 +195,7 @@ describe('HomeScreen', () => {
     carrinho.jogo = 2;
     carrinho.itensQuantidade = 3;
     const { findByText } = render(<HomeScreen />);
-    fireEvent.press(await findByText('Jogo do Bicho'));
+    fireEvent.press(await findByText('JB Zooloo'));
 
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     const [titulo, mensagem] = (Alert.alert as jest.Mock).mock.calls[0];
@@ -215,7 +215,7 @@ describe('HomeScreen', () => {
     fireEvent.press(await findByText('Lotinha'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     expect((Alert.alert as jest.Mock).mock.calls[0][1]).toBe(
-      'O carrinho tem 1 aposta de Jogo do Bicho. Trocar de jogo esvazia o carrinho.',
+      'O carrinho tem 1 aposta de JB Zooloo. Trocar de jogo esvazia o carrinho.',
     );
     tocarNoAlerta('Cancelar');
     expect(carrinho.limparCarrinho).not.toHaveBeenCalled();
@@ -252,7 +252,7 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
   it('não abre outro jogo antes de resolver a venda (ex.: depois de reiniciar o app)', async () => {
     (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{ filtro_banca: 2 }] });
     const { findByText } = render(<HomeScreen />);
-    fireEvent.press(await findByText('Jogo do Bicho'));
+    fireEvent.press(await findByText('JB Zooloo'));
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
         'Venda não confirmada',
@@ -291,7 +291,7 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     (ApostaService.listarJogos as jest.Mock).mockResolvedValue([JOGOS[0]]);
     (carregarVendaPendente as jest.Mock).mockResolvedValue({ chave: 'v-1', itens: [{ filtro_banca: 2 }] });
     const { findByText } = render(<HomeScreen />);
-    fireEvent.press(await findByText('Jogo do Bicho'));
+    fireEvent.press(await findByText('JB Zooloo'));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/aposta/preview'));
   });
@@ -301,7 +301,7 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     const { findByText } = render(<HomeScreen />);
     fireEvent.press(await findByText('Lotinha'));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
-    expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('A última venda, de Jogo do Bicho');
+    expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('A última venda, de JB Zooloo');
   });
 
   describe('aviso da venda não confirmada', () => {
@@ -420,5 +420,62 @@ describe('HomeScreen — venda não confirmada com o carrinho vazio', () => {
     expect(render(<HomeScreen />).getByText('Olá, Maria')).toBeTruthy();
     mockUser = null;
     expect(render(<HomeScreen />).getByText('Olá')).toBeTruthy();
+  });
+});
+
+describe('HomeScreen — card principal', () => {
+  let aoMudarEstado = [];
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: new Date(2026, 11, 28, 10), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    aoMudarEstado = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, fn) => {
+      aoMudarEstado.push(fn);
+      return { remove: () => (aoMudarEstado = aoMudarEstado.filter((f) => f !== fn)) };
+    });
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS);
+    (carregarVendaPendente as jest.Mock).mockResolvedValue(null);
+    mockFoco.todos.clear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('mostra "JB Zooloo" com a data do aparelho nas casas', async () => {
+    const { getByText, getByLabelText } = render(<HomeScreen />);
+    await act(async () => {});
+    expect(getByText('JB Zooloo')).toBeTruthy();
+    const casas = within(getByLabelText('Hoje, 28 de dezembro'));
+    expect(casas.getAllByText(/^\d$/).map((d) => d.props.children)).toEqual(['2', '8', '1', '2']);
+  });
+
+  it('ao voltar do segundo plano no dia seguinte, a data acompanha', async () => {
+    const { getByLabelText, queryByLabelText } = render(<HomeScreen />);
+    await act(async () => {});
+    jest.setSystemTime(new Date(2026, 11, 29, 7));
+    await act(async () => aoMudarEstado.forEach((fn) => fn('background')));
+    expect(getByLabelText('Hoje, 28 de dezembro')).toBeTruthy();
+    await act(async () => aoMudarEstado.forEach((fn) => fn('active')));
+    expect(getByLabelText('Hoje, 29 de dezembro')).toBeTruthy();
+    expect(queryByLabelText('Hoje, 28 de dezembro')).toBeNull();
+  });
+
+  it('ao focar a tela no dia seguinte, a data acompanha', async () => {
+    const { getByLabelText } = render(<HomeScreen />);
+    await act(async () => {});
+    jest.setSystemTime(new Date(2026, 11, 29, 7));
+    await act(async () => mockFoco.todos.forEach((cb) => void cb()));
+    expect(getByLabelText('Hoje, 29 de dezembro')).toBeTruthy();
+  });
+
+  it('sem o jogo 1 não há card principal e os três da grade aparecem', async () => {
+    (ApostaService.listarJogos as jest.Mock).mockResolvedValue(JOGOS.slice(1));
+    const { findByTestId, getByTestId, queryByTestId, queryByLabelText } = render(<HomeScreen />);
+    expect(await findByTestId('jogo-QUI')).toBeTruthy();
+    expect(getByTestId('jogo-SEN')).toBeTruthy();
+    expect(getByTestId('jogo-LOT')).toBeTruthy();
+    expect(queryByTestId('jogo-JB')).toBeNull();
+    expect(queryByLabelText(/^Hoje, /)).toBeNull();
   });
 });
