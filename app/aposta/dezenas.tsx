@@ -337,7 +337,7 @@ const useStyles = criarEstilos((cores) => ({
   rodape: { padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: cores.borda },
   acoesSecundarias: { flexDirection: 'row', gap: 8 },
   botaoSecundario: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: 'row',
     gap: 6,
     minHeight: 48,

@@ -206,25 +206,27 @@ export default function LoteScreen() {
                   <Text style={styles.detalhe}>{rotuloSaldo(item.saldo_atual)}</Text>
                   {divergencia(item) ? <Text style={styles.divergencia}>{`O saldo indica ${divergencia(item)}`}</Text> : null}
                 </View>
-                <TouchableOpacity
-                  style={[styles.tipo, tipoDe(item) === 'pagamento' && styles.tipoPagamento]}
-                  onPress={() =>
-                    setTipos((t) => ({ ...t, [item.vendedor_id]: tipoDe(item) === 'coleta' ? 'pagamento' : 'coleta' }))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tipo ${item.nome}: ${rotuloTipo(tipoDe(item))}${divergencia(item) ? `. O saldo indica ${divergencia(item)}` : ''}`}
-                >
-                  <Text style={[styles.tipoTexto, tipoDe(item) === 'pagamento' && styles.tipoTextoPagamento]}>{rotuloTipo(tipoDe(item))}</Text>
-                </TouchableOpacity>
-                <TextInput
-                  style={styles.input}
-                  value={valores[item.vendedor_id] ?? ''}
-                  onChangeText={(t) => digitarValor(item, t)}
-                  placeholder="0,00"
-                  placeholderTextColor={cores.textoApoio}
-                  keyboardType="decimal-pad"
-                  accessibilityLabel={`Valor ${item.nome}`}
-                />
+                <View style={styles.controles}>
+                  <TouchableOpacity
+                    style={[styles.tipo, tipoDe(item) === 'pagamento' && styles.tipoPagamento]}
+                    onPress={() =>
+                      setTipos((t) => ({ ...t, [item.vendedor_id]: tipoDe(item) === 'coleta' ? 'pagamento' : 'coleta' }))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tipo ${item.nome}: ${rotuloTipo(tipoDe(item))}${divergencia(item) ? `. O saldo indica ${divergencia(item)}` : ''}`}
+                  >
+                    <Text style={[styles.tipoTexto, tipoDe(item) === 'pagamento' && styles.tipoTextoPagamento]}>{rotuloTipo(tipoDe(item))}</Text>
+                  </TouchableOpacity>
+                  <TextInput
+                    style={styles.input}
+                    value={valores[item.vendedor_id] ?? ''}
+                    onChangeText={(t) => digitarValor(item, t)}
+                    placeholder="0,00"
+                    placeholderTextColor={cores.textoApoio}
+                    keyboardType="decimal-pad"
+                    accessibilityLabel={`Valor ${item.nome}`}
+                  />
+                </View>
               </View>
             )}
           />
@@ -247,6 +249,7 @@ const useStyles = criarEstilos((cores) => ({
   vazio: { ...tipografia.texto, textAlign: 'center', marginTop: 32, color: cores.textoApoio },
   linha: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     padding: 12,
@@ -256,7 +259,8 @@ const useStyles = criarEstilos((cores) => ({
     borderWidth: 1,
     borderColor: cores.borda,
   },
-  linhaInfo: { flex: 1, gap: 2 },
+  linhaInfo: { flexShrink: 1, gap: 2 },
+  controles: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' },
   nome: { ...tipografia.rotulo, color: cores.texto },
   detalhe: { ...tipografia.apoio, fontVariant: ['tabular-nums'], color: cores.textoApoio },
   divergencia: { ...tipografia.apoio, fontFamily: fontFamily.forte, color: cores.erro },

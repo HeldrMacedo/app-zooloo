@@ -20,9 +20,6 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ## Ativos
 
-- [Identidade visual Zooloo](active/2026-12-28-identidade-visual.md) — cores claro/escuro, fontes, ícones e todas as telas;
-  começa depois da fase 2 do plano irmão no `../zooloo`
-
 ### Planos de dívida técnica de 22/12/2026
 
 Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01–A55 (novos seguem de A56). As prioridades são propostas. P0 trata riscos imediatos e pré-requisitos, P1 protege a operação, P2 amplia cobertura e eficiência e P3 reúne melhorias opcionais. Os planos de decisão exigem resposta antes de mudar regras.
@@ -52,6 +49,8 @@ promoções, propaganda e o módulo Mago.
 
 ## Concluídos
 
+- [2026-12-28-identidade-visual](completed/2026-12-28-identidade-visual.md) — cores claro/escuro, fontes, ícones e todas as telas; APK 7 publicado
+  na homologação em 2026-12-29 (faltam Maestro, QR com outro aparelho e atualização com venda pendente, A84)
 - [2026-12-22-dt-release](completed/2026-12-22-dt-release.md) — A49: release sem credenciais falha antes de compilar com
   "Assinatura de release ausente", também em `aR` e `bundleR`
 - [2026-12-22-dt-cobertura](completed/2026-12-22-dt-cobertura.md) — A35/A36: gate de 90% em modalidades, `apostaHelpers` e

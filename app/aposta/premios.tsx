@@ -447,10 +447,10 @@ const useStyles = criarEstilos((cores) => ({
     padding: 16,
     borderRadius: 20,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
   totalLabel: { ...tipografia.rotulo, flexShrink: 1, color: cores.branco },
-  totalValue: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.destaque },
+  totalValue: { ...tipografia.valor, marginLeft: 'auto', textAlign: 'right', color: cores.destaque },
 }));

@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -51,6 +52,7 @@ const LARGURAS: { valor: number; rotulo: string }[] = [
 export default function ConfiguracoesScreen() {
   const styles = useStyles();
   const { cores } = useTema();
+  const { fontScale } = useWindowDimensions();
   const [tema, setTema] = useState<PreferenciaTema | null>(null);
   const [devices, setDevices] = useState<BluetoothDevice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -402,17 +404,16 @@ export default function ConfiguracoesScreen() {
       {(connectedDevice || preferred || internalAvailable) && (
         <View style={styles.footer}>
           {connectedDevice && (
-            <View style={styles.footerDesconectar}>
+            <View style={[styles.footerDesconectar, { flexBasis: 138 * fontScale }]}>
               <Botao variante="contorno" titulo="Desconectar" onPress={handleDisconnect} />
             </View>
           )}
-          <View style={styles.footerImprimir}>
+          <View style={[styles.footerImprimir, { flexBasis: 176 * fontScale }]}>
             <Botao
               titulo="Imprimir Cupom de Teste"
               textoCarregando="Imprimindo..."
               carregando={printing}
               onPress={handleTestPrint}
-              icone={<Icone nome="imprimir" tamanho={22} cor={cores.botaoTexto} />}
             />
           </View>
         </View>
@@ -450,7 +451,7 @@ const useStyles = criarEstilos((cores) => ({
   preferredText: { ...tipografia.apoio, flex: 1, color: cores.texto },
   limpar: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   clearPreferred: { ...tipografia.rotulo, color: cores.link },
-  escolhas: { flexDirection: 'row', gap: 8 },
+  escolhas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ajusteLargura: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   botaoAjuste: {
     width: 48,
@@ -486,9 +487,10 @@ const useStyles = criarEstilos((cores) => ({
   deviceName: { ...tipografia.rotulo, fontSize: 16, lineHeight: 22, color: cores.texto },
   deviceMac: { ...tipografia.apoio, color: cores.textoApoio },
   textoConectada: { color: cores.botaoTexto },
-  // Lado a lado: empilhados, tomariam metade da área útil da maquineta.
+  // Lado a lado: empilhados, tomariam metade da área útil da maquineta. Só empilham com fonte grande.
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
@@ -496,8 +498,8 @@ const useStyles = criarEstilos((cores) => ({
     borderTopWidth: 1,
     borderTopColor: cores.borda,
   },
-  footerDesconectar: { flex: 2 },
-  footerImprimir: { flex: 3 },
+  footerDesconectar: { flexGrow: 2 },
+  footerImprimir: { flexGrow: 3 },
   diagnostico: {
     flexDirection: 'row',
     alignItems: 'center',

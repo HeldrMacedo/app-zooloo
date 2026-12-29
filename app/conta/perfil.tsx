@@ -117,7 +117,7 @@ const useStyles = criarEstilos((cores) => ({
     borderBottomWidth: 1,
     borderBottomColor: cores.borda,
   },
-  rotulo: { ...tipografia.texto, fontSize: 15, lineHeight: 20, color: cores.textoApoio },
+  rotulo: { ...tipografia.texto, fontSize: 15, lineHeight: 20, flexShrink: 1, color: cores.textoApoio },
   valor: { ...tipografia.rotulo, flexShrink: 1, color: cores.texto, textAlign: 'right' },
   center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
 }));

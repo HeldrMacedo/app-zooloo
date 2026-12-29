@@ -314,6 +314,6 @@ const useStyles = criarEstilos((cores) => ({
   primeiro: { ...tipografia.rotulo, fontSize: 16, lineHeight: 24 },
   // Montado ao lado da tela, com a largura dela: `captureRef` precisa do desenho pronto.
   foraDaTela: { position: 'absolute', top: 0, left: '200%', width: '100%', alignItems: 'center' },
-  acoes: { flexDirection: 'row', gap: 10, paddingTop: 8 },
-  acao: { flex: 1 },
+  acoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 8 },
+  acao: { flexGrow: 1 },
 }));

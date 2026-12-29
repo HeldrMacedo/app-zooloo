@@ -226,7 +226,7 @@ const useStyles = criarEstilos((cores) => ({
   flex: { flex: 1 },
   form: { padding: 16, gap: 16 },
   ponto: { ...tipografia.secao, color: cores.texto },
-  tipos: { flexDirection: 'row', gap: 8 },
+  tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   valor: { fontFamily: fontFamily.forte, fontSize: 24, fontVariant: ['tabular-nums'], textAlign: 'right' },
   valorLido: { ...tipografia.rotulo, fontVariant: ['tabular-nums'], textAlign: 'right', color: cores.link },
   observacao: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },

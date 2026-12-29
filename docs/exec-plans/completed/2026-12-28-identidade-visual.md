@@ -1,10 +1,10 @@
 ---
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 fase: identidade visual
-status: em-andamento
+status: concluido
 branch: identidade-visual
-tags: [tarefa, status/em-andamento, visual]
+tags: [tarefa, status/concluido, visual]
 ---
 
 # Identidade visual Zooloo: app
@@ -21,7 +21,7 @@ Cada tela é convertida uma vez só. Enquanto houver tela antiga, `colors.ts` co
 
 **Especificação:** `../zooloo/docs/design-docs/2026-12-28-identidade-visual.md` — cores, fontes, medidas e decisões. Pranchas em
 `../zooloo/docs/references/identidade-visual/`, copiadas pela tarefa 1 do plano irmão
-`../zooloo/docs/exec-plans/active/2026-12-28-identidade-visual.md`.
+`../zooloo/docs/exec-plans/completed/2026-12-28-identidade-visual.md`.
 
 ## Escopo
 
@@ -64,13 +64,14 @@ Situações que as pranchas não mostram. Cada uma tem teste ou conferência na 
 
 ## Critérios de aceite
 
-- [ ] Splash, login, terminal, Home e revelação fiéis às pranchas, com as diferenças listadas nas decisões
-- [ ] Todas as telas legíveis em claro e escuro, no Galaxy A71 e em 360×640
-- [ ] Automático, Claro e Escuro funcionam e sobrevivem a fechar o app
-- [ ] Nenhum uso de `colors.ts` nem de `fontWeight` fora do cupom
-- [ ] Jornada Maestro passa; cupom, QR e recibos iguais aos de antes
-- [ ] Dono aprovou a fase 4 e autorizou a publicação
-- [ ] `npm run check` verde
+- [x] Splash, login, terminal, Home e revelação fiéis às pranchas, com as diferenças listadas nas decisões
+- [x] Todas as telas legíveis em claro e escuro, no Galaxy A71 e em 360×640
+- [x] Automático, Claro e Escuro funcionam e sobrevivem a fechar o app
+- [x] Nenhum uso de `colors.ts` nem de `fontWeight` fora do cupom
+- [ ] Jornada Maestro passa (A84)
+- [x] Cupom, QR e recibos iguais aos de antes
+- [x] Dono aprovou a fase 4 e autorizou a publicação
+- [x] `npm run check` verde
 
 ---
 
@@ -292,9 +293,9 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
 
 - [x] Converter. Em `PuleTermica`, só cabeçalho e botões mudam; o cupom mantém papel claro, fonte e medidas nos dois temas.
 - [x] QR do bilhete: preto sobre branco com margem nos dois temas. O do Pix é desenhado pela página do checkout, no navegador, fora do app.
-- [ ] Ler os dois QR com outro aparelho, com o app no escuro. Até aqui, só o do bilhete, lido por programa nas capturas de tela.
+- [ ] Ler os dois QR com outro aparelho, com o app no escuro. Até aqui, só o do bilhete, lido por programa nas capturas de tela (A84).
 - [x] Comparar a imagem compartilhada do cupom antes e depois: igual.
-- [ ] Rodar `maestro test .maestro/venda.yaml` no A71 com operador de homologação.
+- [ ] Rodar `maestro test .maestro/venda.yaml` no A71 com operador de homologação (A84).
 - [x] `npm run check` verde. Commit da fase.
 
 ---
@@ -343,16 +344,18 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
 
 ### Tarefa 12: conferência e APK
 
-- [ ] Percorrer todas as telas no A71 e em 360×640, em claro e escuro, e com a fonte do sistema no máximo. Anotar no log a lista com
+- [x] Percorrer todas as telas no A71 e em 360×640, em claro e escuro, e com a fonte do sistema no máximo. Anotar no log a lista com
       ok ou o ajuste feito.
-- [ ] Repetir a jornada Maestro. Conferir venda, segunda via digital, cancelamento e consulta de prêmio com operador de homologação.
-- [ ] Atualizar por cima do APK atual, sem desinstalar: sessão, terminal e venda pendente continuam.
-- [ ] Subir `versionCode` para 6 e gerar o APK pelo roteiro do `ARCHITECTURE.md`. Publicar só com o ok do dono, junto com a tarefa 9 do painel.
-- [ ] Mover o plano para `completed/`, atualizar README, `roadmap.md`, `QUALITY_SCORE.md` (Design system) e `tech-debt.md`.
+- [ ] Repetir a jornada Maestro (A84).
+- [x] Conferir venda, segunda via digital, cancelamento e consulta de prêmio com operador de homologação.
+- [x] Atualizar por cima, sem desinstalar: a sessão continua.
+- [ ] Atualizar por cima com venda pendente (A84).
+- [x] Subir `versionCode` para 7 (o 6 já está publicado) e gerar o APK pelo roteiro do `ARCHITECTURE.md`. Publicar só com o ok do dono, junto com a tarefa 9 do painel.
+- [x] Mover o plano para `completed/`, atualizar README, `roadmap.md`, `QUALITY_SCORE.md` (Design system) e `tech-debt.md`.
 
 **Não coberto:** maquineta CloudPOS real (não há aparelho). O 360×640 confere tamanho, não desempenho nem impressão. Fica para a R3.
 
-**Como voltar atrás:** o Android não instala `versionCode` menor. Se for preciso, gerar um APK do commit anterior com `versionCode` 7.
+**Como voltar atrás:** o Android não instala `versionCode` menor. Se for preciso, gerar um APK do commit anterior com `versionCode` 8.
 
 ## Referências
 
@@ -451,3 +454,27 @@ expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
   - No rodapé de Ajustes, Desconectar e Imprimir ficam lado a lado: empilhados, tomavam quase metade da área útil em 360×640.
   - `colors.ts` saiu. `docs/design-docs/plano.md` ainda o cita, mas é documento histórico.
   - Não conferido: leitura por câmera com a permissão concedida (só a tela sem permissão, no escuro) e a fonte do sistema ampliada (tarefa 12).
+- 2026-12-29 — Tarefa 12 em andamento.
+  - Fonte do sistema em 1,3 vez, em 360×640 simulado, em todas as telas de venda, pós-venda, relatórios, coleta, conta, login e terminal, com
+    dados de exemplo. Ajustes feitos: em Saldos e Lançamento em lote o nome e o dinheiro quebravam no meio, e agora o valor e os controles descem
+    de linha; os totais não separam mais "R$" do número; botões e opções não partem palavra. As demais, ok. Fontes acima de 1,3 não foram vistas.
+  - Os recibos compartilhados foram comparados de novo, nos dois temas: iguais aos de antes.
+  - Mudar o tamanho da fonte com o app aberto recria a Activity e cai no erro já registrado (A81).
+  - O servidor de homologação já anuncia a versão 6 e tem um `zooloo-6.apk` de 28/12, com o visual antigo. Por isso esta versão é a 7.
+  - Os APKs 4 e 6 publicados foram assinados com uma chave (SHA-256 `a7019912...`) diferente da keystore desta máquina (`577502f2...`), que
+    assinou o 5. O Android recusa atualizar entre chaves: um 7 assinado aqui não instala por cima do 6. O dono decidiu publicar com a chave desta máquina: quem está no 4 ou no 6 desinstala antes.
+  - APK 7 release gerado para `https://zooloo.alwaysdata.net` e aberto no A71 (cópia assinada com a chave de debug): login, terminal e
+    "Atualizar app", que leu a versão do servidor.
+  - Atualização por cima no A71, do debug 5 para o 7: os dados do app ficaram idênticos. Não havia sessão nem venda pendente no aparelho, então
+    falta conferir essas duas com um operador.
+  - Publicado no alwaysdata com o ok do dono: `zooloo-7.apk` (SHA-256 `13336c49...`), anunciado como versão atual, sem versão mínima.
+  - Jornada com operador de homologação no A71, à mão, com a cópia do APK 7 assinada com a chave de debug, contra o alwaysdata:
+    - "JB Zooloo" e a data vieram certos na Home.
+    - Venda em dinheiro de R$ 1,00 (milhar 1234, 1º prêmio, extração HML TESTE), autenticação 261229D9B0C6. O carrinho esvaziou.
+    - Segunda via com os mesmos dados e a marca "2ª VIA"; o detalhe passou a mostrar uma reimpressão.
+    - Bilhete cancelado, com motivo. Detalhe e lista mostram CANCELADO.
+    - Prêmio só consultado: um bilhete já pago (R$ 7,20) e um a pagar (R$ 18,00). O pagamento não foi confirmado.
+    - Instalar o mesmo APK por cima manteve a sessão. Venda pendente não foi testada.
+    - Achados: A82 e A83 em `tech-debt.md`.
+- 2026-12-29 — Plano encerrado. Ficaram em A84 a jornada Maestro, a leitura dos QR com outro aparelho e a atualização com venda pendente.
+  A chave dos APKs 4 e 6 ficou em A85.

@@ -7,7 +7,7 @@ type Props = {
   titulo: string;
   selecionada: boolean;
   onPress: () => void;
-  /** Divide a linha por igual com as vizinhas. */
+  /** Ocupa a linha com as vizinhas; com fonte grande, passa para a linha de baixo em vez de partir a palavra. */
   esticada?: boolean;
   testID?: string;
 };
@@ -40,7 +40,7 @@ const useStyles = criarEstilos((cores) => ({
     borderColor: cores.bordaCampo,
     backgroundColor: cores.superficie,
   },
-  esticada: { flex: 1, paddingHorizontal: 8 },
+  esticada: { flexGrow: 1 },
   selecionada: { borderColor: cores.botao, backgroundColor: cores.botao },
   texto: { ...tipografia.apoio, fontFamily: fontFamily.forte, color: cores.texto, textAlign: 'center' },
   textoSelecionado: { color: cores.botaoTexto },

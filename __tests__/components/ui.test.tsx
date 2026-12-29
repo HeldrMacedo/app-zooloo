@@ -185,7 +185,7 @@ describe('Opcao', () => {
       </>,
     );
     expect(estilo(screen.getByTestId('a'))).toMatchObject({ backgroundColor: cores.botao, minHeight: 44 });
-    expect(estilo(screen.getByTestId('b'))).toMatchObject({ backgroundColor: cores.superficie, flex: 1 });
+    expect(estilo(screen.getByTestId('b'))).toMatchObject({ backgroundColor: cores.superficie, flexGrow: 1 });
     expect(screen.getByTestId('a')).toBeSelected();
     expect(screen.getByTestId('b')).not.toBeSelected();
     fireEvent.press(screen.getByText('7 dias'));

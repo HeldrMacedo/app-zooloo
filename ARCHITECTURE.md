@@ -154,7 +154,8 @@ já instalados** — o Android só aceita um "update" assinado com a mesma chave
 
 **Roteiro de uma versão nova:**
 
-1. Subir `expo.android.versionCode` em `app.json`.
+1. Subir `expo.android.versionCode` em `app.json`, acima do que `AppVersaoRestService::info` anuncia no servidor. Só durante o build,
+   trocar `extra.apiBaseUrl` para a URL HTTPS do servidor e `allowInsecureHttp` para `false`; restaurar depois.
 2. `npx expo prebuild --platform android` (regenera `android/` já com a assinatura de release).
 3. `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
 4. Copiar o APK gerado para `../zooloo/download/zooloo-<versionCode>.apk` no servidor.

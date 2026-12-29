@@ -1098,6 +1098,7 @@ const useStyles = criarEstilos((cores) => ({
   totalMuted: { ...tipografia.apoio, color: cores.branco },
   totalMutedBold: { ...tipografia.rotulo, flexShrink: 1, fontVariant: ['tabular-nums'], color: cores.branco },
   totalFinalRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1107,7 +1108,7 @@ const useStyles = criarEstilos((cores) => ({
     marginTop: 4,
   },
   totalFinalLabel: { ...tipografia.rotulo, flexShrink: 1, marginRight: 8, color: cores.branco },
-  totalFinalValue: { ...tipografia.valor, flexShrink: 1, textAlign: 'right', color: cores.destaque },
+  totalFinalValue: { ...tipografia.valor, marginLeft: 'auto', textAlign: 'right', color: cores.destaque },
 }));
 
 /** Estimativa gravada no envio (não é valor oficial). Vazio em tentativa antiga, sem ela. */
