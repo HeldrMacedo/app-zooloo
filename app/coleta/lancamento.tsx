@@ -256,6 +256,7 @@ const styles = StyleSheet.create({
   rotulo: { fontSize: 14, color: colors.gray[600] },
   valorLido: { fontSize: 14, fontWeight: '600', color: colors.blue[700] },
   input: {
+    color: colors.text.body,
     borderWidth: 1,
     borderColor: colors.gray[300],
     borderRadius: 10,

@@ -199,8 +199,7 @@ O gate de cobertura (`jest.coverageThreshold` no `package.json`) tem duas camada
   `components/aposta/`, `components/revelacao/`, `components/ui/`, `utils/datasSorteio.ts`,
   `utils/comprovante.ts` e `utils/palpiteRegras.ts`;
 - **80% (70% branches), por arquivo**, nos componentes genéricos de `components/ui/`: `screen`,
-  `tab-bar-background`, `collapsible` e `icon-symbol` (iOS e Android/web). `collapsible` e
-  `icon-symbol` vieram do template do Expo e nenhuma tela os usa hoje;
+  `tab-bar-background`, `botao`, `campo`, `casas`, `icone` e `logotipo`;
 - **90% em tudo, por arquivo**, no que mexe com dinheiro da venda: `app/aposta/preview.tsx`,
   `app/aposta/modalidades.tsx`, `app/aposta/palpites.tsx`, `app/aposta/premios.tsx`,
   `app/aposta/dezenas.tsx`, `components/PuleTermica.tsx`, `utils/apostaHelpers.ts`,

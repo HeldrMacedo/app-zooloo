@@ -1,37 +1,12 @@
-import { colors } from '@/assets/styles/colors';
-import { SYSTEM_BAR_COLOR } from '@/constants/system-bars';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { criarEstilos } from '@/hooks/use-tema';
 
-/**
- * Fundo da tab bar: área dos ícones branca + faixa inferior azul
- * (home indicator / botões do sistema no Android edge-to-edge).
- */
+/** Fundo da barra de abas, até o fim da tela (atrás dos botões do Android). */
 export function TabBarBackground() {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.root}>
-      <View
-        style={[
-          styles.systemStrip,
-          { height: Math.max(insets.bottom, 0) },
-        ]}
-      />
-    </View>
-  );
+  const styles = useStyles();
+  return <View style={styles.fundo} />;
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.white,
-  },
-  systemStrip: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: SYSTEM_BAR_COLOR,
-  },
-});
+const useStyles = criarEstilos((cores) => ({
+  fundo: { flex: 1, backgroundColor: cores.superficie },
+}));

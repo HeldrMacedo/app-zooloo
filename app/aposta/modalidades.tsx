@@ -139,7 +139,7 @@ export default function ModalidadesScreen() {
   };
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.screenContent} styleBarBottom={colors.black}>
+    <Screen safe="withHeader" contentStyle={styles.screenContent}>
       <Text style={styles.title}>Selecione a Modalidade</Text>
       {diaFechado ? (
         <View style={styles.avisoFechado} testID="aviso-dia-fechado" accessibilityRole="alert">

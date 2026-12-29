@@ -449,7 +449,8 @@ nunca texto. Tipos: `types/resultado.ts`.
 ### Quininha, Seninha e Lotinha (cartela de dezenas)
 
 - `ModalidadeRestService::jogos` (sem body) → `[{ filtro_banca, sigla, nome }]`: jogos da Home
-  (JB, QUI, SEN, LOT, nessa ordem), ligados para a banca toda.
+  (JB, QUI, SEN, LOT, nessa ordem), ligados para a banca toda. Desde 2026-12-28 o `nome` do item JB é
+  `JB Zooloo` (antes `Jogo do Bicho`); a `sigla` não mudou. Vale quando o backend novo for publicado.
 - `ModalidadeRestService::listar` com `filtro_banca` 2/3/4 traz por modalidade `qtd_dezenas`
   (quantas dezenas marcar), `qtd_dezenas_grade` (cartela de 01 até este número) e
   `multiplicador_colocacao_01` (prêmio máximo por R$ 1: o "paga N x" da modalidade).

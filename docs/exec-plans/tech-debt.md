@@ -12,6 +12,9 @@ que exigem decisão da banca. O que resta depende do jurídico.
 
 ## Venda
 
+- [ ] A80 **Grade dos 25 bichos para escolher o palpite**: ideia da prancha de bichos, fora da
+  [identidade visual](active/2026-12-28-identidade-visual.md) porque muda o fluxo da venda. Avaliar depois da homologação.
+
 - [ ] A72 **Milhar brinde sem ensaio no aparelho** (A08, 2026-12-24): coberta por testes automáticos. Ligar a Milhar Premiada
       num ambiente de teste, vender a partir do mínimo e conferir o item na tela, na reimpressão e na impressora térmica.
 

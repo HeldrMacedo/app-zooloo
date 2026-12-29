@@ -1,8 +1,8 @@
 import { AppVersaoProvider } from '@/context/AppVersaoContext';
 import { AuthProvider, useAuth } from '@/context/AuthContext'; // Importar AuthProvider e useAuth
 import { CarrinhoProvider } from '@/context/CarrinhoContext';
-import { SYSTEM_BAR_COLOR } from '@/constants/system-bars';
 import { useSystemBars } from '@/hooks/use-system-bars';
+import { aplicarPreferenciaTema, carregarPreferenciaTema } from '@/services/preferenciaTema';
 import { identificarTerminal, iniciarRelatorios } from '@/services/relatorioFalhas';
 import { SplashScreen, Stack, router, useSegments } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
@@ -11,6 +11,10 @@ import 'react-native-reanimated';
 
 // Previne que o splash screen desapareça automaticamente
 SplashScreen.preventAutoHideAsync();
+
+/** Tema escolhido em Ajustes. Falha não bloqueia a abertura: fica o do aparelho. */
+const temaAplicado = carregarPreferenciaTema().then(aplicarPreferenciaTema).catch(() => {});
+const esconderSplash = () => temaAplicado.then(() => SplashScreen.hideAsync());
 
 iniciarRelatorios();
 
@@ -44,8 +48,8 @@ function RootLayoutNav() {
   const { isAuthenticated, isLoading, terminal } = useAuth();
   const segments = useSegments();
 
-  // Cor padrão das barras do sistema no app (cada Screen reforça ao focar).
-  useSystemBars({ color: SYSTEM_BAR_COLOR, style: 'light' });
+  // Vale também para telas sem `Screen`.
+  useSystemBars();
 
   const terminalId = terminal?.terminal_id ?? null;
   useEffect(() => identificarTerminal(terminalId), [terminalId]);
@@ -56,7 +60,7 @@ function RootLayoutNav() {
     const root = segments[0] as string | undefined;
 
     if (root != null && ROTAS_LIVRES.has(root)) {
-      SplashScreen.hideAsync();
+      esconderSplash();
       return;
     }
 
@@ -73,7 +77,7 @@ function RootLayoutNav() {
     }
 
     // Esconder o splash só depois de decidir a rota evita o flash da tela errada.
-    SplashScreen.hideAsync();
+    esconderSplash();
   }, [isLoading, isAuthenticated, segments]);
 
   // Não renderizar nada até que o estado de carregamento inicial seja resolvido

@@ -1,16 +1,15 @@
-import { colors } from '@/assets/styles/colors';
-import { SYSTEM_BAR_COLOR, SYSTEM_BAR_STYLE } from '@/constants/system-bars';
 import { useSystemBars } from '@/hooks/use-system-bars';
+import { criarEstilos, useTema } from '@/hooks/use-tema';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Presets de faixas do sistema por tipo de navegação:
  * - default: top + bottom (login, modal fullscreen)
  * - withHeader: só bottom (Stack com header nativo no top)
- * - withTabBar: só top (a faixa inferior azul fica no TabBarBackground)
+ * - withTabBar: só top (a faixa inferior fica no TabBarBackground)
  * - none: sem faixas (controle manual)
  */
 const BAR_PRESETS = {
@@ -25,13 +24,13 @@ export type ScreenSafePreset = keyof typeof BAR_PRESETS;
 export type ScreenProps = {
   children: ReactNode;
   /**
-   * Quais faixas do sistema pintar com a cor da marca.
+   * Quais faixas do sistema pintar.
    * @default 'default'
    */
   safe?: ScreenSafePreset;
-  /** Cor das faixas status/navigation. Default: azul da marca. */
+  /** Cor da faixa de cima (status bar). Default: fundo da tela. A de baixo é sempre o fundo. */
   systemBarColor?: string;
-  /** Estilo dos ícones do sistema. Default: light (brancos). */
+  /** Ícones da status bar: `light` (brancos) sobre cor escura. Default: conforme o tema. */
   systemBarStyle?: 'light' | 'dark';
   /**
    * Estilos do **conteúdo** (padding, justify, background, etc.).
@@ -40,8 +39,6 @@ export type ScreenProps = {
   contentStyle?: StyleProp<ViewStyle>;
   /** Estilo do container externo (faixas + conteúdo). */
   style?: StyleProp<ViewStyle>;
-  /** Cor da faixa inferior. Default: preto. */
-  styleBarBottom?: string;
 };
 
 /**
@@ -56,43 +53,37 @@ export type ScreenProps = {
 export function Screen({
   children,
   safe = 'default',
-  systemBarColor = SYSTEM_BAR_COLOR,
-  systemBarStyle = SYSTEM_BAR_STYLE,
+  systemBarColor,
+  systemBarStyle,
   contentStyle,
   style,
-  styleBarBottom = colors.black,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { cores, escuro } = useTema();
   const bars = BAR_PRESETS[safe];
 
-  useSystemBars({ color: systemBarColor, style: systemBarStyle });
-
-  const bottomBarColor = styleBarBottom || systemBarColor;
+  useSystemBars();
 
   return (
-    <View style={[styles.shell, { backgroundColor: systemBarColor }, style]}>
+    <View style={[styles.shell, style]}>
       {/* backgroundColor e no-op sob edge-to-edge: as faixas abaixo pintam a cor. */}
-      <StatusBar style={systemBarStyle} />
+      <StatusBar style={systemBarStyle ?? (escuro ? 'light' : 'dark')} />
 
       {bars.top ? (
-        <View style={{ height: insets.top, backgroundColor: systemBarColor }} />
+        <View style={{ height: insets.top, backgroundColor: systemBarColor ?? cores.fundo }} />
       ) : null}
 
       <View style={[styles.content, contentStyle]}>{children}</View>
 
       {bars.bottom ? (
-        <View style={{ height: insets.bottom, backgroundColor: bottomBarColor }} />
+        <View style={{ height: insets.bottom, backgroundColor: cores.fundo }} />
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  shell: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    backgroundColor: colors.background.screen,
-  },
-});
+const useStyles = criarEstilos((cores) => ({
+  shell: { flex: 1, backgroundColor: cores.fundo },
+  content: { flex: 1, backgroundColor: cores.fundo },
+}));

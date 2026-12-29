@@ -1,5 +1,7 @@
+import { coresClaras } from '@/assets/styles/cores';
+
 /**
- * Tokens de cor globais do app.
+ * Paleta antiga, só das telas ainda não convertidas. Tela nova usa `cores.ts` por `criarEstilos`.
  * Use em StyleSheet / style prop. Evite hex solto nos componentes de tela.
  */
 export const colors = {
@@ -89,29 +91,13 @@ export const colors = {
   },
 
   /** Cupom na tela, imitando papel térmico. */
-  cupom: {
-    papel: '#FFFDF0',
-    borda: '#E8E2C8',
-    texto: '#111111',
-    aviso: '#333333',
-    divisor: '#444444',
-    pontilhado: '#888888',
-  },
+  cupom: coresClaras.cupom,
 
   /** Verde da marca WhatsApp */
   whatsapp: '#25D366',
 
   /** Revelação em cartas do instantâneo (selva noturna, madeira, dourado). */
-  revelacao: {
-    fundo: '#0B1E3F',
-    fundoEscuro: '#050D1F',
-    dourado: '#F5B301',
-    douradoClaro: '#FFE08A',
-    madeira: '#7A4A22',
-    pergaminho: '#F3E3C3',
-    ciano: '#38E1F2',
-    textoCarta: '#3B2410',
-  },
+  revelacao: coresClaras.revelacao,
 } as const;
 
 export type Colors = typeof colors;

@@ -194,7 +194,7 @@ export default function DezenasScreen() {
   }
 
   return (
-    <Screen safe="withHeader" contentStyle={styles.tela} styleBarBottom={colors.black}>
+    <Screen safe="withHeader" contentStyle={styles.tela}>
       <View style={styles.topo}>
         <SeletorModalidadeDezenas
           modalidades={modalidades}

@@ -12,6 +12,7 @@ kanban-plugin: board
 
 ## 🟡 A Fazer
 
+- [ ] Identidade visual em todas as telas, claro e escuro [[2026-12-28-identidade-visual]] #visual
 - [x] P1 — Repetição de Por Cada e rateio entre extrações [[2026-12-22-dt-repeticao]] #divida-tecnica ✅ 2026-12-25
 - [ ] P2 — Homologação de impressão, relatórios e pós-venda [[2026-12-22-dt-pos]] #divida-tecnica
 - [x] Decisão — Decisões da banca sobre venda e instantâneos [[2026-12-22-dt-produto-venda]] #divida-tecnica

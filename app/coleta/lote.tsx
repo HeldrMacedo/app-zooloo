@@ -270,6 +270,7 @@ const styles = StyleSheet.create({
   tipoPagamento: { backgroundColor: colors.green[700] },
   tipoTexto: { color: colors.white, fontSize: 12, fontWeight: '600' },
   input: {
+    color: colors.text.body,
     width: 96,
     borderWidth: 1,
     borderColor: colors.gray[300],

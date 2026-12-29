@@ -1,0 +1,388 @@
+---
+created: 2026-12-28
+updated: 2026-12-28
+fase: identidade visual
+status: em-andamento
+branch: identidade-visual
+tags: [tarefa, status/em-andamento, visual]
+---
+
+# Identidade visual Zooloo: app
+
+> **Para agentes:** executar tarefa a tarefa com `superpowers:executing-plans` ou `superpowers:subagent-driven-development`.
+
+**Objetivo:** aplicar a identidade visual em todas as telas do app, em claro e escuro, sem mudar fluxo, regra ou contrato.
+
+**Abordagem:** uma paleta com os mesmos nomes nos dois temas e uma fábrica de estilos (`criarEstilos`) que escolhe a paleta ativa.
+Cada tela é convertida uma vez só. Enquanto houver tela antiga, `colors.ts` continua existindo; ele sai na tarefa 11.
+
+**Stack:** Expo SDK 54, React Native 0.81, TypeScript strict, Jest. Dependências novas: `react-native-svg` 15.12.1 e as fontes
+`@expo-google-fonts/lexend` e `@expo-google-fonts/onest`.
+
+**Especificação:** `../zooloo/docs/design-docs/2026-12-28-identidade-visual.md` — cores, fontes, medidas e decisões. Pranchas em
+`../zooloo/docs/references/identidade-visual/`, copiadas pela tarefa 1 do plano irmão
+`../zooloo/docs/exec-plans/active/2026-12-28-identidade-visual.md`.
+
+## Escopo
+
+- Entra: todas as telas de `app/`, componentes, ícone, splash, nome exibido, fontes e a escolha de tema em Ajustes.
+- Fica fora: impressão térmica (módulo `zooloo-printer` e `utils/comprovante.ts`), animação e sons da revelação, grade de bichos no
+  palpite (A80) e qualquer chamada REST nova.
+
+## Ordem
+
+Começa depois da fase 2 do painel. O painel é dono das fases 1, 2 e 7.
+
+| Fase | Tarefas | Portão |
+|---|---|---|
+| 3 | 1 a 3 — base | `npm run check` |
+| 4 | 4 a 6 — telas desenhadas | **Aprovação do dono**, com capturas ao lado das pranchas |
+| 5 | 7 e 8 — venda | `npm run check` e jornada Maestro |
+| 6 | 9 a 11 — demais telas | `npm run check` |
+| 7 | 12 — conferência e APK | ok do dono para publicar |
+
+## Restrições
+
+- `testID`, textos de aviso e ordem dos passos da venda não mudam. Exceções de texto: "JB Zooloo" e os subtítulos da Home na prancha.
+- Nenhuma cor literal em `app/` e `components/` (o lint já barra).
+- Peso de fonte pela família (`Onest_600SemiBold`), nunca por `fontWeight`: o Android falsifica o negrito.
+- Texto mínimo de 14 px. Exceções: cupom e cartas pequenas da revelação. Toque mínimo de 44 px.
+- Data de venda, sorteio e relatório continua vindo do servidor. A data das casas é só decorativa.
+- Gates de cobertura do `package.json` não baixam.
+- Pacote `com.anonymous.appzooloo`, `slug` e `scheme` não mudam. `android/` é gerado: mudança nativa só por `app.json` ou `plugins/`.
+- Um commit por fase, na branch `identidade-visual`.
+
+## Pontos de atenção
+
+Situações que as pranchas não mostram. Cada uma tem teste ou conferência na tarefa indicada.
+
+1. Maquineta fica ligada na Home e vira o dia: a data das casas precisa mudar quando o app volta ao primeiro plano (tarefa 5).
+2. Banca com número ímpar de jogos, ou com o JB desligado: a grade não pode quebrar nem deixar o card principal vazio (tarefa 5).
+3. Falha ao ler a preferência de tema: o app abre em Automático e nunca fica preso no splash (tarefa 2).
+4. Trocar o tema com o calendário já aberto: o `react-native-calendars` guarda o tema antigo (tarefa 7).
+5. Fonte do sistema ampliada e tela de 360×640: botão, abas e casas não podem cortar texto (tarefas 3, 5 e 12).
+
+## Critérios de aceite
+
+- [ ] Splash, login, terminal, Home e revelação fiéis às pranchas, com as diferenças listadas nas decisões
+- [ ] Todas as telas legíveis em claro e escuro, no Galaxy A71 e em 360×640
+- [ ] Automático, Claro e Escuro funcionam e sobrevivem a fechar o app
+- [ ] Nenhum uso de `colors.ts` nem de `fontWeight` fora do cupom
+- [ ] Jornada Maestro passa; cupom, QR e recibos iguais aos de antes
+- [ ] Dono aprovou a fase 4 e autorizou a publicação
+- [ ] `npm run check` verde
+
+---
+
+## Fase 3 — base
+
+### Tarefa 1: dependências, fontes, ícone, splash e nome
+
+**Arquivos**
+- Alterar: `package.json`, `app.json`, `plugins/withZoolooAndroidTheme.js`, `assets/styles/fontFamily.ts`
+- Substituir: `assets/images/{icon,favicon,splash-icon,android-icon-foreground,android-icon-background,android-icon-monochrome}.png`
+- Criar: `assets/images/splash-icon-escuro.png`, `assets/fonts/LICENCAS.md`
+- Teste: `__tests__/scripts/appConfig.test.ts`
+
+**Entrega:** `fontFamily = { titulo: 'Lexend_600SemiBold', texto: 'Onest_400Regular', medio: 'Onest_500Medium', forte: 'Onest_600SemiBold' }`.
+As chaves antigas `regular`, `medium` e `bold` apontam para `texto`, `medio` e `titulo` até a tarefa 6.
+
+- [x] Criar a branch `identidade-visual`. Rodar
+      `npx expo install react-native-svg @expo-google-fonts/lexend @expo-google-fonts/onest`.
+- [x] Escrever o teste e vê-lo falhar. Sobre `app.json`: `name` é `Zooloo`; `slug` e `android.package` iguais aos de hoje;
+      `userInterfaceStyle` é `automatic`; o splash usa `#FAF7F2` e, no escuro, `#0B1D2C`; os quatro `.ttf` citados no plugin
+      `expo-font` existem em disco.
+- [x] Embutir os quatro TTF pelo plugin `expo-font`: não há carregamento em tempo de execução nem tela sem fonte.
+- [x] Gerar os PNGs dos SVGs das pranchas `Icone` e `Splash-*`: ícone 1024 px sobre `#16324A`; no Android, símbolo a 44% da arte, fundo
+      liso e versão de uma cor; splash com o Z em 150 dp; favicon com o Z cheio.
+- [x] No plugin de tema, trocar o `parent` para `Theme.AppCompat.DayNight.NoActionBar` e corrigir o comentário: avisos nativos
+      (`Alert`) passam a seguir o tema.
+- [x] Rodar `npx expo prebuild --platform android` e instalar um build debug no A71. O app novo exige APK novo: Metro sozinho não basta.
+
+### Tarefa 2: paleta, estilos por tema e preferência
+
+**Arquivos**
+- Criar: `assets/styles/cores.ts`, `assets/styles/tipografia.ts`, `hooks/use-tema.ts`, `services/preferenciaTema.ts`
+- Alterar: `app/_layout.tsx`, `assets/styles/colors.ts`
+- Teste: `__tests__/styles/cores.test.ts`, `__tests__/hooks/use-tema.test.tsx`, `__tests__/services/preferenciaTema.test.ts`
+
+**Interfaces**
+
+```ts
+// assets/styles/cores.ts — nomes da coluna "Token no app" da especificação, mais:
+// botaoDesativado, botaoDesativadoTexto (mudam com o tema);
+// veu, branco, preto, whatsapp, cupom e revelacao (iguais nos dois temas, valores atuais de colors.ts)
+export const coresClaras: Cores;
+export const coresEscuras: Cores;
+
+// assets/styles/tipografia.ts — estilos prontos, sem cor
+export const tipografia: Record<'destaque' | 'titulo' | 'secao' | 'valor' | 'texto' | 'rotulo' | 'apoio', TextStyle>;
+
+// hooks/use-tema.ts
+export function useTema(): { cores: Cores; escuro: boolean };
+export function criarEstilos<T extends StyleSheet.NamedStyles<T>>(fabrica: (cores: Cores) => T): () => T;
+
+// services/preferenciaTema.ts
+export type PreferenciaTema = 'automatico' | 'claro' | 'escuro';
+export function carregarPreferenciaTema(): Promise<PreferenciaTema>;
+export function aplicarPreferenciaTema(p: PreferenciaTema): void;
+export function salvarPreferenciaTema(p: PreferenciaTema): Promise<void>;
+```
+
+Uso nas telas: `const useStyles = criarEstilos((cores) => ({ … }))` no módulo e `const styles = useStyles()` no componente. A fábrica
+roda no máximo uma vez por tema. `botaoDesativado`: `#E6DFD3` / `#1E3D56`; texto `#5A6874` / `#94A3B8`.
+
+`aplicarPreferenciaTema` chama `Appearance.setColorScheme('light' | 'dark' | null)`. O `useColorScheme` já reflete a escolha, então não
+há contexto novo. Android anterior ao 10 não tem tema do sistema: ali Automático fica claro.
+
+- [x] Escrever os testes e vê-los falhar:
+  - `cores`: os dois temas têm as mesmas chaves; contraste de pelo menos 4,5 para `texto`, `textoApoio` e `link` sobre `fundo` e
+    `superficie`, e para `botaoTexto`/`botao`, `destaqueTexto`/`destaque`, `sucesso`/`sucessoFundo`, `alerta`/`alertaFundo`, `erro`/`erroFundo`,
+    `erroTexto`/`erro` e `abaAtivaTexto`/`abaAtiva`; pelo menos 3 para `bordaCampo` sobre `superficie`;
+  - `criarEstilos`: devolve o mesmo objeto em dois renders do mesmo tema e cores diferentes ao trocar de tema;
+  - preferência: sem valor, valor desconhecido ou leitura que falha devolvem `'automatico'`; salvar e carregar devolve o mesmo valor;
+    aplicar `'automatico'` chama `setColorScheme(null)`.
+- [x] Implementar. A chave no AsyncStorage é do aparelho, não do operador: sair da conta não a apaga.
+- [x] Em `_layout.tsx`, aplicar a preferência antes de esconder o splash. Falha não bloqueia a abertura.
+- [x] Rodar os três testes: passam.
+
+### Tarefa 3: componentes base
+
+**Arquivos**
+- Criar: `components/ui/{icone,logotipo,casas,botao,campo}.tsx`, `components/ui/cabecalho.ts`
+- Alterar: `components/ui/screen.tsx`, `components/ui/tab-bar-background.tsx`, `hooks/use-system-bars.ts`,
+  `plugins/withZoolooAndroidTheme.js`
+- Apagar (sobras do template do Expo, sem uso em tela): `components/{hello-wave,parallax-scroll-view,themed-text,themed-view}.tsx`,
+  `components/ui/{collapsible,icon-symbol,icon-symbol.ios}.tsx`, `constants/{theme,system-bars}.ts`, `hooks/use-theme-color.ts` e
+  `assets/images/{partial-react-logo,react-logo,react-logo@2x,react-logo@3x}.png`
+- Teste: `__tests__/components/ui.test.tsx`
+
+**Interfaces**
+
+```ts
+export type NomeIcone = 'inicio' | 'bilhetes' | 'ajustes' | 'menu' | 'bicho' | 'cartela' | 'instantanea' | 'caixa' | 'cadastros'
+  | 'relatorios' | 'ler-qr' | 'imprimir' | 'compartilhar' | 'repetir' | 'voltar' | 'sair' | 'fechar' | 'sucesso' | 'alerta' | 'erro';
+Icone(p: { nome: NomeIcone; tamanho?: number; cor?: string })          // padrão: 24 e cores.texto; escondido do leitor de tela
+Logotipo(p: { largura: number; sobreEscuro?: boolean })                 // rótulo "Zooloo"
+Simbolo(p: { tamanho: number; sobreEscuro?: boolean })                  // exportado por logotipo.tsx
+Casas(p: { valores: string[]; tamanho?: number; sobreEscuro?: boolean; rotulo: string; contorno?: number })
+  // última casa em destaque; as primeiras `contorno` casas só com borda; `rotulo` é lido no lugar dos dígitos soltos
+Botao(p: { titulo: string; onPress: () => void; variante?: 'principal' | 'contorno' | 'suave' | 'perigo'; icone?: ReactNode;
+  carregando?: boolean; textoCarregando?: string; disabled?: boolean; testID?: string; accessibilityLabel?: string })
+Campo(p: TextInputProps & { rotulo: string; erro?: string; acao?: ReactNode })
+useOpcoesCabecalho(): NativeStackNavigationOptions                       // fundo `fundo`, texto `texto`, título Lexend, sem sombra
+```
+
+- [x] Escrever os testes e vê-los falhar: `Botao` não dispara desativado nem carregando e informa `busy`; `Campo` liga rótulo e erro ao
+      `TextInput` e repassa `ref`; `Casas` com quatro valores destaca só a última e expõe o `rotulo`; `Screen` pinta as faixas com `cores.fundo`
+      e usa ícones escuros no claro e claros no escuro; `systemBarColor` ainda pode ser trocada pela tela.
+- [x] Implementar com altura mínima (`minHeight: 54`), não fixa, para aceitar fonte ampliada.
+- [x] A faixa inferior deixa de ser preta: `cores.fundo` nas telas e `cores.superficie` sob as abas.
+- [x] Apagar as sobras e os testes delas; atualizar a lista de cobertura em `ARCHITECTURE.md`.
+- [x] `npm run check` verde. Commit da fase.
+
+---
+
+## Fase 4 — telas desenhadas
+
+### Conversão das telas (vale das tarefas 4 a 10)
+
+Cada arquivo com `StyleSheet.create` passa a `criarEstilos`, usa `Botao`, `Campo` e `tipografia`, e troca as cores por papel:
+
+| Antes | Depois |
+|---|---|
+| `brand.primary`, `blue[600]` em fundo de botão ou opção escolhida; branco sobre eles | `botao`; `botaoTexto` |
+| `blue[*]` em ícone ou texto de ação | `link` |
+| `blue[50]`, `blue[100]`, `gray[100]` em fundo | `superficieApoio` |
+| `background.screen`, `gray[50]` | `fundo` |
+| `white`, `background.card`, `background.input` em fundo | `superficie` |
+| `gray[700]` a `[900]`, `text.title`, `text.label`, `text.body` | `texto` |
+| `gray[400]` a `[600]`, `text.muted`, `text.secondary`, `text.placeholder` | `textoApoio` |
+| `border.*`, `gray[200]`, `gray[300]`, `blue[200]` | `bordaCampo` em campo; `borda` no resto |
+| `red`, `danger` / `green`, `success` / `yellow` | `erro` / `sucesso` / `alerta`, com o fundo de mesmo nome |
+| `overlay.*` | `veu` |
+
+Sombras saem. Ícone que existe entre os vinte usa `Icone`; os outros usam a versão cheia do Ionicons. Laranja só em uma coisa por bloco.
+
+### Tarefa 4: login e terminal
+
+**Arquivos**
+- Alterar: `app/login.tsx`, `app/terminal.tsx`, `components/AtualizacaoBanner.tsx`
+- Teste: testes existentes das duas telas
+
+- [ ] Login: topo `marcaTopo` com 264 px, cantos inferiores de 40 px e logotipo de 286 px. "Bem-vindo", campos e botão conforme a prancha.
+      A engrenagem vira o ícone `ajustes`, com o mesmo `testID` e rótulo. A barra de status usa a cor do topo, com ícones claros.
+- [ ] Com o teclado aberto em 360×640, os dois campos e "Entrar" ficam alcançáveis pela rolagem.
+- [ ] Terminal: bloco de marca de 200 px com quatro casas, serial em destaque, "Copiar serial" e "Voltar ao login". "Copiado!",
+      "Indisponível" e o carregamento continuam.
+- [ ] Testes existentes passam sem mudar as asserções de comportamento.
+
+### Tarefa 5: Home, abas, menu e avisos
+
+**Arquivos**
+- Criar: `utils/casasDaData.ts`
+- Alterar: `app/(tabs)/index.tsx`, `app/(tabs)/_layout.tsx`, `components/{MenuPrincipal,AvisosBanca,IndicadorConexao}.tsx`
+- Teste: `__tests__/utils/casasDaData.test.ts`, `__tests__/app/home.test.tsx`
+
+**Interface:** `casasDaData(data: Date): string[]`, na hora local do aparelho.
+
+- [ ] Escrever os testes e vê-los falhar:
+
+```ts
+expect(casasDaData(new Date(2026, 11, 28))).toEqual(['2', '8', '1', '2']);
+expect(casasDaData(new Date(2027, 0, 5))).toEqual(['0', '5', '0', '1']);
+```
+
+  Na Home: o card do JB mostra "JB Zooloo" e o rótulo "Hoje, 28 de dezembro"; ao voltar do segundo plano no dia seguinte, passa a
+  "Hoje, 29 de dezembro"; sem o jogo 1 na lista, não há card principal e os demais aparecem; com três jogos na grade, todos aparecem; sem
+  resposta do backend, mostra só "JB Zooloo".
+- [ ] Card principal: fundo `marca`, raio 28, nome em Lexend 27, subtítulo, `Simbolo` de 128 px com `sobreEscuro` e `Casas` de 50 px. A data é
+      relida ao focar a tela e quando o `AppState` volta a `active`. Trocar também o nome de reserva `JOGO_DO_BICHO` e os textos
+      "Jogo do Bicho" dos testes.
+- [ ] Demais jogos em duas colunas, raio 24. Subtítulo da instantânea: "Sorteio na hora". `testID` `jogo-<sigla>` mantidos.
+- [ ] A tela inteira rola. Conexão, atualização, avisos da banca e venda pendente ficam entre a saudação e o card principal. O aviso
+      de venda pendente usa `erro`, não laranja.
+- [ ] Abas: ícones próprios, pílula de 58 px na aba ativa, texto de 14 px, faixa inferior em `superficie`. Menu e avisos seguem o tema.
+- [ ] Rodar os testes: passam.
+
+### Tarefa 6: revelação da instantânea
+
+**Arquivos**
+- Alterar: `components/revelacao/{CartaResultado,RevelacaoInstantanea,ChuvaMoedas}.tsx`, `assets/styles/{cores,fontFamily}.ts`
+- Teste: `__tests__/components/revelacao/CartaResultado.test.tsx`
+
+- [ ] Ajustar os testes e vê-los falhar: na carta grande, o número aparece em quatro casas; os dígitos fora de `marcado` (quando houver
+      algum marcado) ficam só com contorno; a última casa é laranja; o selo mostra "Premiado"; número inválido continua em texto.
+- [ ] Carta grande: bicho, "07 · Carneiro" em Lexend, casas de 36 px que cabem nos 200 px da carta e selo `#16324A`. Os dígitos rolam dentro das
+      casas com os mesmos tempos. Carta pequena: só cores e fonte.
+- [ ] Botões em pílula com fundo `#C7D8E2` e texto `#0E2231`. Rótulos iguais aos de hoje, inclusive "Ver pule".
+- [ ] Não mudar `useRevelacao.ts`, `efeitos.ts`, `utils/revelacaoInstantanea.ts` nem o modo leve. Remover as chaves antigas de `fontFamily`.
+- [ ] Testes passam. `npm run check` verde. Commit da fase.
+
+### Portão 2 — aprovação do dono
+
+- [ ] Capturar splash, login, terminal, Home e revelação (perdedora e premiada), em claro e escuro, no Galaxy A71 e num emulador
+      de 360×640, ao lado das pranchas. Não há emulador criado nesta máquina: pedir autorização para baixar a imagem do Android.
+- [ ] Conferir a troca de tema do aparelho com o app aberto e um `Alert` no escuro.
+- [ ] Apresentar e **parar até a resposta**. Registrar no log o que foi aprovado e o que mudou.
+
+---
+
+## Fase 5 — venda
+
+### Tarefa 7: montagem da aposta
+
+**Arquivos**
+- Alterar: `app/aposta/{_layout,modalidades,palpites,premios,dezenas}.tsx`, `components/aposta/{GradeDezenas,LoteDezenasModal,SeletorDataSorteio,SeletorModalidadeDezenas}.tsx`,
+  `components/SeletorFaixaDatas.tsx`, `utils/datasSorteio.ts`
+- Teste: testes existentes dessas telas e `__tests__/utils/datasSorteio.test.ts`
+
+- [ ] `montarMarkedDates(datas, selecionada, corSelecionada: string)`: o utilitário deixa de importar cor. Ajustar o teste antes.
+- [ ] Os dois calendários recebem tema pela paleta e `key={escuro ? 'escuro' : 'claro'}`. Teste: trocar o tema com o calendário aberto muda a cor
+      do fundo.
+- [ ] Converter as telas. Palpites e dezenas escolhidas usam `botao`; o laranja fica para o total ou o valor em foco. Dezena
+      escolhida se distingue também por peso ou forma, não só pela cor.
+- [ ] Os gates de 90% continuam verdes, sem mudar asserção de regra, valor ou envio.
+
+### Tarefa 8: carrinho, pagamento e pule
+
+**Arquivos**
+- Alterar: `app/aposta/preview.tsx`, `components/aposta/{EscolherPagamento,AguardandoPix}.tsx`, `components/{PuleTermica,QrCodeView}.tsx`
+- Teste: testes existentes, incluindo `preview-valores.test.tsx`
+
+- [ ] Converter. Em `PuleTermica`, só cabeçalho e botões mudam; o cupom mantém papel claro, fonte e medidas nos dois temas.
+- [ ] QR do Pix e do bilhete: preto sobre branco com margem nos dois temas. Ler os dois com outro aparelho no escuro.
+- [ ] Comparar a imagem compartilhada do cupom antes e depois: igual.
+- [ ] Rodar `maestro test .maestro/venda.yaml` no A71 com operador de homologação. `npm run check` verde. Commit da fase.
+
+---
+
+## Fase 6 — demais telas
+
+### Tarefa 9: bilhetes e resultados
+
+**Arquivos**
+- Alterar: `app/(tabs)/bilhetes.tsx`, `app/bilhete/{_layout,[id],ler}.tsx`, `app/bilhete/pagar/[id].tsx`, `app/relatorios/resultados.tsx`
+- Teste: testes existentes dessas telas
+
+- [ ] Converter. Situação do bilhete sempre com texto, não só cor. A leitura por câmera mantém o fundo escuro.
+- [ ] Resultados: o primeiro prêmio de cada sorteio do JB mostra o bicho do grupo sobre círculo `#C7D8E2` e o número em `Casas`. Usar
+      `IMAGEM_BICHO`; sem grupo ou sem imagem, fica o texto de hoje. Os demais prêmios seguem em linhas. Nos jogos de dezenas, sem bicho.
+- [ ] Teste: resultado com grupo mostra a imagem; sem grupo, não quebra; texto impresso e compartilhado não muda.
+
+### Tarefa 10: relatórios, coleta, conta e ajustes
+
+**Arquivos**
+- Alterar: `app/relatorios/{_layout,fechamento}.tsx`, `components/relatorio/RelatorioBase.tsx`, `app/coleta/{_layout,index,lancamento,lancamentos,lote}.tsx`,
+  `app/conta/{_layout,diagnostico,perfil,senha}.tsx`, `app/atualizar.tsx`, `app/(tabs)/configuracoes.tsx`
+- Teste: testes existentes e `__tests__/app/configuracoes.test.tsx`
+
+- [ ] Converter. Dinheiro em `tipografia.valor`, com algarismos tabulares e alinhado à direita nas listas. Sem bicho nestas telas.
+- [ ] Ajustes ganha "Aparência" no topo, com Automático, Claro e Escuro, no mesmo formato das escolhas da impressora e `testID`
+      `tema-automatico`, `tema-claro`, `tema-escuro`. Vale na hora.
+- [ ] Teste: tocar em Escuro aplica e salva; reabrir a tela mostra Escuro marcado; se salvar falhar, avisa e mantém a escolha
+      na sessão.
+
+### Tarefa 11: retirar o sistema antigo
+
+**Arquivos**
+- Apagar: `assets/styles/colors.ts`
+- Alterar: `eslint.config.js`, `__tests__/scripts/regrasLint.test.ts`, `AGENTS.md`, `docs/design-docs/golden-principles.md`, `ARCHITECTURE.md`
+
+- [ ] Escrever o teste de lint e vê-lo falhar: `fontWeight` em `app/` e `components/` é erro; em `components/PuleTermica.tsx` é permitido; a mensagem de
+      cor literal aponta para `cores.ts`.
+- [ ] Conferir que `grep -rn "styles/colors" app components hooks constants utils __tests__` não acha nada e apagar o arquivo.
+- [ ] Atualizar os três documentos: paleta em `cores.ts`, `criarEstilos` obrigatório, peso pela família da fonte.
+- [ ] `npm run check` verde. Commit da fase.
+
+---
+
+## Fase 7 — fechamento
+
+### Tarefa 12: conferência e APK
+
+- [ ] Percorrer todas as telas no A71 e em 360×640, em claro e escuro, e com a fonte do sistema no máximo. Anotar no log a lista com
+      ok ou o ajuste feito.
+- [ ] Repetir a jornada Maestro. Conferir venda, segunda via digital, cancelamento e consulta de prêmio com operador de homologação.
+- [ ] Atualizar por cima do APK atual, sem desinstalar: sessão, terminal e venda pendente continuam.
+- [ ] Subir `versionCode` para 6 e gerar o APK pelo roteiro do `ARCHITECTURE.md`. Publicar só com o ok do dono, junto com a tarefa 9 do painel.
+- [ ] Mover o plano para `completed/`, atualizar README, `roadmap.md`, `QUALITY_SCORE.md` (Design system) e `tech-debt.md`.
+
+**Não coberto:** maquineta CloudPOS real (não há aparelho). O 360×640 confere tamanho, não desempenho nem impressão. Fica para a R3.
+
+**Como voltar atrás:** o Android não instala `versionCode` menor. Se for preciso, gerar um APK do commit anterior com `versionCode` 7.
+
+## Referências
+
+- [[AGENTS]]
+- [[golden-principles]]
+- [[fluxo-app]]
+
+## Log de progresso
+
+- 2026-12-28 — Plano criado. Decisões Q1 a Q18 fechadas com o dono do produto. Execução não iniciada.
+- 2026-12-28 — Tarefa 1 pronta, sem commit (o commit é um por fase). Build debug instalado no A71 por cima do anterior, sem perder os dados.
+  Conferido no aparelho, que está no tema escuro: splash, nome, ícone e as quatro fontes (prova temporária na tela de login, desfeita). Decisões:
+  - `icon.png` segue a prancha (símbolo em 62% da arte); os 44% valem só para o ícone adaptativo do Android.
+  - Os PNGs do Android têm 1024 px. O favicon tem o Z cheio, porque o navegador o mostra em 16 px.
+  - Os campos de Lançar coleta e Coleta em lote não definiam cor: com o tema seguindo o aparelho, o texto digitado ficaria branco sobre branco.
+    Receberam `colors.text.body`.
+  - Até a tarefa 11, um aparelho no escuro mostra mistura: menu lateral e avisos escuros, telas ainda claras. Não publicar antes disso.
+  - Falta conferir no aparelho: splash claro e ícone temático (monocromático).
+- 2026-12-28 — Tarefa 2 pronta, sem commit. Conferido no A71 com uma prova temporária no login (desfeita): a troca é imediata, os avisos nativos
+  acompanham, Automático volta ao tema do aparelho e "Claro" continua depois de fechar o app. Decisões:
+  - As barras do sistema (`constants/system-bars.ts`) passaram para a tarefa 3: trocar só a cor da raiz agora deixaria ícones escuros sobre a
+    faixa preta que as telas ainda pintam.
+  - As cores do cupom e da revelação moram em `cores.ts`; `colors.ts` só as repassa até sair, na tarefa 11.
+  - `Screen` e as telas atuais não usam a paleta nova ainda. A escolha em Ajustes chega com a tela, na tarefa dela.
+  - Limite do Android: o splash segue o tema do aparelho, não a escolha do app, porque aparece antes de o app rodar.
+- 2026-12-28 — Tarefa 3 pronta; commit da fase 3. Componentes conferidos no A71 em claro e escuro, com uma galeria temporária (desfeita). Decisões:
+  - `systemBarColor` troca só a faixa de cima. A de baixo é sempre `fundo`, e os botões do Android seguem essa faixa; por isso
+    `useSystemBars` não tem mais parâmetros e `constants/system-bars.ts` saiu. `styleBarBottom` também saiu: só repetia o preto.
+  - O React Native religa o contraste da barra de navegação ao criar a Activity, e o Android pintava um véu sobre a faixa. O plugin
+    de tema agora o desliga na `MainActivity`. Exige APK novo.
+  - Texto do botão em 15/20 e do campo em 16, como na tabela da especificação; as pranchas das telas usam 17.
+  - Casas fora de bloco de marca usam `botao`/`botaoTexto`: igual à prancha no claro e legível no escuro.
+  - `Simbolo` abaixo de 32 px vira o Z cheio, como manda a especificação.
+  - `expo-symbols` saiu do `package.json`: só as sobras do template o usavam.
+  - Até a conversão de cada tela (tarefas 4 a 10), quem não define fundo próprio fica com texto escuro sobre fundo escuro no tema escuro.

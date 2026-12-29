@@ -20,6 +20,9 @@ roadmap.md   quadro Kanban do Obsidian — visão resumida, aponta para os plano
 
 ## Ativos
 
+- [Identidade visual Zooloo](active/2026-12-28-identidade-visual.md) — cores claro/escuro, fontes, ícones e todas as telas;
+  começa depois da fase 2 do plano irmão no `../zooloo`
+
 ### Planos de dívida técnica de 22/12/2026
 
 Os 55 itens iniciais da [fila](tech-debt.md) têm identificadores estáveis A01–A55 (novos seguem de A56). As prioridades são propostas. P0 trata riscos imediatos e pré-requisitos, P1 protege a operação, P2 amplia cobertura e eficiência e P3 reúne melhorias opcionais. Os planos de decisão exigem resposta antes de mudar regras.
