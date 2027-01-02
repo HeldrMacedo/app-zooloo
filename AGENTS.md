@@ -94,6 +94,9 @@ Dev client no device: `npx expo start --dev-client` (mesma Wi-Fi, ou `adb revers
 
 - `../zooloo` — backend PHP 8.2 / Adianti 8.1 / Postgres (dono do contrato e das regras).
   Mapa dele: `../zooloo/AGENTS.md`.
+- `../site-zooloo` — site público, em que a própria pessoa joga (React). Mesmo backend, por `site.php`. As regras puras de
+  palpite daqui (`utils/palpiteRegras.ts`, `validacaoBilhete.ts`, `cartelaDezenas.ts`, `surpresinha.ts`) são a fonte das dele
+  (`src/regras/`), com os mesmos casos de teste: mudou uma, mude as duas. Mapa: `../site-zooloo/AGENTS.md`.
 - `../jballsystem/allsystem` — sistema legado (JHipster/Java). Só referência de regra; não roda.
 - `../app-base` — APK legado decompilado. Só referência de UX/impressão.
 
